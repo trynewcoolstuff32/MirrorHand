@@ -112,7 +112,8 @@ def _window():
     if _hwnd and u.IsWindow(_hwnd):
         return _hwnd
     _hwnd = None  # uxplay wurde neu gestartet: Fenster neu suchen
-    out = subprocess.run([str(SYSTEM32 / "tasklist.exe"), "/FI", "IMAGENAME eq uxplay.exe", "/FO", "CSV", "/NH"], capture_output=True, text=True).stdout
+    out = subprocess.run([str(SYSTEM32 / "tasklist.exe"), "/FI", "IMAGENAME eq uxplay.exe", "/FO", "CSV", "/NH"],
+                         capture_output=True, encoding="oem", errors="replace").stdout
     pids = [int(line.strip().strip('"').split('","')[1]) for line in out.splitlines() if line.lower().startswith('"uxplay.exe')]
     if not pids:
         raise SystemExit("UXPLAY_LAEUFT_NICHT")

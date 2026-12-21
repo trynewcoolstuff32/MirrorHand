@@ -889,6 +889,17 @@ class Regelung(unittest.TestCase):
 class Programme(unittest.TestCase):
     """Windows-Programme starten mit vollem Pfad, nie aus dem aktuellen Ordner."""
 
+    def test_ohne_uxplay_kommt_der_code(self):
+        """Echtes tasklist: Auf deutschem Windows enthaelt seine Meldung einen Umlaut in der Konsolen-Codepage."""
+        real, saved = screen.subprocess.run, screen._hwnd
+        try:
+            screen._hwnd = None
+            screen.subprocess.run = lambda argv, **kw: real([a.replace("uxplay.exe", "gibt-es-nicht.exe") for a in argv], **kw)
+            with self.assertRaisesRegex(SystemExit, "^UXPLAY_LAEUFT_NICHT"):
+                screen._window()
+        finally:
+            screen.subprocess.run, screen._hwnd = real, saved
+
     def test_voller_pfad(self):
         from types import SimpleNamespace
 
