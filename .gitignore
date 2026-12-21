@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.log
+.token
+.screen_state.json
+.screen_crop.json
+# Rohaufnahmen zeigen Privates
+f[0-9][0-9][0-9][0-9][0-9].jpg
+marks.json
+launch/video/*/
+
+# Local agent settings and notes
+CLAUDE.md
+CLAUDE.local.md
+.claude/
