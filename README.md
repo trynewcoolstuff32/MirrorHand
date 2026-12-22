@@ -217,7 +217,7 @@ The Bluetooth part listens on `127.0.0.1:8765`. Every command needs the token fr
 - **Speed:** the mirror image lags about half a second behind the phone (measured: 0.46 to 0.59 s), so every check on screen costs time. The tool therefore remembers where the pointer is and learns how far a fast move carries it. Within one call, later taps can go straight to the target and then take about 1 s; the first one is measured and takes 3 s or more. The possible error grows with each unchecked move. When it gets too large for the target, the tool checks again.
 - **Dark buttons:** on dark buttons the pointer is invisible. When it measures, the tool checks the pointer on light ground next to the target and does the last short hop blind. If the pointer was never visible on the way, the answer ends in `geschaetzt` (estimated).
 - **Capital letters:** iOS ignores Shift, Option and Cmd from this keyboard (measured on iOS 26). The tool types capitals through Caps Lock, held for about 150 ms. Symbols such as `?` or `!` go through the on-screen keyboard. Other developers report the same once one device acts as keyboard and mouse at the same time ([Apple forum](https://developer.apple.com/forums/thread/835175)).
-- **Text recognition:** the built-in Windows OCR (`Windows.Media.Ocr`, through Windows PowerShell 5.1). Matching is fuzzy, because OCR misreads words with red spell-check lines. Whole lines win over whole words, which win over substrings. Search texts shorter than 8 characters must match exactly.
+- **Text recognition:** the built-in Windows OCR (`Windows.Media.Ocr`), called directly from Python in about 0.1 s; without the `winrt` packages through Windows PowerShell 5.1, which takes about 1.5 s. Matching is fuzzy, because OCR misreads words with red spell-check lines. Whole lines win over whole words, which win over substrings. Search texts shorter than 8 characters must match exactly.
 
 ## Screen mirroring
 
@@ -238,7 +238,7 @@ UxPlay 1.74 is required: current iOS sends a 20-byte proof during PIN pairing, w
 - In the Windows firewall prompt, allow UxPlay for private networks only.
 - The mirror window shows everything that is open on the iPhone. This also applies to what an AI agent reads or crops to control it. Close private apps before handing control to an agent.
 - Programs under your own Windows account can read `.token`. The token protects against web pages, and against other accounts only if the project folder lies inside your user profile (for example `C:\Users\<you>\mirrorhand-mcp`). It does not protect against malware in your account. Do not clone into a OneDrive folder: `.token` and `hid.log` would sync to the cloud. Stop the tool when you do not need it.
-- To read text, the tool saves a picture of the mirror window in the Windows temp folder and deletes it right after. If the process is killed in between, the picture stays there.
+- Text recognition runs in memory. Only if the `winrt` packages from `requirements-screen.txt` are missing, the tool saves a picture of the mirror window in the Windows temp folder and deletes it right after; if the process is killed in between, the picture stays there.
 - Protected videos from streaming apps stay black in the mirror window.
 
 ## Limitations
@@ -261,7 +261,7 @@ Errors start with a code in German. The full list, with what to do for each, is 
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 
-The tests cover keyboard reports, peripheral commands (needs `winrt`), pointer search, button detection and text matching on synthetic images, and the MCP protocol through a real child process. Tests whose dependencies are missing are skipped.
+The tests cover keyboard reports, peripheral commands (needs `winrt`), pointer search, button detection, text recognition (needs `winrt`) and text matching on synthetic images, and the MCP protocol through a real child process. Tests whose dependencies are missing are skipped.
 
 ## Contributing
 

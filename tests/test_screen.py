@@ -250,6 +250,17 @@ class Schritte(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "schritt 1 .shot.: GESPERRT"):
             screen.execute("run", ["shot x.png; wait 0"], {}, blocked=frozenset({"shot"}))
 
+    def test_expect_wartet_bis_der_text_stillsteht(self):
+        """Eine neue Seite schiebt sich herein: Erst die zweite Lesung an derselben Stelle zaehlt."""
+        lagen, saved = iter([300, 120, 5, 5, 5]), (screen.ocr, screen.time.sleep)
+        try:
+            screen.ocr = lambda *a: [(next(lagen), 0, 10, 10, "Senden")]
+            screen.time.sleep = lambda s: None
+            self.assertEqual(screen.execute("expect", ["Senden"], {}), "da 10,5")
+        finally:
+            screen.ocr, screen.time.sleep = saved
+        self.assertEqual(len(list(lagen)), 1)
+
     def test_expect_mit_zeitgrenze(self):
         screen.ocr = lambda *a, **k: [(0, 0, 10, 10, "Seite 3")]
         self.assertEqual(screen.execute("expect", ["Seite 3"], {}), "da 5,5")  # Zahl gehoert zum Text
@@ -669,6 +680,16 @@ class MitVerzoegerung(unittest.TestCase):
 
 @unittest.skipUnless(HAS_DEPS, "numpy und Pillow fehlen")
 class GemerkterRahmen(unittest.TestCase):
+    def test_querformat_wird_gemeldet(self):
+        cache = {"900x1082": [200, 700, 1082]}
+        quer = np.zeros((1082, 900, 3), np.uint8)
+        quer[340:740] = 90
+        with self.assertRaisesRegex(SystemExit, "^QUERFORMAT "):
+            screen.crop_phone(quer, cache)
+        hoch = np.zeros((1082, 900, 3), np.uint8)
+        hoch[340:740, 200:700] = 90  # ein Video im Hochformat, oben und unten schwarz
+        self.assertEqual(screen.crop_phone(hoch, cache).shape[:2], (1082, 500))
+
     def test_inhalt_ausserhalb_ersetzt_den_rahmen(self):
         a = np.zeros((1200, 900, 3), np.uint8)
         small, big = (round(600 * screen.PHONE_RATIO), 600), (round(1100 * screen.PHONE_RATIO), 1100)
@@ -889,32 +910,77 @@ class Regelung(unittest.TestCase):
 class Programme(unittest.TestCase):
     """Windows-Programme starten mit vollem Pfad, nie aus dem aktuellen Ordner."""
 
+    def tearDown(self):
+        screen.MIRROR, screen._hwnd = "uxplay.exe", None
+
     def test_ohne_uxplay_kommt_der_code(self):
-        """Echtes tasklist: Auf deutschem Windows enthaelt seine Meldung einen Umlaut in der Konsolen-Codepage."""
-        real, saved = screen.subprocess.run, screen._hwnd
+        screen.MIRROR, screen._hwnd = "gibt-es-nicht.exe", None
+        with self.assertRaisesRegex(SystemExit, "^UXPLAY_LAEUFT_NICHT"):
+            screen._window()
+
+    def test_programm_ohne_fenster(self):
+        p = screen.subprocess.Popen([str(screen.SYSTEM32 / "ping.exe"), "-n", "20", "127.0.0.1"],
+                                    stdout=screen.subprocess.DEVNULL, creationflags=screen.subprocess.CREATE_NO_WINDOW)
         try:
-            screen._hwnd = None
-            screen.subprocess.run = lambda argv, **kw: real([a.replace("uxplay.exe", "gibt-es-nicht.exe") for a in argv], **kw)
-            with self.assertRaisesRegex(SystemExit, "^UXPLAY_LAEUFT_NICHT"):
+            screen.MIRROR, screen._hwnd = "ping.exe", None
+            with self.assertRaisesRegex(SystemExit, "^KEIN_SPIEGELFENSTER"):
                 screen._window()
         finally:
-            screen.subprocess.run, screen._hwnd = real, saved
+            p.kill()
+            p.wait()
 
     def test_voller_pfad(self):
+        """Ohne winrt-Pakete liest ocr.ps1; PowerShell startet mit vollem Pfad, nie aus dem aktuellen Ordner."""
         from types import SimpleNamespace
 
-        calls, saved = [], (screen.subprocess.run, screen._hwnd)
+        calls, saved = [], (screen.subprocess.run, screen._ocr_engine)
         try:
-            screen._hwnd = None
+            screen._ocr_engine = False
             screen.subprocess.run = lambda argv, **kw: calls.append(argv[0]) or SimpleNamespace(stdout="", stderr="", returncode=0)
-            with self.assertRaises(SystemExit):
-                screen._window()
             screen.ocr(screen.Image.new("RGB", (20, 20)))
         finally:
-            screen.subprocess.run, screen._hwnd = saved
-        self.assertEqual([Path(c).name for c in calls], ["tasklist.exe", "powershell.exe"])
-        for c in calls:
-            self.assertTrue(Path(c).is_absolute() and Path(c).exists(), c)
+            screen.subprocess.run, screen._ocr_engine = saved
+        self.assertEqual([Path(c).name for c in calls], ["powershell.exe"])
+        self.assertTrue(Path(calls[0]).is_absolute() and Path(calls[0]).exists(), calls[0])
+
+
+@unittest.skipUnless(HAS_DEPS, "numpy und Pillow fehlen: pip install -r requirements-screen.txt")
+class Texterkennung(unittest.TestCase):
+    def setUp(self):
+        if not screen._engine():
+            self.skipTest("winrt-Pakete fehlen: pip install -r requirements-screen.txt")
+
+    def bild(self):
+        from PIL import ImageDraw, ImageFont
+
+        img = screen.Image.new("RGB", (500, 300), "white")
+        font = ImageFont.truetype(str(screen.SYSTEM32.parent / "Fonts/segoeui.ttf"), 24)
+        for i, text in enumerate(("Einstellungen", "Hello World", "Suche 123")):
+            ImageDraw.Draw(img).text((40, 30 + 80 * i), text, font=font, fill="black")
+        return img
+
+    def test_gleiches_ergebnis_wie_ocr_ps1(self):
+        img, engine = self.bild(), screen._ocr_engine
+        direct = screen.ocr(img, (0, 20, 500, 300))
+        try:
+            screen._ocr_engine = False
+            script = screen.ocr(img, (0, 20, 500, 300))
+        finally:
+            screen._ocr_engine = engine
+        self.assertEqual([t for *_, t in direct], ["Einstellungen", "Hello World", "Suche 123"])
+        self.assertEqual(direct, script)
+
+    def test_fehler_haben_einen_code(self):
+        with self.assertRaisesRegex(SystemExit, "^OCR_FEHLER "):  # breiter als die Windows-Texterkennung erlaubt
+            screen.ocr(screen.Image.new("RGB", (9000, 20), "white"))
+
+    def test_kein_bild_im_temp_ordner(self):
+        saved = tempfile.mkstemp
+        try:
+            tempfile.mkstemp = lambda *a, **k: self.fail("Bild im Temp-Ordner")
+            self.assertEqual(len(screen.ocr(self.bild())), 3)
+        finally:
+            tempfile.mkstemp = saved
 
 
 if __name__ == "__main__":

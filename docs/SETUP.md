@@ -163,6 +163,15 @@ If the pointer is not found at all, check that AssistiveTouch is still on. Turni
 
 Check the hardware keyboard layout on the iPhone (Part 2) and the layout that `hid_ctl.py status` shows. `hid_ctl.py layout ch` or `hid_ctl.py layout us` changes it.
 
+## Update
+
+```powershell
+git pull
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-screen.txt
+```
+
+Then restart `start.cmd` and your AI client. Without the second line, new packages may be missing and reading the screen gets slow.
+
 ## Stop
 
 Close both windows, or press Ctrl+C in them. The iPhone disconnects. Nothing keeps running in the background.

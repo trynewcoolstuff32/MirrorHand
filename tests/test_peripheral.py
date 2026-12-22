@@ -12,7 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-HAS_WINRT = importlib.util.find_spec("winrt") is not None
+try:
+    HAS_WINRT = importlib.util.find_spec("winrt.windows.devices.bluetooth") is not None
+except ModuleNotFoundError:
+    HAS_WINRT = False
 
 
 @unittest.skipUnless(HAS_WINRT, "winrt fehlt: mit der venv des Projekts starten")

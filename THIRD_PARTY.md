@@ -8,7 +8,7 @@ This repository contains only the project's own code (FSL-1.1-MIT), except for t
 | GStreamer, FFmpeg, libplist, OpenSSL 3 and other MSYS2 packages | LGPL, GPL-3.0-or-later (FFmpeg), Apache-2.0 and others, see [MSYS2](https://packages.msys2.org) | `build.cmd` installs them with `pacman` |
 | `dns_sd.h` from [mDNSResponder](https://github.com/apple-oss-distributions/mDNSResponder) | BSD-3-Clause | `build.cmd` downloads it at a fixed commit |
 | Apple Bonjour Print Services for Windows | Apple software license, no redistribution | installed by you from Apple |
-| [pywinrt](https://github.com/pywinrt/pywinrt) (`winrt-*` packages) | MIT | `pip install -r requirements.txt` |
+| [pywinrt](https://github.com/pywinrt/pywinrt) (`winrt-*` packages) | MIT | `pip install -r requirements.txt -r requirements-screen.txt` |
 | [NumPy](https://numpy.org) | BSD-3-Clause and others | `pip install -r requirements-screen.txt` |
 | [Pillow](https://python-pillow.org) | MIT-CMU | `pip install -r requirements-screen.txt` |
 | Windows.Media.Ocr | part of Windows | built into Windows |

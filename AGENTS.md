@@ -17,7 +17,7 @@ Three local programs let you operate the user's real iPhone from Windows:
 | Install Python 3.13, Git, MSYS2 (`C:\msys64`) | you, with the user's OK, for example through `winget` | `python --version`, `git --version`, `Test-Path C:\msys64` |
 | Install Apple Bonjour Print Services | **human**: Apple's installer and license | service «Bonjour Service» exists |
 | Clone inside the user profile, not into OneDrive | you | path starts with `C:\Users\<name>\` and contains no `OneDrive` |
-| `python -m venv .venv`, `pip install -r requirements.txt -r requirements-screen.txt` | you | imports of `winrt`, `numpy`, `PIL` work |
+| `python -m venv .venv`, `pip install -r requirements.txt -r requirements-screen.txt` | you | `python -c "import winrt.windows.media.ocr, winrt.windows.graphics.imaging, numpy, PIL"` works |
 | `build.cmd` (builds UxPlay, 5 to 15 min, about 430 MB) | you, in the background | `C:\msys64\ucrt64\bin\uxplay.exe` exists |
 | iPhone: AssistiveTouch on | **human**, before pairing | `screen.py calib` finds the pointer |
 | iPhone: Always Show Menu off (AssistiveTouch page, hides the floating button) | **human**, optional | no round button in the mirror window |
@@ -97,6 +97,7 @@ Errors start with a code in German. `act` prefixes them with the failing step, f
 | `BLUETOOTH_AUS` | the Bluetooth part is not running | run `start.cmd` or ask the human to |
 | `BLUETOOTH_FEHLER` | Bluetooth part reported an error, for example no iPhone connected, `Touch nicht abonniert` (pair again) or `Touch ist aus` (start with `--touch`) | `hid_ctl.py status`; ask the human to reconnect or pair again |
 | `KEIN_SPIEGELFENSTER`, `SPIEGELFENSTER_MINIMIERT`, `UXPLAY_LAEUFT_NICHT` | mirror window missing or minimized | ask the human to start Screen Mirroring or restore the window |
+| `QUERFORMAT` | the iPhone is in landscape; the tool only works in portrait | ask the human to hold it upright and turn on Portrait Orientation Lock |
 | `SPIEGELBILD_SCHWARZ` | mirror window shows only black | the iPhone is locked or the app blocks mirroring |
 | `OCR_FEHLER`, `OCR_ZEITUEBERSCHREITUNG`, `KEINE_OCR_SPRACHE` | Windows text recognition failed | retry; for `KEINE_OCR_SPRACHE` the human adds a Windows language |
 | `FEHLER` | unexpected error in the server | report it to the human |
@@ -111,7 +112,7 @@ Errors start with a code in German. `act` prefixes them with the failing step, f
 
 ## Development
 
-- Tests: `.\.venv\Scripts\python.exe -m unittest discover -s tests`. Tests whose dependencies are missing are skipped; `winrt` is needed for the peripheral tests, `numpy` and `Pillow` for the screen tests.
+- Tests: `.\.venv\Scripts\python.exe -m unittest discover -s tests`. Tests whose dependencies are missing are skipped; `winrt` is needed for the peripheral and text recognition tests, `numpy` and `Pillow` for the screen tests.
 - Every new behavior gets a test. Keep the tool count at three: new abilities become `act` steps. List new steps in this file, in the README and in the `act` description in `mcp_server.py`.
 - Changing `REPORT_MAP` in `hid_peripheral.py` forces every user to forget and pair again. Say so in the change notes.
 - License: FSL-1.1-MIT (source available, no competing commercial product). New files start with an SPDX line, for example `# SPDX-License-Identifier: FSL-1.1-MIT`.

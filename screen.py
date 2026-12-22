@@ -48,6 +48,7 @@ import hid_ctl
 _STATE_DIR = Path(os.environ.get("SCREEN_STATE_DIR") or Path(__file__).parent)
 STATE_FILE = _STATE_DIR / ".screen_state.json"
 CROP_FILE = _STATE_DIR / ".screen_crop.json"
+MIRROR = "uxplay.exe"
 # Voller Pfad: Windows sucht ein Programm ohne Pfad zuerst im aktuellen Ordner, dort koennte ein fremdes liegen.
 SYSTEM32 = Path(os.environ.get("SystemRoot") or r"C:\Windows") / "System32"
 WIDTH = 500
@@ -106,24 +107,41 @@ class _BIH(ctypes.Structure):
                 ("biXPelsPerMeter", W.LONG), ("biYPelsPerMeter", W.LONG), ("biClrUsed", W.DWORD), ("biClrImportant", W.DWORD)]
 
 
+def _program(pid):
+    """Dateiname des Programms zu einer Prozessnummer, klein geschrieben; "" ohne Zugriff (etwa fremdes Konto)."""
+    k = ctypes.windll.kernel32
+    k.OpenProcess.restype, k.OpenProcess.argtypes = W.HANDLE, [W.DWORD, W.BOOL, W.DWORD]
+    k.QueryFullProcessImageNameW.argtypes = [W.HANDLE, W.DWORD, W.LPWSTR, ctypes.POINTER(W.DWORD)]
+    k.CloseHandle.argtypes = [W.HANDLE]
+    h = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return ""
+    try:
+        buf, n = ctypes.create_unicode_buffer(1024), W.DWORD(1024)
+        return Path(buf.value).name.lower() if k.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)) else ""
+    finally:
+        k.CloseHandle(h)
+
+
+def _running(name):
+    pids, used = (W.DWORD * 8192)(), W.DWORD()
+    ctypes.windll.kernel32.K32EnumProcesses(ctypes.byref(pids), ctypes.sizeof(pids), ctypes.byref(used))
+    return any(_program(p) == name for p in pids[: used.value // ctypes.sizeof(W.DWORD)] if p)
+
+
 def _window():
     global _hwnd
     u, _ = _win32()
     if _hwnd and u.IsWindow(_hwnd):
         return _hwnd
     _hwnd = None  # uxplay wurde neu gestartet: Fenster neu suchen
-    out = subprocess.run([str(SYSTEM32 / "tasklist.exe"), "/FI", "IMAGENAME eq uxplay.exe", "/FO", "CSV", "/NH"],
-                         capture_output=True, encoding="oem", errors="replace").stdout
-    pids = [int(line.strip().strip('"').split('","')[1]) for line in out.splitlines() if line.lower().startswith('"uxplay.exe')]
-    if not pids:
-        raise SystemExit("UXPLAY_LAEUFT_NICHT")
     best = [0, None]
 
     @ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
     def cb(h, _):
         p = W.DWORD()
         u.GetWindowThreadProcessId(h, ctypes.byref(p))
-        if p.value in pids and u.IsWindowVisible(h):
+        if u.IsWindowVisible(h) and _program(p.value) == MIRROR:
             r = W.RECT()
             u.GetClientRect(h, ctypes.byref(r))
             a = (r.right - r.left) * (r.bottom - r.top)
@@ -133,7 +151,7 @@ def _window():
 
     u.EnumWindows(cb, 0)
     if not best[1]:
-        raise SystemExit("KEIN_SPIEGELFENSTER")
+        raise SystemExit("KEIN_SPIEGELFENSTER" if _running(MIRROR) else "UXPLAY_LAEUFT_NICHT")
     _hwnd = best[1]
     return _hwnd
 
@@ -163,8 +181,12 @@ def crop_phone(a, cache=None):
     if key in cache:
         # Ist ausserhalb des gemerkten Rahmens alles schwarz, gilt er weiter; die volle Suche kostet 45 ms je Bild.
         c0, c1, cy = cache[key]
-        if _lit(a[:cy, c0:c1]) and not (_lit(a[:, :c0]) or _lit(a[:, c1:]) or _lit(a[cy:])):
+        beside = _lit(a[:, :c0]) or _lit(a[:, c1:])
+        if _lit(a[:cy, c0:c1]) and not (beside or _lit(a[cy:])):
             return a[:cy, c0:c1]
+        # Quer liegt das Bild als breiter Streifen in der Mitte: neben dem Rahmen hell, oben und unten schwarz.
+        if beside and not (_lit(a[: cy // 5]) or _lit(a[cy - cy // 5:])):
+            raise SystemExit("QUERFORMAT iPhone hochkant halten und die Ausrichtungssperre einschalten")
     x0, x1, y1 = crop_box(a)
     fits = abs((x1 - x0) / y1 / PHONE_RATIO - 1) < 0.015
     if key in cache:
@@ -320,6 +342,7 @@ def _refine(b, p):
 # ---------- Lesen ----------
 
 OCR_SCRIPT = Path(__file__).with_name("ocr.ps1")
+NO_LANGUAGE = "KEINE_OCR_SPRACHE in Windows eine Sprache mit Texterkennung installieren"
 OCR_SCALE = 2  # Die Windows-OCR liest kleine Schrift im 500-px-Bild schlecht; doppelt so gross genuegt.
 
 
@@ -335,6 +358,53 @@ def parse_ocr(out, scale=OCR_SCALE, dx=0, dy=0):
     return lines
 
 
+_ocr_engine = None
+
+
+def _engine():
+    """Windows-Texterkennung direkt in Python: 0.1 s statt 1.6 s ueber ocr.ps1, und ohne Bild im Temp-Ordner.
+
+    False, wenn die winrt-Pakete fehlen; dann liest ocr.ps1.
+    """
+    global _ocr_engine
+    if _ocr_engine is None:
+        try:
+            import winrt.windows.foundation  # noqa: F401 - Rechtecke der Woerter
+            import winrt.windows.foundation.collections  # noqa: F401 - Listen der Zeilen und Woerter
+            import winrt.windows.graphics.imaging  # noqa: F401
+            import winrt.windows.storage.streams  # noqa: F401 - Bildpunkte uebergeben
+            from winrt.windows.media.ocr import OcrEngine
+        except ImportError:
+            _ocr_engine = False
+            print("Langsame Texterkennung: pip install -r requirements-screen.txt macht sie zehnmal schneller", file=sys.stderr)
+        else:
+            engine = OcrEngine.try_create_from_user_profile_languages()
+            if engine is None:
+                raise SystemExit(NO_LANGUAGE)
+            _ocr_engine = engine
+    return _ocr_engine
+
+
+def _read(engine, img, scale, dx, dy):
+    from winrt.windows.graphics.imaging import BitmapAlphaMode, BitmapPixelFormat, SoftwareBitmap
+
+    r, g, b = img.convert("RGB").split()
+    bmp = SoftwareBitmap(BitmapPixelFormat.BGRA8, img.width, img.height, BitmapAlphaMode.PREMULTIPLIED)
+    bmp.copy_from_buffer(Image.merge("RGBA", (b, g, r, Image.new("L", img.size, 255))).tobytes())
+    lines = []
+    op = engine.recognize_async(bmp)
+    if not op.wait(60):
+        op.cancel()
+        raise SystemExit("OCR_ZEITUEBERSCHREITUNG")
+    for line in op.get_results().lines:
+        rects = [w.bounding_rect for w in line.words]
+        x0, y0 = min(q.x for q in rects), min(q.y for q in rects)
+        x1, y1 = max(q.x + q.width for q in rects), max(q.y + q.height for q in rects)
+        x, y, w, h = (round(v) / scale for v in (x0, y0, x1 - x0, y1 - y0))
+        lines.append((x + dx, y + dy, w, h, line.text.strip()))
+    return lines
+
+
 def ocr(img=None, box=None):
     import os
     import tempfile
@@ -344,6 +414,11 @@ def ocr(img=None, box=None):
     if box:
         img, (dx, dy) = img.crop(box), box[:2]
     img = img.resize((img.width * OCR_SCALE, img.height * OCR_SCALE), Image.BICUBIC)
+    try:
+        if _engine():
+            return _read(_engine(), img, OCR_SCALE, dx, dy)
+    except OSError as e:  # Fehler der Windows-Texterkennung
+        raise SystemExit(f"OCR_FEHLER {str(e)[:160]}")
     fd, tmp = tempfile.mkstemp(suffix=".png")
     os.close(fd)
     try:
@@ -359,7 +434,7 @@ def ocr(img=None, box=None):
         os.unlink(tmp)
     out = res.stdout
     if "KEINE_OCR_SPRACHE" in out:
-        raise SystemExit("KEINE_OCR_SPRACHE in Windows eine Sprache mit Texterkennung installieren")
+        raise SystemExit(NO_LANGUAGE)
     if res.returncode != 0:
         first = (res.stderr.strip().splitlines() or ["ohne Meldung"])[0]
         raise SystemExit(f"OCR_FEHLER {first[:160]}")
@@ -1038,16 +1113,18 @@ def execute(cmd, args, st, blocked=frozenset()):
         m = re.search(r"\s+t=(\d+(?:\.\d+)?)$", text)
         if m:
             text, timeout = text[: m.start()], float(m.group(1))
-        end = time.time() + timeout
+        end, last = time.time() + timeout, None
         while True:
             lines = ocr()
             p = find_text(text, lines)
-            if p:
+            # Erst wenn der Text stillsteht: Sonst tippt der naechste Schritt mitten in die Animation einer neuen Seite.
+            if p and (time.time() >= end or last and math.hypot(p[0] - last[0], p[1] - last[1]) < 4):
                 return f"da {p[0]:.0f},{p[1]:.0f}"
+            last = p
             if time.time() > end:
                 seen = " | ".join(t for *_, t in lines[:6])
                 raise SystemExit(f"NICHT_ERSCHIENEN {text} sichtbar: {seen}")
-            time.sleep(0.5)
+            time.sleep(0.15)
     if cmd == "click":
         # Klick an der aktuellen Stelle, etwa wenn goto knapp neben der Mitte eines grossen Knopfs stehen blieb.
         click()
