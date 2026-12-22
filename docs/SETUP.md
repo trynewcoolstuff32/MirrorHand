@@ -10,7 +10,7 @@ This guide takes you from a fresh Windows PC to an AI agent that uses your iPhon
 | Bluetooth adapter with LE peripheral role | Many built-in adapters support it. The keyboard window logs `Peripherie: True` at the start if yours does. |
 | iPhone | Tested with an iPhone 14 Plus on iOS 26. No app, no jailbreak, no cable. |
 | PC and iPhone in the same Wi-Fi | On the go: Windows mobile hotspot, iPhone joins it. |
-| An MCP client | Claude Code, Claude Desktop, Codex or any other. |
+| An MCP client | Claude Code, Claude Desktop, Codex, the ChatGPT desktop app or any other that starts local servers. |
 
 ## Part 1: Downloads on the PC
 
@@ -87,6 +87,25 @@ Claude Code:
 ```powershell
 claude mcp add mirrorhand -- "C:\path\to\mirrorhand-mcp\.venv\Scripts\python.exe" "C:\path\to\mirrorhand-mcp\mcp_server.py"
 ```
+
+Codex (GPT):
+
+```powershell
+codex mcp add mirrorhand -- "C:\path\to\mirrorhand-mcp\.venv\Scripts\python.exe" "C:\path\to\mirrorhand-mcp\mcp_server.py"
+```
+
+This writes the server to `~/.codex/config.toml`, on Windows `C:\Users\<you>\.codex\config.toml`. Add the last line there by hand: Codex otherwise stops a tool call after 60 seconds, and a long `act` call can take longer.
+
+```toml
+[mcp_servers.mirrorhand]
+command = 'C:\path\to\mirrorhand-mcp\.venv\Scripts\python.exe'
+args = ['C:\path\to\mirrorhand-mcp\mcp_server.py']
+tool_timeout_sec = 180
+```
+
+Check it with `codex mcp list`, or with `/mcp` inside Codex.
+
+The Codex IDE extension and the ChatGPT desktop app read the same file. You can also add the server there under Settings > MCP servers > Add server, type STDIO; restart the app or extension afterwards. The ChatGPT website cannot use MirrorHand, because it only connects to remote servers.
 
 Other MCP clients: register a stdio server with the same command and arguments. Then ask, for example: «Open the Calculator on my iPhone and compute 12 times 34.»
 

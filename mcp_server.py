@@ -8,7 +8,7 @@ ein Bild gibt es nur als Ausschnitt ueber `zoom`.
   act   Schritte von screen.py, mit ";" getrennt, zum Beispiel "tapt Senden; expect Gesendet"
   zoom  Bildausschnitt als PNG, wenn Text nicht reicht
 
-Einbinden in Claude Code: siehe README, Abschnitt «Connect Claude Code».
+Einbinden in Claude Code oder Codex: siehe README, Abschnitt «Connect your AI agent».
 """
 
 import base64
