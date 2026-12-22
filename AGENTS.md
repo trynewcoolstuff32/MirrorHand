@@ -27,7 +27,7 @@ Three local programs let you operate the user's real iPhone from Windows:
 | Pair the PC under iPhone Settings > Bluetooth; if the name appears twice, pair both | **human** | `hid_ctl.py status`: `tastatur`, `maus`, `consumer` are `1`; `touch` stays `aus` unless started with `--touch` |
 | iPhone: hardware keyboard layout Swiss German or U.S. (menu appears only after pairing) | **human** | `text Hallo` types correctly |
 | Start Screen Mirroring, type the PIN | **human**; you may read the PIN from the console window «MirrorHand mirror» and tell it | `screen.py look` prints text |
-| Claude Code: `claude mcp add mirrorhand -- <venv python> <path>\mcp_server.py`<br>Codex: `codex mcp add mirrorhand -- <venv python> <path>\mcp_server.py`, then `tool_timeout_sec = 180` under `[mcp_servers.mirrorhand]` in `~/.codex/config.toml` | you | the tools `look`, `act`, `zoom` appear |
+| Claude Code: `claude mcp add mirrorhand -- <venv python> <path>\mcp_server.py`<br>Codex: `codex mcp add mirrorhand -- <venv python> <path>\mcp_server.py`, then `tool_timeout_sec = 180` and `default_tools_approval_mode = "writes"` (Codex 0.144.0 or newer) under `[mcp_servers.mirrorhand]` in `~/.codex/config.toml` | you | the tools `look`, `act`, `zoom` appear |
 
 Never pair, sign in or accept prompts on the user's behalf. Ask the human, then check with the command in the last column.
 

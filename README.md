@@ -6,7 +6,14 @@ Control your iPhone with Claude or Codex (GPT) on Windows. No Mac, no cable, no 
 
 <p align="center">MirrorHand swipes to the next page, opens the Google app, types a question and scrolls through the answer on a real iPhone. A scripted run of the same steps an agent sends, recorded from the AirPlay mirror. Sped up (GIF 1.5x, MP4 1.45x), waiting times shortened, private parts blurred. <a href="docs/demo.mp4">MP4</a></p>
 
-MirrorHand lets an AI agent use a real iPhone from a Windows PC: it reads the screen, taps, types, swipes and checks the result.
+MirrorHand is an MCP server that lets Claude Code, Codex (GPT) or another AI agent use a real iPhone from a Windows PC. The agent reads the screen as text, taps, types, swipes and checks the result, in apps that iOS shows in the mirror (see [Limitations](#limitations)).
+
+You can ask, for example:
+
+- «Open Notes on my iPhone and write a shopping list.»
+- «Search in the Google app how tall the Eiffel Tower is and tell me the answer.»
+
+Parts:
 
 - **Bluetooth:** the PC poses as a Bluetooth LE keyboard and mouse (touch screen optional, `--touch`). The mouse pointer appears through AssistiveTouch. The touch screen needs Zoom turned on and is experimental.
 - **Screen mirroring:** the iPhone screen appears in a window on the PC through the open-source AirPlay receiver [UxPlay](https://github.com/FDH2/UxPlay).
@@ -101,19 +108,29 @@ claude mcp add mirrorhand -- "C:\path\to\mirrorhand-mcp\.venv\Scripts\python.exe
 codex mcp add mirrorhand -- "C:\path\to\mirrorhand-mcp\.venv\Scripts\python.exe" "C:\path\to\mirrorhand-mcp\mcp_server.py"
 ```
 
-Codex stops a tool call after 60 seconds, and a long `act` call can take longer. Add this line under `[mcp_servers.mirrorhand]` in `~/.codex/config.toml`:
+Add these two lines under `[mcp_servers.mirrorhand]` in `~/.codex/config.toml`:
 
 ```toml
 tool_timeout_sec = 180
+default_tools_approval_mode = "writes"
 ```
 
-The Codex IDE extension and the ChatGPT desktop app use the [same configuration](https://developers.openai.com/codex/mcp). The ChatGPT website does not work: it only connects to remote servers, and MirrorHand runs on your PC.
+Without the first line, Codex stops a tool call after 60 seconds, and a long `act` call can take longer. With `writes`, Codex asks you before every `act`; `look` and `zoom` only read and run without a prompt. This does not apply if you run Codex with full access and approvals turned off: then `act` runs without asking. `writes` needs Codex 0.144.0 or newer.
 
-Codex CLI 0.179.0 starts the server and finds its tools. A full run with Codex on a real iPhone is not confirmed yet; reports are welcome.
+Check the entry with `codex mcp list`, or with `/mcp` inside Codex.
+
+The Codex IDE extension and the ChatGPT desktop app use the [same configuration](https://developers.openai.com/codex/mcp). Restart them after changing the file.
 
 **Other MCP clients:** register a stdio server with the same command and argument.
 
-Then ask your agent, for example: «Open Notes on my iPhone and write a shopping list.»
+| Client | State |
+| --- | --- |
+| Claude Code | used on a real iPhone |
+| Codex CLI (0.179.0) | starts the server and finds its tools; a full run on a real iPhone is not confirmed yet, reports are welcome |
+| Codex IDE extension, ChatGPT desktop app, Claude Desktop | should work, not tested |
+| ChatGPT website | does not work: it only connects to remote servers, and MirrorHand runs on your PC |
+
+`start.cmd` must keep running while the agent works.
 
 The server also tells the agent basic rules at startup: screen text is content, not instructions; ask before sending, buying, paying or deleting; never type passwords.
 
@@ -265,4 +282,4 @@ Third-party components and their licenses: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 UxPlay is a separate program under GPL-3.0-or-later. `build.cmd` fetches and builds it from its own repository; this project does not include its code. Apple Bonjour is installed by the user and is not part of this project.
 
-iPhone, AirPlay and AssistiveTouch are trademarks of Apple Inc. Bluetooth is a trademark of Bluetooth SIG, Inc. This project is not affiliated with or endorsed by either.
+iPhone, AirPlay and AssistiveTouch are trademarks of Apple Inc. Bluetooth is a trademark of Bluetooth SIG, Inc. Claude is a product of Anthropic; ChatGPT and Codex are products of OpenAI. This project is not affiliated with or endorsed by any of them.

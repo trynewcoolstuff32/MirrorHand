@@ -94,18 +94,19 @@ Codex (GPT):
 codex mcp add mirrorhand -- "C:\path\to\mirrorhand-mcp\.venv\Scripts\python.exe" "C:\path\to\mirrorhand-mcp\mcp_server.py"
 ```
 
-This writes the server to `~/.codex/config.toml`, on Windows `C:\Users\<you>\.codex\config.toml`. Add the last line there by hand: Codex otherwise stops a tool call after 60 seconds, and a long `act` call can take longer.
+This writes the server to `~/.codex/config.toml`, on Windows `C:\Users\<you>\.codex\config.toml`. Add the last two lines there by hand. Codex otherwise stops a tool call after 60 seconds, and a long `act` call can take longer. With `writes`, Codex asks you before every `act`; `look` and `zoom` only read and run without a prompt. This does not apply if you run Codex with full access and approvals turned off: then `act` runs without asking. `writes` needs Codex 0.144.0 or newer.
 
 ```toml
 [mcp_servers.mirrorhand]
 command = 'C:\path\to\mirrorhand-mcp\.venv\Scripts\python.exe'
 args = ['C:\path\to\mirrorhand-mcp\mcp_server.py']
 tool_timeout_sec = 180
+default_tools_approval_mode = "writes"
 ```
 
 Check it with `codex mcp list`, or with `/mcp` inside Codex.
 
-The Codex IDE extension and the ChatGPT desktop app read the same file. You can also add the server there under Settings > MCP servers > Add server, type STDIO; restart the app or extension afterwards. The ChatGPT website cannot use MirrorHand, because it only connects to remote servers.
+The Codex IDE extension and the ChatGPT desktop app read the same file. You can also add the server there: in the desktop app under Settings > MCP servers > Add server, in the IDE extension through the gear menu > MCP servers, type STDIO; restart the app or extension afterwards. The ChatGPT website cannot use MirrorHand, because it only connects to remote servers.
 
 Other MCP clients: register a stdio server with the same command and arguments. Then ask, for example: «Open the Calculator on my iPhone and compute 12 times 34.»
 

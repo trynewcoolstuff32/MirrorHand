@@ -48,6 +48,11 @@ class FakeScreen:
 
 
 class Werkzeuge(unittest.TestCase):
+    def test_nur_act_gilt_als_eingriff(self):
+        tools = mcp_server.handle({"id": 1, "method": "tools/list"}, FakeScreen())["result"]["tools"]
+        self.assertEqual({t["name"]: t["annotations"]["readOnlyHint"] for t in tools}, {"look": True, "act": False, "zoom": True})
+        self.assertTrue(next(t for t in tools if t["name"] == "act")["annotations"]["destructiveHint"])
+
     def test_look_und_act(self):
         fs = FakeScreen()
         self.assertEqual(mcp_server.call_tool("look", {}, fs), ([{"type": "text", "text": "t 10,20 Hallo"}], False))
