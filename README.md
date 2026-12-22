@@ -246,6 +246,7 @@ UxPlay 1.74 is required: current iOS sends a 20-byte proof during PIN pairing, w
 - Touch mode is experimental, off by default (`hid_peripheral.py --touch`), not yet verified with MirrorHand on a device, and needs Zoom. Portrait only. An iOS update could change whether iOS accepts it. Mouse mode stays as the fallback.
 - Changing the Bluetooth device description (for example the update that added the touch screen) requires forgetting the PC on the iPhone and pairing again.
 - The mouse moves relatively and iOS accelerates it. The first tap of each call therefore takes a few steps; put several taps into one call.
+- Some apps send their own picture to the PC while mirroring, for example the Reddit app. The tool reports `APP_BILD`; use the website in Safari instead. It can tell only if the mirror window is wider than the iPhone picture.
 - The tool expects the mirror to lag less than about one second. On a slower network, taps can miss.
 - Typing symbols needs the on-screen keyboard to be open and is tuned for the German iPhone keyboard in portrait mode.
 - `text` types letters, digits and spaces over Bluetooth. Symbols work only if listed in `SYMBOLS_123` in `screen.py`.

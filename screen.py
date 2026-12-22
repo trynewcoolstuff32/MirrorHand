@@ -184,9 +184,15 @@ def crop_phone(a, cache=None):
         beside = _lit(a[:, :c0]) or _lit(a[:, c1:])
         if _lit(a[:cy, c0:c1]) and not (beside or _lit(a[cy:])):
             return a[:cy, c0:c1]
-        # Quer liegt das Bild als breiter Streifen in der Mitte: neben dem Rahmen hell, oben und unten schwarz.
-        if beside and not (_lit(a[: cy // 5]) or _lit(a[cy - cy // 5:])):
-            raise SystemExit("QUERFORMAT iPhone hochkant halten und die Ausrichtungssperre einschalten")
+        if beside:
+            x0, x1, y1 = crop_box(a)
+            y0 = np.nonzero((a.astype(np.int16).sum(2) > 30).any(1))[0][0]
+            # Deutlich breiter als der gemerkte Rahmen und breiter als hoch: kein Hochformat.
+            if x1 - x0 > 1.1 * (c1 - c0) and x1 - x0 > y1 - y0:
+                if (x1 - x0) / (y1 - y0) < 1.95:
+                    # 16:9 statt 19.5:9: Manche Apps (etwa Reddit) schicken beim Spiegeln ein eigenes Fernsehbild.
+                    raise SystemExit("APP_BILD diese App zeigt beim Spiegeln ein eigenes Bild und laesst sich so nicht bedienen; ihre Website in Safari nutzen")
+                raise SystemExit("QUERFORMAT iPhone hochkant halten und die Ausrichtungssperre einschalten")
     x0, x1, y1 = crop_box(a)
     fits = abs((x1 - x0) / y1 / PHONE_RATIO - 1) < 0.015
     if key in cache:
@@ -1115,7 +1121,12 @@ def execute(cmd, args, st, blocked=frozenset()):
             text, timeout = text[: m.start()], float(m.group(1))
         end, last = time.time() + timeout, None
         while True:
-            lines = ocr()
+            try:
+                lines = ocr()
+            except SystemExit as e:  # Uebergang, etwa von einer App mit eigenem Bild zur Startseite
+                if time.time() >= end or not str(e).startswith(("APP_BILD", "QUERFORMAT", "SPIEGELBILD_SCHWARZ")):
+                    raise
+                lines = []
             p = find_text(text, lines)
             # Erst wenn der Text stillsteht: Sonst tippt der naechste Schritt mitten in die Animation einer neuen Seite.
             if p and (time.time() >= end or last and math.hypot(p[0] - last[0], p[1] - last[1]) < 4):

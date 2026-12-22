@@ -97,7 +97,8 @@ Errors start with a code in German. `act` prefixes them with the failing step, f
 | `BLUETOOTH_AUS` | the Bluetooth part is not running | run `start.cmd` or ask the human to |
 | `BLUETOOTH_FEHLER` | Bluetooth part reported an error, for example no iPhone connected, `Touch nicht abonniert` (pair again) or `Touch ist aus` (start with `--touch`) | `hid_ctl.py status`; ask the human to reconnect or pair again |
 | `KEIN_SPIEGELFENSTER`, `SPIEGELFENSTER_MINIMIERT`, `UXPLAY_LAEUFT_NICHT` | mirror window missing or minimized | ask the human to start Screen Mirroring or restore the window |
-| `QUERFORMAT` | the iPhone is in landscape; the tool only works in portrait | ask the human to hold it upright and turn on Portrait Orientation Lock |
+| `QUERFORMAT` | the iPhone is in landscape, or a dark app shows its own picture (see `APP_BILD`); the tool only works in portrait | ask the human to hold it upright and turn on Portrait Orientation Lock |
+| `APP_BILD` | the app sends its own 16:9 picture while mirroring, for example the Reddit app; the real screen and the pointer are not visible | go `home` and use the website in Safari instead |
 | `SPIEGELBILD_SCHWARZ` | mirror window shows only black | the iPhone is locked or the app blocks mirroring |
 | `OCR_FEHLER`, `OCR_ZEITUEBERSCHREITUNG`, `KEINE_OCR_SPRACHE` | Windows text recognition failed | retry; for `KEINE_OCR_SPRACHE` the human adds a Windows language |
 | `FEHLER` | unexpected error in the server | report it to the human |

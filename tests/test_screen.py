@@ -261,6 +261,25 @@ class Schritte(unittest.TestCase):
             screen.ocr, screen.time.sleep = saved
         self.assertEqual(len(list(lagen)), 1)
 
+    def test_expect_uebersteht_den_wechsel_zurueck(self):
+        """Nach "home" zeigt das Spiegelbild noch kurz das eigene Bild der App."""
+        folge, saved = iter(["APP_BILD x", "SPIEGELBILD_SCHWARZ", None, None]), (screen.ocr, screen.time.sleep)
+
+        def ocr(*a):
+            fehler = next(folge)
+            if fehler:
+                raise SystemExit(fehler)
+            return [(0, 0, 10, 10, "Suchen")]
+
+        try:
+            screen.ocr, screen.time.sleep = ocr, lambda s: None
+            self.assertEqual(screen.execute("expect", ["Suchen"], {}), "da 5,5")
+            screen.ocr = lambda *a: (_ for _ in ()).throw(SystemExit("KEIN_SPIEGELFENSTER"))
+            with self.assertRaisesRegex(SystemExit, "^KEIN_SPIEGELFENSTER"):
+                screen.execute("expect", ["Suchen"], {})
+        finally:
+            screen.ocr, screen.time.sleep = saved
+
     def test_expect_mit_zeitgrenze(self):
         screen.ocr = lambda *a, **k: [(0, 0, 10, 10, "Seite 3")]
         self.assertEqual(screen.execute("expect", ["Seite 3"], {}), "da 5,5")  # Zahl gehoert zum Text
@@ -686,6 +705,17 @@ class GemerkterRahmen(unittest.TestCase):
         quer[340:740] = 90
         with self.assertRaisesRegex(SystemExit, "^QUERFORMAT "):
             screen.crop_phone(quer, cache)
+        app = np.zeros((1082, 900, 3), np.uint8)
+        app[288:794] = 90  # 16:9: eigenes Bild einer App fuer den Fernseher
+        with self.assertRaisesRegex(SystemExit, "^APP_BILD "):
+            screen.crop_phone(app, cache)
+        breit = np.zeros((1351, 3440, 3), np.uint8)  # Fenster maximiert: Das Bild reicht bis oben
+        breit[:, 520:2920] = 90
+        with self.assertRaisesRegex(SystemExit, "^APP_BILD "):
+            screen.crop_phone(breit, {"3440x1351": [1408, 2032, 1351]})
+        schmal = np.zeros((1082, 900, 3), np.uint8)  # gemerkter Rahmen etwas zu schmal: kein Fehlalarm
+        schmal[340:640, 198:702] = 90
+        screen.crop_phone(schmal, cache)
         hoch = np.zeros((1082, 900, 3), np.uint8)
         hoch[340:740, 200:700] = 90  # ein Video im Hochformat, oben und unten schwarz
         self.assertEqual(screen.crop_phone(hoch, cache).shape[:2], (1082, 500))
