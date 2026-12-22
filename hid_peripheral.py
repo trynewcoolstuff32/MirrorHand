@@ -8,6 +8,8 @@ Steuerbefehle kommen als JSON-Zeilen ueber 127.0.0.1:8765 (siehe hid_ctl.py).
 """
 
 import asyncio
+import ctypes
+import ctypes.wintypes
 import hmac
 import math
 import json
@@ -39,6 +41,25 @@ class NotConnected(RuntimeError):
 MAX_SEQUENCE = 40.0  # s; der Client wartet hoechstens 60 s auf die Antwort
 MAX_MOVE = 5000  # Mauseinheiten pro Befehl; mehr waere eine Endlosschleife unter der Sperre
 MAX_REPEAT = 50  # Tasten, Wiederholungen und Mausrad-Schritte pro Befehl
+
+
+def full_speed():
+    """Windows drosselt Programme ohne Fenster im Vordergrund und rundet kurze Pausen auf 16 bis 31 ms auf.
+    Eine Zeigerfahrt dauerte dadurch bis dreimal so lang, der erste Befehl nach einer Ruhe 0.1 s."""
+    class Throttling(ctypes.Structure):
+        _fields_ = [("version", ctypes.c_ulong), ("control", ctypes.c_ulong), ("state", ctypes.c_ulong)]
+
+    k = ctypes.windll.kernel32
+    k.GetCurrentProcess.restype = ctypes.wintypes.HANDLE
+    k.SetProcessInformation.argtypes = [ctypes.wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, ctypes.wintypes.DWORD]
+    k.SetPriorityClass.argtypes = [ctypes.wintypes.HANDLE, ctypes.wintypes.DWORD]
+    me = k.GetCurrentProcess()
+    ctypes.windll.winmm.timeBeginPeriod(1)
+    for control in (0x1 | 0x4, 0x1):  # weder langsamer rechnen noch grob takten; Windows 10 kennt nur das Erste
+        off = Throttling(1, control, 0)
+        if k.SetProcessInformation(me, 4, ctypes.byref(off), ctypes.sizeof(off)):
+            break
+    k.SetPriorityClass(me, 0x8000)  # etwas ueber normal
 
 
 def _limit(name, v, hi):
@@ -451,7 +472,7 @@ class Hid:
         if cmd == "type":
             # Bit 1 (Maske 0x02) der Tastatur-LEDs meldet die Feststelltaste des iPhones.
             frames, skipped = text_to_frames(
-                msg["text"], self.layout, self.modifiers, float(msg.get("hold", 0.03)), caps=bool(self.leds & 0x02)
+                msg["text"], self.layout, self.modifiers, float(msg.get("hold", 0.02)), caps=bool(self.leds & 0x02)
             )
             await self.send_frames(frames)
             return {"uebersprungen": skipped}
@@ -460,7 +481,7 @@ class Hid:
             step = _limit("step", msg.get("step", 12), 127)
             if step < 1:
                 raise ValueError("step mindestens 1")
-            await self.move(dx, dy, step)
+            await self.move(dx, dy, step, min(max(float(msg.get("delay", 0.012)), 0.0), 0.05))
             return {}
         if cmd == "corner":
             await self.move(-3000, -3000, step=100, delay=0.008)
@@ -520,6 +541,7 @@ def _reply(writer, res):
 
 
 async def main(touch=False):
+    full_speed()
     hid = Hid(touch)
     # Ein Webbrowser kann Text an 127.0.0.1 schicken, aber keine Datei lesen.
     # Der Schluessel in der Datei haelt so Webseiten und fremde Benutzerkonten fern.

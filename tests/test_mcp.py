@@ -19,10 +19,10 @@ class FakeScreen:
     def __init__(self):
         self.saved = 0
 
-    def load_state(self):
+    def resume(self):
         return {}
 
-    def save_state(self, st):
+    def pause(self, st):
         self.saved += 1
 
     def look(self, box):

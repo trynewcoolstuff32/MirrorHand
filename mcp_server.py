@@ -88,7 +88,7 @@ def _region(r, w, h):
 
 def call_tool(name, args, screen):
     """Liefert (content, is_error). screen ist das Modul screen.py (in Tests ersetzbar)."""
-    st = screen.load_state()
+    st = screen.resume()
     try:
         if name == "look":
             region = args.get("region")
@@ -117,7 +117,7 @@ def call_tool(name, args, screen):
     except Exception as e:  # noqa: BLE001 - der Server darf an keinem Werkzeugfehler sterben
         return [{"type": "text", "text": f"FEHLER {type(e).__name__}: {e}"}], True
     finally:
-        screen.save_state(st)
+        screen.pause(st)
 
 
 def handle(msg, screen):

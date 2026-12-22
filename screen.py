@@ -349,7 +349,10 @@ def _refine(b, p):
 
 OCR_SCRIPT = Path(__file__).with_name("ocr.ps1")
 NO_LANGUAGE = "KEINE_OCR_SPRACHE in Windows eine Sprache mit Texterkennung installieren"
-OCR_SCALE = 2  # Die Windows-OCR liest kleine Schrift im 500-px-Bild schlecht; doppelt so gross genuegt.
+# Vergroesserung vor der Windows-OCR. An 11 Seiten der Google-App gemessen, Anteil der gefundenen Woerter auf der
+# schlechtesten Seite: Farbbild zweifach 71 % (ein ganzer Absatz fehlte), Graustufen zweifach 83 %, dreifach 94 %.
+OCR_SCALE = 3
+QUICK_SCALE = 2  # doppelt so schnell, fuer wiederholtes Lesen in expect
 
 
 def parse_ocr(out, scale=OCR_SCALE, dx=0, dy=0):
@@ -365,6 +368,7 @@ def parse_ocr(out, scale=OCR_SCALE, dx=0, dy=0):
 
 
 _ocr_engine = None
+_ocr_side = 10000  # groesste Bildseite in Punkten; aeltere Windows-Versionen erlauben weniger
 
 
 def _engine():
@@ -372,7 +376,7 @@ def _engine():
 
     False, wenn die winrt-Pakete fehlen; dann liest ocr.ps1.
     """
-    global _ocr_engine
+    global _ocr_engine, _ocr_side
     if _ocr_engine is None:
         try:
             import winrt.windows.foundation  # noqa: F401 - Rechtecke der Woerter
@@ -387,7 +391,7 @@ def _engine():
             engine = OcrEngine.try_create_from_user_profile_languages()
             if engine is None:
                 raise SystemExit(NO_LANGUAGE)
-            _ocr_engine = engine
+            _ocr_engine, _ocr_side = engine, OcrEngine.max_image_dimension
     return _ocr_engine
 
 
@@ -411,7 +415,7 @@ def _read(engine, img, scale, dx, dy):
     return lines
 
 
-def ocr(img=None, box=None):
+def ocr(img=None, box=None, scale=OCR_SCALE):
     import os
     import tempfile
 
@@ -419,10 +423,16 @@ def ocr(img=None, box=None):
     dx = dy = 0
     if box:
         img, (dx, dy) = img.crop(box), box[:2]
-    img = img.resize((img.width * OCR_SCALE, img.height * OCR_SCALE), Image.BICUBIC)
     try:
-        if _engine():
-            return _read(_engine(), img, OCR_SCALE, dx, dy)
+        engine = _engine()
+    except OSError as e:
+        raise SystemExit(f"OCR_FEHLER {str(e)[:160]}")
+    scale = min(scale, max(1, _ocr_side // max(img.size)))
+    # In Graustufen: Farbig hinterlegter Text laesst die Windows-OCR sonst ganze Absaetze auslassen.
+    img = img.convert("L").resize((img.width * scale, img.height * scale), Image.BICUBIC)
+    try:
+        if engine:
+            return _read(engine, img, scale, dx, dy)
     except OSError as e:  # Fehler der Windows-Texterkennung
         raise SystemExit(f"OCR_FEHLER {str(e)[:160]}")
     fd, tmp = tempfile.mkstemp(suffix=".png")
@@ -444,7 +454,7 @@ def ocr(img=None, box=None):
     if res.returncode != 0:
         first = (res.stderr.strip().splitlines() or ["ohne Meldung"])[0]
         raise SystemExit(f"OCR_FEHLER {first[:160]}")
-    return parse_ocr(out, OCR_SCALE, dx, dy)
+    return parse_ocr(out, scale, dx, dy)
 
 
 def dark_buttons(img, size=31, inner=21, outer=34):
@@ -484,6 +494,20 @@ def dark_buttons(img, size=31, inner=21, outer=34):
     return sorted((int(round(x)), int(round(y))) for x, y in found)
 
 
+def still(a, b, box):
+    """Steht der Text im Kasten (x, y, breite, hoehe) in beiden Bildern still? Nur diese Stelle zaehlt: Anderswo darf
+    sich etwas bewegen, und noch einmal zu lesen ist langsam und fasst Zeilen manchmal anders zusammen.
+
+    Gemessen an den Punkten der Schrift selbst, sonst fiele ein kurzes Wort neben der leeren Flaeche nicht auf."""
+    x, y, w, h = box
+    box = (max(int(x) - 3, 0), max(int(y) - 3, 0), min(int(x + w) + 4, a.width), min(int(y + h) + 4, a.height))
+    p, q = (np.asarray(i.crop(box)).astype(np.int16) for i in (a, b))
+    if p.shape != q.shape or not p.size:
+        return False
+    ink = (np.abs(p - np.median(p, axis=(0, 1))).max(2) > 25).sum()
+    return bool((np.abs(p - q).max(2) > 25).sum() <= 0.1 * ink)
+
+
 def look(box=None):
     img = fresh()
     rows = [f"t {x + w / 2:.0f},{y + h / 2:.0f} {t}" for x, y, w, h, t in ocr(img, box)]
@@ -521,12 +545,18 @@ def similarity(text, line):
 
 
 def find_text(text, lines, min_ratio=0.8):
-    """Mitte der am besten passenden Zeile; ganze Zeilen und Woerter vor Teilstrings vor unscharfen Treffern."""
+    """Mitte der am besten passenden Zeile."""
+    box = find_box(text, lines, min_ratio)
+    return box and (box[0] + box[2] / 2, box[1] + box[3] / 2)
+
+
+def find_box(text, lines, min_ratio=0.8):
+    """Kasten der am besten passenden Zeile; ganze Zeilen und Woerter vor Teilstrings vor unscharfen Treffern."""
     best, where = 0.0, None
     for x, y, w, h, line in lines:
         r = similarity(text, line)
         if r > best:
-            best, where = r, (x + w / 2, y + h / 2)
+            best, where = r, (x, y, w, h)
     return where if best >= min_ratio else None
 
 
@@ -538,6 +568,30 @@ def load_state():
     except (OSError, ValueError):
         # Bildpunkte pro Mauseinheit [[dx/mx, dx/my], [dy/mx, dy/my]]. Liegt das iPhone quer, sind die Achsen gedreht.
         return {"M": [[0.87, 0.0], [0.0, 0.87]]}
+
+
+_memory = {}
+SCALES = ("M", "fast", "coarse", "fast_guess", "touch")
+
+
+def resume():
+    """Zustand fuer den naechsten Aufruf im selben Programm: gespeicherte Werte und was seither bekannt ist.
+
+    Die Lage des Zeigers gilt nur als Vermutung, die erste Fahrt prueft sie. Hat ein anderes Programm die
+    Massstaebe geaendert, sind sie nicht mehr bestaetigt."""
+    st = load_state()
+    if _memory.get("scales") == {k: st.get(k) for k in SCALES}:
+        st.update(_memory["st"])
+        if "_pos" in st:
+            pos, t = st["_pos"]
+            st["_pos"] = (pos, min(t, time.time() - REMEMBER))
+    return st
+
+
+def pause(st):
+    save_state(st)
+    _memory["st"] = {k: v for k, v in st.items() if k.startswith("_")}
+    _memory["scales"] = {k: load_state().get(k) for k in SCALES}
 
 
 def save_state(st):
@@ -555,11 +609,14 @@ def to_units(M, sx, sy):
 
 LAG = 0.7  # s; so lange zeigt das Spiegelbild nach einer Eingabe noch den alten Stand (gemessen: bis 0.59)
 _sent = 0.0
+_queue = 0.0  # bis dann ist das iPhone mit den schon gesendeten Mausberichten beschaeftigt
 
 
 def send(msg):
     """Befehl an hid_peripheral.py; ein Fehler bricht ab, statt still weiterzulaufen."""
     global _sent
+    if msg["cmd"] not in ("move", "status") and _queue - time.time() < 5:
+        time.sleep(max(0.0, _queue - time.time()))  # sonst kaemen Druecken und Loslassen fast gleichzeitig an
     r = hid_ctl.send(msg)
     if not r.get("ok"):
         raise SystemExit(f"BLUETOOTH_FEHLER {r.get('fehler', '')}")
@@ -574,15 +631,26 @@ def fresh():
     return grab()
 
 
-def move(dx, dy, step=8):
+PACE = 0.016  # s je Bericht: so schnell nimmt das iPhone Mausberichte an (gemessen, Bluetooth-Takt 15 ms)
+
+
+def move(dx, dy, step=8, delay=0.0):
+    """delay: Pause zwischen den Schritten. Der Weg haengt nur von der Schrittweite ab, nicht vom Tempo.
+
+    Ohne Pause ist der Befehl fertig, bevor das iPhone alle Berichte hat; _sent gilt ab dem letzten."""
+    global _sent, _queue
     if dx or dy:
-        send({"cmd": "move", "dx": int(dx), "dy": int(dy), "step": step})
+        now = time.time()
+        start = _queue if now < _queue < now + 5 else now
+        send({"cmd": "move", "dx": int(dx), "dy": int(dy), "step": step, "delay": delay})
+        _queue = start + math.ceil(max(abs(int(dx)), abs(int(dy))) / step) * PACE
+        _sent = max(_sent, _queue)
 
 
 FAR = 40            # px; darunter lohnt sich die schnelle Fahrt nicht
 SLOW = 0.87         # Bildpunkte pro Mauseinheit in kleinen Schritten, bei demselben Zeigertempo wie FAST
 FAST = 1.05         # Startwert: Bildpunkte pro Mauseinheit bei schneller Fahrt, haengt vom Zeigertempo in iOS ab
-FAST_ERROR = 0.015  # gemessen: meist unter 1 %, einmal 17 px auf 670 px
+FAST_ERROR = 0.01   # gemessen an 40 Fahrten in alle Richtungen: hoechstens 0.9 %
 
 
 def fast_matrix(st):
@@ -603,30 +671,78 @@ def _off_edge(p, img, margin=20):
     return margin < p[0] < img.width - margin and margin < p[1] < img.height - margin
 
 
-def learn_fast(st, scale, dist):
+COARSE = 1.84       # wie FAST, aber mit 45 Einheiten je Schritt: gemessen 1.82 bis 1.85, egal wie weit und wohin
+STRAIGHT, DIAGONAL = 45, 32  # Einheiten je Schritt und Achse; schraeg ergibt 32 dasselbe Tempo wie 45 gerade
+
+
+def coarse_steps(st, ex, ey):
+    """Weiter Weg in vollen grossen Schritten: ([(ux, uy, schritt)], Weg in px). Der Rest bleibt fast_move.
+
+    Nur volle Schritte, denn ein angebrochener haette ein anderes Tempo und damit einen anderen Massstab.
+    """
+    g = st.get("coarse", st.get("fast", FAST) * COARSE / FAST)
+    axes = fast_matrix(st) / st.get("fast", FAST)  # nur Lage und Vorzeichen der Achsen
+    v = np.linalg.solve(axes, [ex, ey]) / g
+    way = np.sign(v) * (np.abs(v).min() // DIAGONAL) * DIAGONAL
+    parts, rest = [(way[0], way[1], DIAGONAL)], v - way
+    k = int(np.argmax(np.abs(rest)))
+    line = np.zeros(2)
+    line[k] = np.sign(rest[k]) * (abs(rest[k]) // STRAIGHT) * STRAIGHT
+    parts.append((line[0], line[1], STRAIGHT))
+    return [(int(x), int(y), s) for x, y, s in parts if x or y], axes @ (way + line) * g
+
+
+def learn_fast(st, scale, dist, key="fast"):
     """Neuen Massstab erst glauben, wenn er zum bisherigen oder zur vorigen Messung passt; ein einzelner
     Fehlgriff der Bildsuche bliebe sonst haengen und jede weitere Fahrt ginge daneben.
 
     Erst zwei Ausreisser hintereinander schalten die Fahrt ohne Hinsehen ab (_sure).
+    key: "fast" oder "coarse", je nach Schrittweite.
     """
+    sure, seen, odd = ("_sure", "_seen_fast", "_odd") if key == "fast" else ("_sure_coarse", "_seen_coarse", "_odd_coarse")
+    start = st.get("fast", FAST) * (1.0 if key == "fast" else COARSE / FAST)
     tol = (0.02 + 5 / dist) * scale  # 5 px: Ablesefehler und Einrasten am Ende der Strecke
-    for known in (st.get("fast", FAST), st.get("_seen_fast", 0.0)):
+    for known in (st.get(key, start), st.get(seen, 0.0)):
         if abs(scale - known) < tol:
-            st["fast"], st["_sure"], st["_odd"] = float(scale + known) / 2, True, 0
+            st[key], st[sure], st[odd] = float(scale + known) / 2, True, 0
+            st["_tol_" + key] = max(FAST_ERROR, 5 / dist)  # eine kurze Messfahrt bestaetigt den Massstab nur grob
+            if key == "fast":
+                st["fast_guess"] = False
             break
     else:
-        st["_odd"] = st.get("_odd", 0) + 1
-        st["_sure"] = st.get("_sure", False) and st["_odd"] < 2
-    st["_seen_fast"] = float(scale)
+        st[odd] = st.get(odd, 0) + 1
+        st[sure] = st.get(sure, False) and st[odd] < 2
+    st[seen] = float(scale)
 
 
-def fast_move(ux, uy):
+def doubt(st, jump, rest):
+    """Moegliche Abweichung einer Fahrt in px: grosse Schritte und Rest je nach Guete ihrer Messung."""
+    return st.get("_tol_coarse", 0.03) * float(np.hypot(*jump)) + st.get("_tol_fast", 0.03) * float(np.hypot(*rest))
+
+
+def is_sure(st, coarse):
+    """Stimmt der Massstab fuer diese Fahrt nachweislich? Auch eine weite Fahrt endet mit einem kurzen Stueck,
+    darum muss immer auch der kleine Massstab stimmen. Er gilt als bestaetigt, wenn er selbst gemessen wurde
+    oder zum grossen passt wie erwartet; bei anderem Zeigertempo in iOS ist das Verhaeltnis anders."""
+    fits = not st.get("fast_guess") and abs(st.get("coarse", 0.0) / (st.get("fast", FAST) * COARSE / FAST) - 1) < 0.03
+    small = st.get("_sure") or st.get("_sure_coarse") and fits
+    return bool(small and (not coarse or st.get("_sure_coarse")))
+
+
+def fast_move(ux, uy, delay=0.0):
     """Weite Strecke in grossen Schritten. iOS beschleunigt nach dem Tempo, nicht nach dem Weg: Schraeg mit
     14 und gerade mit 20 Einheiten ergeben fast dasselbe Tempo, also denselben Massstab fuer die ganze Fahrt."""
     d = min(abs(ux), abs(uy))
     dx, dy = int(np.sign(ux)) * d, int(np.sign(uy)) * d
-    move(dx, dy, step=14)
-    move(ux - dx, uy - dy, step=20)
+    move(dx, dy, step=14, delay=delay)
+    move(ux - dx, uy - dy, step=20, delay=delay)
+
+
+def drive(far, ux, uy):
+    """Zuerst die grossen Schritte, dann der Rest."""
+    for dx, dy, step in far:
+        move(dx, dy, step=step)
+    fast_move(ux, uy)
 
 
 def click():
@@ -673,15 +789,35 @@ def calibrate(st, units=40):
     st["M"] = M
     st["fast"] = float((la + lb) / 2) * FAST / SLOW
     st["_sure"], st["_seen_fast"] = False, 0.0
+    st.pop("coarse", None)
+    st["_sure_coarse"], st["_seen_coarse"] = False, 0.0
     return q
 
 
-def settle(A, polls=4):
+EARLY = 0.4  # s; frueher zeigt das Spiegelbild die Bewegung nie (gemessen: ab 0.36)
+
+
+def settle(A, polls=4, want=None, near=4.0):
     """Nach einer Bewegung warten, bis der Zeiger im Spiegelbild steht: (Bild, Lage oder None).
+
+    want: erwartete Lage. Steht der Zeiger hoechstens near daneben 0.12 s still, ist er angekommen, ohne LAG abzuwarten.
 
     Vorher sagt ein Bild nichts: Der Zeiger scheint unterwegs still zu stehen, weil das Spiegelbild
     nur etwa zehnmal pro Sekunde wechselt. Danach muessen zwei verschiedene Bilder uebereinstimmen.
     """
+    if want is not None:
+        time.sleep(max(0.0, _sent + EARLY - time.time()))
+        since = at = None
+        while time.time() < _sent + LAG:
+            B = grab()
+            p = diff_find(A, B)
+            if not p or np.hypot(p[0] - want[0], p[1] - want[1]) > near:
+                since = None
+            elif since is None or np.hypot(p[0] - at[0], p[1] - at[1]) > 1.5:
+                since, at = time.time(), p
+            elif time.time() - since >= 0.12:
+                return B, p
+            time.sleep(0.03)
     B = fresh()
     p = diff_find(A, B)
     for _ in range(polls):
@@ -697,6 +833,7 @@ def settle(A, polls=4):
 
 
 REMEMBER = 15.0  # s
+FORGET = 900.0    # s; bis dahin ist die alte Lage noch eine gute Vermutung, die eine Fahrt lang geprueft wird
 
 
 def remember(st, pos, err=2.0):
@@ -709,10 +846,10 @@ def remember(st, pos, err=2.0):
     return pos
 
 
-def recall(st):
+def recall(st, limit=REMEMBER):
     """Letzte Lage des Zeigers aus diesem Prozess. Nur die Maus bewegt ihn, also steht er noch dort."""
     pos, t = st.get("_pos", (None, 0.0))
-    return pos if pos and time.time() - t < REMEMBER else None
+    return pos if pos and time.time() - t < limit else None
 
 
 def locate(st):
@@ -743,28 +880,47 @@ def goto(tx, ty, st, pos=None, tol=6, tries=8, approach=True):
         err, dist = st.get("_err", 2.0), np.hypot(tx - pos[0], ty - pos[1])
         if dist <= FAR and err > 2.0 and err + dist > tol:
             pos = None  # nach blinden Fahrten zu ungenau fuer ein Ziel gleich daneben
+    guess = False
     if pos is None:
-        pos, st["_err"] = locate(st), 2.0
-    seen, calibrated, misses, held, A = pos.measured, False, 0, 0, None
+        pos = recall(st, FORGET)
+        # Nach einer Pause der Lage nicht blind trauen, aber auch nicht neu suchen: Die erste Fahrt zeigt, ob sie stimmt.
+        guess = bool(pos and pos.measured and np.hypot(tx - pos[0], ty - pos[1]) > FAR)
+        if not guess:
+            pos, st["_err"] = locate(st), 2.0
+    seen, calibrated, misses, held, A = pos.measured and not guess, False, 0, 0, None
     for _ in range(tries + 1):
         ex, ey = tx - pos[0], ty - pos[1]
-        if abs(ex) <= tol and abs(ey) <= tol:
+        if not guess and abs(ex) <= tol and abs(ey) <= tol:
             break
         dist = np.hypot(ex, ey)
         fast = dist > FAR
         M = fast_matrix(st) if fast else np.array(st["M"])
-        ux, uy = (round(v) for v in to_units(M.tolist(), ex, ey))
-        if fast and seen and st.get("_sure") and st.get("_err", 99.0) + FAST_ERROR * dist <= tol:
+        # Ist der kleine Massstab nur geschaetzt, faehrt er klein, um ihn zu messen.
+        big = fast and not st.get("fast_guess") and (not st.get("_sure_coarse") or is_sure(st, True))
+        far, jump = coarse_steps(st, ex, ey) if big else ([], np.zeros(2))
+        ux, uy = (round(v) for v in to_units(M.tolist(), ex - jump[0], ey - jump[1]))
+        risk = st.get("_err", 99.0) + doubt(st, jump, (ex - jump[0], ey - jump[1]))
+        if fast and seen and is_sure(st, far) and risk <= tol:
             # Lage und Massstab sind bekannt: hinfahren, ohne auf das Spiegelbild zu warten. Der Klick danach
             # kommt am iPhone in der richtigen Reihenfolge an.
-            fast_move(ux, uy)
-            return remember(st, Pos(float(tx), float(ty)), st["_err"] + FAST_ERROR * dist)
+            drive(far, ux, uy)
+            return remember(st, Pos(float(tx), float(ty)), risk)
         if A is None:
             A = fresh()
-        (fast_move if fast else move)(ux, uy)
+        if fast:
+            drive(far, ux, uy)
+        else:
+            move(ux, uy)
         st["_err"] = 2.0
-        pred = M @ np.array([ux, uy])
-        A, new = settle(A)  # das Bild danach ist der Vergleich fuer die naechste Korrektur
+        pred = jump + M @ np.array([ux, uy])
+        # Das Bild danach ist der Vergleich fuer die naechste Korrektur.
+        A, new = settle(A, want=(pos[0] + pred[0], pos[1] + pred[1]) if seen or guess else None, near=max(4.0, FAST_ERROR * dist))
+        if guess:
+            guess = False
+            if new is None:
+                pos, A = locate(st), None
+                seen = pos.measured
+                continue
         near = abs(tx - pos[0]) <= SNAP_TOL and abs(ty - pos[1]) <= SNAP_TOL
         if new is None and seen and near:
             # Kein Unterschied nach einem kurzen Weg neben dem Ziel: Entweder haelt iOS den Zeiger auf dem Knopf
@@ -784,7 +940,7 @@ def goto(tx, ty, st, pos=None, tol=6, tries=8, approach=True):
                 cos = -1.0  # am Rand entlang gerutscht: Die Richtung stimmt nur zufaellig
             misses = misses + 1 if cos < 0.7 else 0
             if misses:
-                st["_sure"] = False  # Achsen oder Lage stimmen nicht: vorerst jede Fahrt nachmessen
+                st["_sure"] = st["_sure_coarse"] = False  # Achsen oder Lage stimmen nicht: vorerst jede Fahrt nachmessen
             if misses >= 2 and not calibrated:
                 # Zweimal falsche Richtung: Das iPhone wurde wohl gedreht. Achsen neu messen.
                 # Ein einzelner Ausreisser (etwa ein Bildwechsel) loest das noch nicht aus.
@@ -802,7 +958,19 @@ def goto(tx, ty, st, pos=None, tol=6, tries=8, approach=True):
                 elif want > 100 and cos > 0.98 and _off_edge(new, A):
                     # Auf kurzen Wegen verfaelscht das Einrasten auf Knoepfen die Messung, am Rand das Anstossen.
                     # Ungekuerzt weitergeben: Zwei gekuerzte Werte saehen aus wie zwei gleiche Messungen.
-                    learn_fast(st, st.get("fast", FAST) * ratio, want)
+                    if far:
+                        # Nur der Teil in grossen Schritten zaehlt fuer deren Massstab.
+                        along, part = float(pred @ got) / want, float(pred @ jump) / want
+                        g = st.get("coarse", st.get("fast", FAST) * COARSE / FAST)
+                        if st.get("_sure") or abs(ratio - 1) < 0.03:
+                            learn_fast(st, g * (along - want + part) / part, part, "coarse")
+                        else:
+                            # Anderes Zeigertempo in iOS: vorerst beide Massstaebe gleich anpassen. Das ist nur
+                            # geschaetzt; die naechsten Fahrten messen zuerst den kleinen allein, dann den grossen.
+                            st["coarse"], st["fast"] = float(g * ratio), float(st.get("fast", FAST) * ratio)
+                            st["_sure_coarse"], st["fast_guess"] = False, True
+                    else:
+                        learn_fast(st, st.get("fast", FAST) * ratio, want)
         seen = True
         pos = Pos(new[0], new[1])
         if held >= 2 and abs(tx - pos[0]) <= SNAP_TOL and abs(ty - pos[1]) <= SNAP_TOL:
@@ -835,7 +1003,12 @@ BUTTON_TOL = 16  # runder Knopf hat ~27 px Radius; der Zeiger wird an seinem Ran
 
 def near_dark_button(x, y, img=None):
     """Liegt (x, y) auf einem runden dunklen Knopf? Dort darf der Klick weiter von der Mitte weg sein."""
-    return any(np.hypot(bx - x, by - y) < 12 for bx, by in dark_buttons(img or grab()))
+    img, r = img or grab(), 80  # nur die Umgebung absuchen: 2 ms statt 150 ms fuer das ganze Bild
+    x0, y0 = max(int(x) - r, 0), max(int(y) - r, 0)
+    if x0 >= img.width or y0 >= img.height:
+        return False
+    part = img.crop((x0, y0, min(int(x) + r, img.width), min(int(y) + r, img.height)))
+    return any(np.hypot(x0 + bx - x, y0 + by - y) < 12 for bx, by in dark_buttons(part))
 
 
 def to_touch(x, y):
@@ -878,12 +1051,12 @@ def swipe(x1, y1, x2, y2, ms, st):
         ux, uy = (round(v) for v in to_units(M.tolist(), x2 - x1, y2 - y1))
         send({"cmd": "down", "button": "left"})
         try:
-            fast_move(ux, uy)
+            fast_move(ux, uy, delay=0.012)  # das Tempo bestimmt, wie weit iOS nachscrollt
         finally:
             send({"cmd": "up", "button": "left"})
         end = np.array(start[:2]) + M @ np.array([ux, uy])
         remember(st, Pos(float(end[0]), float(end[1]), start.measured),
-                 st.get("_err", 2.0) + FAST_ERROR * np.hypot(x2 - x1, y2 - y1))
+                 st.get("_err", 2.0) + doubt(st, (0, 0), (x2 - x1, y2 - y1)))
     time.sleep(0.3)  # iOS scrollt nach dem Loslassen noch nach
 
 
@@ -1119,15 +1292,20 @@ def execute(cmd, args, st, blocked=frozenset()):
         m = re.search(r"\s+t=(\d+(?:\.\d+)?)$", text)
         if m:
             text, timeout = text[: m.start()], float(m.group(1))
-        end, last = time.time() + timeout, None
+        end, last, img, scale = time.time() + timeout, None, None, OCR_SCALE
         while True:
             try:
-                lines = ocr()
+                old, img = img, fresh()
+                if last and still(old, img, box):
+                    return f"da {last[0]:.0f},{last[1]:.0f}"
+                scale = QUICK_SCALE if scale == OCR_SCALE else OCR_SCALE  # klein verpasst selten Text, dann hilft gross
+                lines = ocr(img, scale=scale)
             except SystemExit as e:  # Uebergang, etwa von einer App mit eigenem Bild zur Startseite
                 if time.time() >= end or not str(e).startswith(("APP_BILD", "QUERFORMAT", "SPIEGELBILD_SCHWARZ")):
                     raise
                 lines = []
-            p = find_text(text, lines)
+            box = find_box(text, lines)
+            p = box and (box[0] + box[2] / 2, box[1] + box[3] / 2)
             # Erst wenn der Text stillsteht: Sonst tippt der naechste Schritt mitten in die Animation einer neuen Seite.
             if p and (time.time() >= end or last and math.hypot(p[0] - last[0], p[1] - last[1]) < 4):
                 return f"da {p[0]:.0f},{p[1]:.0f}"

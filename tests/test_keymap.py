@@ -81,10 +81,18 @@ class TextToFramesOhneUmschalttasten(unittest.TestCase):
         self.assertEqual(keys(frames)[:2], [(0, LETTERS["j"]), (0, A)])
 
     def test_jede_taste_wird_wieder_losgelassen(self):
-        frames, _ = text_to_frames("Ab c", "ch")
-        for i, (_, k, _) in enumerate(frames):
-            if k:
-                self.assertEqual(frames[i + 1][:2], (0, ()))
+        """Losgelassen ist eine Taste auch, wenn der naechste Bericht eine andere enthaelt; am Ende ist alles los."""
+        for text in ("Ab c", "bookkeeper jazz", "\u00c4 \u00ea a"):
+            frames, _ = text_to_frames(text, "ch")
+            self.assertEqual(frames[-1][:2], (0, ()))
+            for (_, a, _), (_, b, _) in zip(frames, frames[1:]):
+                self.assertFalse(a and a == b, f"{text}: dieselbe Taste zweimal ohne Loslassen")
+                if CAPSLOCK in a:
+                    self.assertEqual(b, ())
+
+    def test_fluessig_von_taste_zu_taste(self):
+        frames, _ = text_to_frames("hallo", "ch")
+        self.assertEqual([len(k) for _, k, _ in frames], [1, 1, 1, 0, 1, 1, 0])  # nur vor dem zweiten l loslassen
 
     def test_ergebnis_entspricht_dem_text(self):
         for text in ["Ab1C", "A \u00e4", "Hallo Welt", "\u00c4B c", "HALLO WELT", "Guten Morgen zusammen"]:

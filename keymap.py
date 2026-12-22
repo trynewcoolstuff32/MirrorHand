@@ -127,19 +127,24 @@ def _press(mods, code, hold, gap, modifiers):
     return [(0, (code,), hold), (0, (), gap)]
 
 
-def text_to_frames(text, layout="ch", modifiers=False, hold=0.03, gap=0.02, caps=False):
+def text_to_frames(text, layout="ch", modifiers=False, hold=0.02, gap=0.02, caps=False):
     """Text -> Folge von Tastaturberichten (Umschaltbyte, Tastencodes, Pause in s) und uebersprungene Zeichen.
 
     modifiers=False: Das iPhone ignoriert die Sondertasten dieser Tastatur (gemessen mit iOS 26).
     Grossbuchstaben entstehen dann ueber die Feststelltaste; andere Zeichen mit Shift, Option
     oder Cmd landen in der Liste der uebersprungenen Zeichen, damit der Aufrufer sie anders eingibt.
     caps: Zustand der Feststelltaste beim Start (LED des iPhones). Am Ende ist sie immer aus.
+
+    Zwischen zwei verschiedenen Tasten entfaellt das Loslassen, wie beim fluessigen Tippen: Der naechste
+    Bericht enthaelt die alte Taste nicht mehr. Das halbiert die Zahl der Berichte (28 Zeichen: 1.7 statt 2.7 s).
     """
     table, dead = LAYOUTS[layout]
     frames, skipped = [], []
+    last = None  # Taste, deren Loslassen noch entfallen darf
 
     def toggle():
-        nonlocal caps
+        nonlocal caps, last
+        last = None
         frames.extend(_press(0, CAPSLOCK, max(hold, CAPS_HOLD), CAPS_GAP, False))
         caps = not caps
 
@@ -160,7 +165,10 @@ def text_to_frames(text, layout="ch", modifiers=False, hold=0.03, gap=0.02, caps
         if want != caps and not ch.isspace():
             toggle()
         for code, _ in entries:
+            if last not in (None, code):
+                frames.pop()
             frames += _press(0, code, hold, gap, False)
+            last = code if len(entries) == 1 else None  # Tottasten einzeln druecken
     if caps:
         toggle()
     return frames, skipped

@@ -220,11 +220,12 @@ class Run(unittest.TestCase):
 @unittest.skipUnless(HAS_DEPS, "numpy und Pillow fehlen")
 class Schritte(unittest.TestCase):
     def setUp(self):
-        self.saved = (screen.time.sleep, screen.ocr, screen.send)
+        self.saved = (screen.time.sleep, screen.ocr, screen.send, screen.grab)
         screen.time.sleep = lambda s: None
+        screen.grab = lambda full=False: img(canvas())  # nie der echte Bildschirm
 
     def tearDown(self):
-        screen.time.sleep, screen.ocr, screen.send = self.saved
+        screen.time.sleep, screen.ocr, screen.send, screen.grab = self.saved
 
     def test_text_bleibt_unveraendert(self):
         steps = screen.parse_steps("tap 1 2; text Wie geht's?  \\; gut; key enter")
@@ -252,20 +253,21 @@ class Schritte(unittest.TestCase):
 
     def test_expect_wartet_bis_der_text_stillsteht(self):
         """Eine neue Seite schiebt sich herein: Erst die zweite Lesung an derselben Stelle zaehlt."""
-        lagen, saved = iter([300, 120, 5, 5, 5]), (screen.ocr, screen.time.sleep)
+        lagen, saved = iter([300, 120, 5, 5, 5]), (screen.ocr, screen.time.sleep, screen.still)
         try:
-            screen.ocr = lambda *a: [(next(lagen), 0, 10, 10, "Senden")]
+            screen.ocr = lambda *a, **k: [(next(lagen), 0, 10, 10, "Senden")]
+            screen.still = lambda a, b, box: False
             screen.time.sleep = lambda s: None
             self.assertEqual(screen.execute("expect", ["Senden"], {}), "da 10,5")
         finally:
-            screen.ocr, screen.time.sleep = saved
+            screen.ocr, screen.time.sleep, screen.still = saved
         self.assertEqual(len(list(lagen)), 1)
 
     def test_expect_uebersteht_den_wechsel_zurueck(self):
         """Nach "home" zeigt das Spiegelbild noch kurz das eigene Bild der App."""
         folge, saved = iter(["APP_BILD x", "SPIEGELBILD_SCHWARZ", None, None]), (screen.ocr, screen.time.sleep)
 
-        def ocr(*a):
+        def ocr(*a, **k):
             fehler = next(folge)
             if fehler:
                 raise SystemExit(fehler)
@@ -274,11 +276,46 @@ class Schritte(unittest.TestCase):
         try:
             screen.ocr, screen.time.sleep = ocr, lambda s: None
             self.assertEqual(screen.execute("expect", ["Suchen"], {}), "da 5,5")
-            screen.ocr = lambda *a: (_ for _ in ()).throw(SystemExit("KEIN_SPIEGELFENSTER"))
+            screen.ocr = lambda *a, **k: (_ for _ in ()).throw(SystemExit("KEIN_SPIEGELFENSTER"))
             with self.assertRaisesRegex(SystemExit, "^KEIN_SPIEGELFENSTER"):
                 screen.execute("expect", ["Suchen"], {})
         finally:
             screen.ocr, screen.time.sleep = saved
+
+    def test_still_schaut_nur_auf_die_stelle_mit_dem_text(self):
+        a = np.full((1000, 500, 3), 30, np.uint8)
+        a[195:205, 100:180] = 230
+        woanders, verschoben = a.copy(), np.roll(a, 12, axis=1)
+        woanders[600:700] = 200  # ein Video weiter unten laeuft weiter
+        self.assertTrue(screen.still(img(a), img(woanders), (100, 195, 80, 10)))
+        self.assertFalse(screen.still(img(a), img(verschoben), (100, 195, 80, 10)))
+
+    def test_still_bemerkt_auch_kurze_und_verschwundene_texte(self):
+        from PIL import ImageDraw, ImageFont
+
+        font = ImageFont.truetype(str(screen.SYSTEM32.parent / "Fonts/segoeui.ttf"), 20)
+        for text, fg, bg in (("5", "black", "white"), ("Ja", (10, 132, 255), "black"), ("OK", (140, 140, 140), "white"), ("5", "white", (10, 80, 200))):
+            def zeichne(x, t=text):
+                i = screen.Image.new("RGB", (500, 200), bg)
+                ImageDraw.Draw(i).text((x, 80), t, font=font, fill=fg)
+                return i
+
+            a = zeichne(200)
+            box = ImageDraw.Draw(a).textbbox((200, 80), text, font=font)
+            box = (box[0], box[1], box[2] - box[0], box[3] - box[1])
+            self.assertTrue(screen.still(a, zeichne(200), box), text)
+            for anders in (zeichne(212), zeichne(188), zeichne(240), zeichne(0, "")):
+                self.assertFalse(screen.still(a, anders, box), text)
+
+    def test_expect_liest_ein_unveraendertes_bild_nur_einmal(self):
+        gelesen, saved = [], (screen.ocr, screen.time.sleep)
+        try:
+            screen.ocr = lambda *a, **k: gelesen.append(k["scale"]) or [(0, 0, 10, 10, "Senden")]
+            screen.time.sleep = lambda s: None
+            self.assertEqual(screen.execute("expect", ["Senden"], {}), "da 5,5")
+        finally:
+            screen.ocr, screen.time.sleep = saved
+        self.assertEqual(gelesen, [screen.QUICK_SCALE])
 
     def test_expect_mit_zeitgrenze(self):
         screen.ocr = lambda *a, **k: [(0, 0, 10, 10, "Seite 3")]
@@ -388,7 +425,7 @@ class FakePhone:
     def __init__(self, M_true, pos, dark=None):
         self.M, self.pos, self.dark, self.clicks = np.array(M_true, float), np.array(pos, float), dark, []
 
-    def move(self, dx, dy, step=8):
+    def move(self, dx, dy, step=8, delay=0.0):
         self.pos = np.clip(self.pos + self.M @ np.array([dx, dy], float), 0, [499, 999])
 
     def grab(self, full=False):
@@ -407,9 +444,9 @@ class IosPhone(FakePhone):
 
     looks = 0
 
-    def move(self, dx, dy, step=8):
+    def move(self, dx, dy, step=8, delay=0.0):
         speed = np.hypot(min(abs(dx), step), min(abs(dy), step))
-        gain = float(np.interp(speed, [8, 14, 20, 28], [0.87, 0.99, 1.05, 1.225]))
+        gain = float(np.interp(speed, [8, 14, 20, 30, 45, 70], [0.87, 0.99, 1.05, 1.33, 1.84, 2.125]))
         super().move(dx * gain, dy * gain)
 
     def grab(self, full=False):
@@ -450,8 +487,9 @@ class Verzoegerung(unittest.TestCase):
 class LagPhone:
     """Wie das echte iPhone: Das Spiegelbild hinkt nach, wechselt zehnmal pro Sekunde, und eine Fahrt braucht Zeit."""
 
-    def __init__(self, pos, lag=0.55, speed=1.0, sideways=False, dark=None):
-        self.now, self.lag, self.speed, self.sideways, self.dark = 1000.0, lag, speed, sideways, dark
+    def __init__(self, pos, lag=0.55, speed=1.0, sideways=False, dark=None, ratio=1.75):
+        """ratio: Massstab der grossen Schritte im Verhaeltnis zu dem mit 20 Einheiten; bei anderem Zeigertempo unbekannt."""
+        self.now, self.lag, self.speed, self.sideways, self.dark, self.ratio = 1000.0, lag, speed, sideways, dark, ratio
         self.path, self.clicks, self.looks = [(0.0, np.array(pos, float))], [], 0
 
     @property
@@ -462,12 +500,15 @@ class LagPhone:
         if msg["cmd"] == "move":
             dx, dy, step = msg["dx"], msg["dy"], msg["step"]
             speed = np.hypot(min(abs(dx), step), min(abs(dy), step))
-            gain = self.speed * float(np.interp(speed, [8, 14, 20, 28], [0.87, 0.99, 1.05, 1.225]))
+            gain = self.speed * float(np.interp(speed, [8, 14, 20, 45], [0.87, 0.99, 1.05, 1.05 * self.ratio]))
             way = np.array([-dy, dx] if self.sideways else [dx, dy], float) * gain
             start = self.pos
-            for k in range(1, 6):
-                self.now += max(abs(dx), abs(dy)) / step * 0.012 / 5
-                self.path.append((self.now, np.clip(start + way * k / 5, 0, [499, 999])))
+            # Der Befehl ist schnell fertig, das iPhone bekommt die Berichte aber erst nach und nach.
+            t, n = max(self.now, self.path[-1][0]), int(np.ceil(max(abs(dx), abs(dy)) / step))
+            pause = max(0.016, msg.get("delay", 0.012))
+            for k in range(1, n + 1):
+                self.path.append((t + k * pause, np.clip(start + way * k / n, 0, [499, 999])))
+            self.now += n * (0.003 + msg.get("delay", 0.012))
         elif msg["cmd"] == "click":
             self.clicks.append(self.pos.copy())
         return {"ok": True}
@@ -501,10 +542,13 @@ class MitVerzoegerung(unittest.TestCase):
         screen.time.sleep, screen.time.time, screen.grab, screen.hid_ctl.send, screen._sent = self.saved
 
     def run_steps(self, phone, steps, st=None):
-        screen.time.sleep, screen.time.time = phone.sleep, lambda: phone.now
-        screen.grab, screen.hid_ctl.send, screen._sent = phone.grab, phone.send, 0.0
+        self.stelle_um(phone)
         st = {"M": [[0.87, 0.0], [0.0, 0.87]]} if st is None else st
         return screen.execute("run", [steps], st), st
+
+    def stelle_um(self, phone):
+        screen.time.sleep, screen.time.time = phone.sleep, lambda: phone.now
+        screen.grab, screen.hid_ctl.send, screen._sent, screen._queue = phone.grab, phone.send, 0.0, 0.0
 
     def assertHits(self, phone, *want, tol=20):
         self.assertEqual(len(phone.clicks), len(want))
@@ -519,11 +563,99 @@ class MitVerzoegerung(unittest.TestCase):
     def test_spaetere_klicks_sparen_das_nachmessen(self):
         phone = LagPhone((250, 500))
         _, st = self.run_steps(phone, "tap 100 200; tap 350 600; tap 120 750; goto 250 500; goto 253 503")
-        self.assertTrue(st["_sure"])
+        self.assertTrue(st["_sure_coarse"])
         looks = phone.looks
         screen.tap([(100, 850)], st)
         self.assertLessEqual(phone.looks - looks, 1)  # nur der Blick auf den Knopf, keiner auf den Zeiger
         self.assertLess(np.abs(phone.clicks[-1] - [100, 850]).max(), 13)
+
+    def test_unbekannte_beschleunigung_ueber_mehrere_aufrufe(self):
+        """Wie ueber MCP: Zwischen den Aufrufen wird gespeichert und geladen, und ein Wischen ist dabei.
+        Eine blosse Schaetzung des Massstabs darf dabei nie zur Gewissheit werden."""
+        saved = screen.STATE_FILE
+        rng = np.random.default_rng(31)
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                screen.STATE_FILE = Path(d) / "state.json"
+                for ratio in (1.0, 1.4, 2.2):
+                    for _ in range(2):
+                        screen.STATE_FILE.unlink(missing_ok=True)
+                        screen._memory.clear()
+                        phone, want = LagPhone(rng.integers((60, 100), (440, 900)), ratio=ratio), []
+                        for _ in range(3):
+                            ziele = rng.integers((40, 90), (460, 900), size=(3, 2))
+                            self.stelle_um(phone)
+                            st = screen.resume()
+                            steps = [f"tap {x} {y}" for x, y in ziele]
+                            steps.insert(2, "swipe 250 800 250 400")
+                            screen.execute("run", ["; ".join(steps)], st)
+                            screen.pause(st)
+                            want += [tuple(z) for z in ziele]
+                            phone.now += 5
+                        for got, w in zip(phone.clicks, want, strict=True):
+                            self.assertLess(np.abs(got - w).max(), 16, f"Verhaeltnis {ratio}: Klick bei {got}, Ziel {w}")
+            finally:
+                screen.STATE_FILE = saved
+                screen._memory.clear()
+
+    def test_wischen_nach_einer_pause_prueft_den_start(self):
+        phone = LagPhone((250, 500))
+        _, st = self.run_steps(phone, "tap 100 200; tap 350 600; goto 200 800")
+        phone.now += 60
+        phone.path.append((phone.now, np.array([362.0, 300.0])))  # jemand hat die Maus bewegt
+        phone.sleep(2.0)
+        downs, send = [], phone.send
+        screen.hid_ctl.send = lambda msg: (downs.append(phone.pos.copy()) if msg["cmd"] == "down" else None, send(msg))[1]
+        screen.execute("run", ["swipe 229 829 229 500"], st)
+        self.assertLess(np.abs(downs[0] - [229, 829]).max(), 31)
+
+    def test_naechster_aufruf_kennt_die_lage_noch(self):
+        saved, locate = screen.STATE_FILE, screen.locate
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                screen.STATE_FILE = Path(d) / "state.json"
+                phone = LagPhone((250, 500))
+                self.stelle_um(phone)
+                st = screen.resume()
+                screen.execute("run", ["tap 100 200; tap 350 600"], st)
+                screen.pause(st)
+                screen.locate = lambda st: self.fail("neu gesucht")
+                phone.now += 5
+                screen.execute("run", ["tap 120 300"], screen.resume())
+                self.assertLess(np.abs(phone.clicks[-1] - [120, 300]).max(), 13)
+            finally:
+                screen.STATE_FILE, screen.locate = saved, locate
+                screen._memory.clear()
+
+    def test_nach_einer_pause_ohne_neue_suche(self):
+        phone = LagPhone((250, 500))
+        _, st = self.run_steps(phone, "tap 100 200; tap 350 600; tap 120 750")
+        locate = screen.locate
+        try:
+            screen.locate = lambda st: self.fail("neu gesucht, obwohl die Lage bekannt ist")
+            phone.now += 60  # die KI denkt nach
+            screen.tap([(400, 300)], st)
+        finally:
+            screen.locate = locate
+        self.assertLess(np.abs(phone.clicks[-1] - [400, 300]).max(), 13)
+
+    def test_nach_einer_pause_woanders(self):
+        """In der Pause hat ein Mensch die Maus bewegt: Die Vermutung ist falsch, der Klick trifft trotzdem."""
+        phone = LagPhone((250, 500))
+        _, st = self.run_steps(phone, "tap 100 200; tap 350 600; tap 120 750")
+        phone.now += 60
+        phone.path.append((phone.now, np.array([300.0, 400.0])))
+        phone.sleep(2.0)
+        screen.tap([(400, 200)], st)
+        self.assertLess(np.abs(phone.clicks[-1] - [400, 200]).max(), 13)
+
+    def test_ankunft_wird_frueh_erkannt(self):
+        phone = LagPhone((250, 500))
+        _, st = self.run_steps(phone, "goto 100 200; goto 350 600")
+        st["_sure"] = st["_sure_coarse"] = False
+        start = phone.now
+        screen.goto(120, 750, st)
+        self.assertLess(phone.now - start, screen.LAG + screen.LAG + 0.35)  # ein Blick vorher, einer nachher
 
     def test_wischen_merkt_sich_das_ende(self):
         phone = LagPhone((250, 500))
@@ -539,7 +671,7 @@ class MitVerzoegerung(unittest.TestCase):
     def test_anstossen_am_rand_ist_keine_messung(self):
         phone = LagPhone((250, 500))
         _, st = self.run_steps(phone, "goto 100 500; goto 540 500; goto 100 500; goto 540 500")
-        self.assertAlmostEqual(st["fast"], 1.05, delta=0.03)
+        self.assertAlmostEqual(st["coarse"], 1.84, delta=0.05)
 
     def test_ungemessene_lage_reicht_nicht_fuer_eine_blinde_fahrt(self):
         phone = LagPhone((300, 400))
@@ -692,7 +824,7 @@ class MitVerzoegerung(unittest.TestCase):
                 phone = LagPhone((250, 500), speed=1.3)
                 _, st = self.run_steps(phone, "tap 100 200; tap 350 600; tap 120 750")
                 screen.save_state(st)
-                self.assertAlmostEqual(screen.load_state()["fast"], st["fast"])
+                self.assertAlmostEqual(screen.load_state()["coarse"], st["coarse"])
             finally:
                 screen.STATE_FILE = saved
 
@@ -737,7 +869,7 @@ class SnapPhone(FakePhone):
         super().__init__(M_true, pos)
         self.snap = np.array(snap, float)
 
-    def move(self, dx, dy, step=8):
+    def move(self, dx, dy, step=8, delay=0.0):
         super().move(dx, dy, step)
         if np.hypot(*(self.pos - self.snap)) < 15:
             self.pos = self.snap.copy()
@@ -755,7 +887,7 @@ class Regelung(unittest.TestCase):
         phone = SnapPhone([[1, 0], [0, 1]], (300, 400), snap=(112, 134))
         flip = [0]
 
-        def move(dx, dy, step=8):
+        def move(dx, dy, step=8, delay=0.0):
             SnapPhone.move(phone, dx, dy, step)
             if np.hypot(*(phone.pos - [114, 136])) < 4:
                 flip[0] ^= 1
@@ -770,7 +902,7 @@ class Regelung(unittest.TestCase):
         # Sichtbarer Zeiger, der nie naeher als 30 px herankommt (etwa am Rand eingeklemmt).
         phone = FakePhone([[1, 0], [0, 1]], (300, 400))
         spots = iter([(150, 170), (156, 176), (162, 168)] * 10)
-        phone.move = lambda dx, dy, step=8: setattr(phone, "pos", np.array(next(spots), float))
+        phone.move = lambda dx, dy, step=8, delay=0.0: setattr(phone, "pos", np.array(next(spots), float))
         self.use(phone)
         with self.assertRaisesRegex(SystemExit, "NICHT_ERREICHT"):
             screen.goto(120, 135, {"M": [[1.0, 0.0], [0.0, 1.0]]}, pos=(300, 400))
@@ -799,7 +931,7 @@ class Regelung(unittest.TestCase):
         screen.remember(st, (250, 500))
         for x, y in ((80, 800), (400, 300), (100, 350)):
             screen.goto(x, y, st)
-        self.assertTrue(st["_sure"])
+        self.assertTrue(st["_sure_coarse"])
         phone.looks = 0
         screen.goto(300, 500, st, tol=20)
         self.assertEqual(phone.looks, 0)
@@ -1002,7 +1134,20 @@ class Texterkennung(unittest.TestCase):
 
     def test_fehler_haben_einen_code(self):
         with self.assertRaisesRegex(SystemExit, "^OCR_FEHLER "):  # breiter als die Windows-Texterkennung erlaubt
-            screen.ocr(screen.Image.new("RGB", (9000, 20), "white"))
+            screen.ocr(screen.Image.new("RGB", (12000, 20), "white"))
+
+    def test_farbig_hinterlegter_text_wird_gelesen(self):
+        """Dunkle Seite mit blau markierter Antwort, wie bei Google: Im Farbbild fehlte der ganze Absatz."""
+        from PIL import ImageDraw, ImageFont
+
+        img = screen.Image.new("RGB", (500, 420), (32, 33, 36))
+        d, font = ImageDraw.Draw(img), ImageFont.truetype(str(screen.SYSTEM32.parent / "Fonts/segoeui.ttf"), 20)
+        d.rectangle((177, 108, 330, 136), fill=(25, 57, 160))
+        for y, text in ((108, "The Eiffel Tower is 330 meters"), (138, "tall to the tip of its"), (168, "antennas.")):
+            d.text((19, y), text, font=font, fill=(232, 234, 237))
+        text = " ".join(t for *_, t in screen.ocr(img))
+        self.assertIn("330 meters", text)
+        self.assertIn("antennas", text)
 
     def test_kein_bild_im_temp_ordner(self):
         saved = tempfile.mkstemp
