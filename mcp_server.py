@@ -18,9 +18,15 @@ import sys
 
 PROTOCOL = "2025-06-18"
 
+# Damit kann das KI-Programm Lesen erlauben und vor dem Bedienen fragen, etwa Codex mit
+# default_tools_approval_mode = "writes".
+READS = {"readOnlyHint": True}
+CONTROLS = {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": True}
+
 TOOLS = [
     {
         "name": "look",
+        "annotations": READS,
         "description": "iPhone-Bildschirm als Text. Zeilen 't x,y Text' (erkannter Text, Mitte) und "
         "'b x,y' (runde dunkle Knoepfe). Koordinaten: Spiegelbild 500 px breit. "
         "Optional region [x0,y0,x1,y1] fuer einen Ausschnitt.",
@@ -31,6 +37,7 @@ TOOLS = [
     },
     {
         "name": "act",
+        "annotations": CONTROLS,
         "description": "Schritte ausfuehren, mit ';' getrennt. Befehle: tap x y | tapt Text | text Inhalt | "
         "key enter | click | wait s | expect Text [t=6] | read x0 y0 x1 y1 | find Text | goto x y | where | calib | "
         "hold x y [s] | swipe x1 y1 x2 y2 [ms] | mode touch|mouse | home | scroll n. "
@@ -44,6 +51,7 @@ TOOLS = [
     },
     {
         "name": "zoom",
+        "annotations": READS,
         "description": "Ausschnitt des Spiegelbilds als Bild, nur wenn Text nicht reicht. "
         "Kleine Ausschnitte kosten wenig: Tokens ~ Breite*Hoehe/784.",
         "inputSchema": {
