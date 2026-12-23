@@ -1,5 +1,7 @@
 # MirrorHand MCP
 
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/trynewcoolstuff32/mirrorhand)
+
 Control your iPhone with Claude or Codex (GPT) on Windows. No Mac, no cable, no app on the iPhone, no extra hardware.
 
 <p align="center"><img src="docs/demo.gif" width="270" alt="MirrorHand swipes to the next home screen page, opens the Google app, types a question and scrolls through the answer on a real iPhone"></p>
