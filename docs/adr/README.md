@@ -40,6 +40,11 @@ One file per technical decision, numbered. A decision that no longer holds stays
 | 34 | [Connecting again without the person](0034-connect-again-by-itself.md) |
 | 38 | [Copy and paste without anything opening on the iPhone](0038-copy-without-opening-anything.md) |
 | 35 | [Whole pages, closed apps, wheels, and no blind step](0035-pages-cards-wheels.md) |
+| 39 | [Own services instead of Phone Link](0039-own-services-instead-of-phone-link.md) |
+| 41 | [Messages and contacts over MAP and PBAP](0041-messages-and-contacts.md) |
+| 36 | [Notifications: the person chooses the apps, presses the buttons and opens the app](0036-notifications-chosen-and-pressed.md) |
+| 37 | [Mirrorings are noted, and an idle one can end by itself](0037-connections-noted-and-ended.md) |
+| 40 | [One Bluetooth connection for notifications, music, battery and calls](0040-one-connection-for-music-battery-and-calls.md) |
 | 42 | [One next move whenever something stalls](0042-one-next-move.md) |
 | 43 | [Landscape: which way the iPhone lies, and turning an app](0043-landscape.md) |
 | 44 | [MirrorHand types the PIN of its own receiver](0044-type-the-pin.md) |

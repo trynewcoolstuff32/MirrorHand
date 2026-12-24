@@ -184,6 +184,13 @@ These come only to programs that use the [local API](docs/API.md) or the Python 
 | `MISSED`, `RUNNING` | only in the history of planned skills: it did not begin, for the reason given there, or has not ended | nothing; ask the person before you run it yourself |
 | `SOURCE_GONE`, `CAST_FAILED`, `EXTEND_OFF` | [extra screen](docs/EXTEND.md#if-it-does-not-work): the window has gone, Edge could not send it, or nothing runs | choose again; is Microsoft Edge installed? |
 | `NO_NOTICES` | iPhone or Windows gives no notifications | `python -m mirrorhand.notices --check` |
+| `NO_MESSAGES`, `NO_CONTACTS` | the iPhone does not give them to this PC | ask the person: on the iPhone, Settings > Bluetooth > (i) next to the PC, then Show Notifications or Sync Contacts |
+| `SWITCHED_OFF` | the person has not switched on messages or contacts | leave it; only the person decides that |
+| `NO_TALK`, `BAD_MESSAGE` | no conversation has this id; the text is empty or too long, or a recipient is no phone number | list them again; fix what the detail names |
+| `NOT_SENT` | the iPhone did not send the message, or nobody is there to take it | tell the person |
+| `NOT_SHOWN` | no window of MirrorHand is open that shows the whole message, so nobody was asked and nothing was sent | tell the person; they can send it themselves |
+| `PHONE_LINK` | another program holds the connection for messages, most likely Phone Link | the [doctor](docs/DOCTOR.md) names it; only the person may quit it |
+| `NO_MEDIA`, `NO_BATTERY` | iPhone or Windows says nothing about its music or its battery, or the iPhone does not take this button now | `python -m mirrorhand.media --check` |
 | `NO_SITE`, `SEVERAL_SITES`, `NOT_LOCAL`, `SITE_NOT_REACHED`, `SITE_SILENT` | [website test](docs/TESTING.md#if-it-does-not-work): no server, several, not on this PC, the iPhone did not arrive, or the page is silent | start the server or name its address; check the Wi-Fi |
 | `CLIPBOARD_BUSY`, `NOT_QUIET` | another program holds the clipboard of Windows; without something showing on the iPhone nothing certain could be copied | once more; ask without `quiet` if the person agrees |
 | `AI_NOT_INSTALLED`, `AI_SIGNED_OUT`, `AI_FAILED`, `AI_TIMEOUT`, `AI_STOPPED` | the person's AI program is missing, signed out, failed, silent or stopped | the person installs it or signs in; else once more |

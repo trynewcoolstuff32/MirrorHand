@@ -295,6 +295,15 @@ class InUse(Home):
         self.assertEqual(self.ask("b"), (None, "ch", "another", True))
         self.assertEqual(self.names(), [("Anna", True), ("Ben", False)])
 
+    def test_the_address_is_for_the_radio_only(self):
+        self.assertEqual(devices.address(), "")
+        self.use("a", sees=self.A, began=True)
+        self.assertEqual(devices.address(), "a")
+        self.use(sees=self.C, began=True)  # it has not been here over Bluetooth yet
+        self.assertEqual(devices.address(), "")
+        self.assertEqual(devices.in_use([BLUETOOTH]).device, BLUETOOTH)
+        self.assertNotIn(BLUETOOTH.rpartition("-")[2], json.dumps(devices.known()))
+
     def test_nobody_is_there(self):
         self.assertEqual(devices.in_use([]), (None, "ch", "", True))
         self.assertEqual(devices.known(), [])

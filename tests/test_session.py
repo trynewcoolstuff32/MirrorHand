@@ -18,7 +18,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from mirrorhand import session, skills, store
+from mirrorhand import guard, session, skills, store
 from mirrorhand.frames import LOST
 from mirrorhand.link import Link
 from mirrorhand.model import PhoneError
@@ -566,6 +566,24 @@ class Approval(Case):
         report = self.act("open Shop; tap Buy")
         self.assertEqual((report.done, report.error.code), (1, "FORBIDDEN"))
         self.assertEqual((self.tapped(), self.asked), ([], None))
+
+    def test_what_is_no_step_is_approved_in_the_same_way(self):
+        risk, stop = guard.Risk("call", "ask", "Accept this call?", "Accept", "Don't accept"), threading.Event()
+        self.answer(True)
+        self.session.approve(risk)
+        self.assertEqual((self.asked["text"], self.asked["yes"], self.asked["box"]), ("Accept this call?", "Accept", None))
+        self.assertEqual(self.stand.control.state()["state"], "ready")
+        self.session.approve(None)  # the person always allows it
+        for yes, wanted, code in (False, risk, "REFUSED"), (True, guard.Risk("call", "never", "", "", ""), "FORBIDDEN"):
+            self.answer(yes)
+            with self.assertRaisesRegex(PhoneError, code):
+                self.session.approve(wanted)
+        self.answer(True, stop.set)  # the program that wanted it has gone
+        with self.assertRaisesRegex(PhoneError, "STOPPED"), self.session.until(stop):
+            self.session.approve(risk)
+        self.person.say("pause")
+        with self.assertRaisesRegex(PhoneError, "HUMAN_IN_CONTROL"):
+            self.session.approve(None)
 
     def test_what_the_person_always_allows_is_not_asked(self):
         self.settings("guard.json", pay="allow")

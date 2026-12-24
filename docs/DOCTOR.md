@@ -58,6 +58,7 @@ The sentences contain names of networks, adapters and programs, sometimes with t
 | `keyboard` | the iPhone listens to the keyboard and the media keys | it is not connected, or [the pairing is stale](#a-stale-pairing) |
 | `touch` | the iPhone listens to the touch screen | turn Bluetooth off and on again on the iPhone, otherwise pair anew |
 | `delay` | the iPhone confirms a key within 100 ms | [Bluetooth is slow](#bluetooth-is-slow). This is always a warning |
+| `messages` | messages, contacts and notifications are off, or nothing is in their way | always a warning. [Phone Link](#phone-link) holds the connection, or a switch on the iPhone is off |
 | `network` | the PC is in a network | it is in none, only behind a virtual adapter, or in one that looks like a guest network |
 | `vpn` | no VPN is on | a warning, because only some of them are in the way |
 | `receiver` | UxPlay is there, runs, accepts connections and gets its turn before other programs | restart it. At the very first start it is being prepared, which takes up to three minutes and needs only patience. A warning without the fast decoder of the graphics card, or [without high priority](#the-picture-breaks-off) |
@@ -125,6 +126,14 @@ Files, the clipboard, website tests and the shortcut do not go through the recei
 
 The doctor looks at the program that runs the service. In a virtual environment, that is the Python it was made from: Windows never sees the one in its folder.
 
+### Phone Link
+
+The iPhone gives its messages and notifications to one program of a PC at a time. If Phone Link by Microsoft (`PhoneExperienceHost.exe`) has them, MirrorHand gets the error `PHONE_LINK`, and Windows names it 10048. Phone Link runs on many PCs without being connected to an iPhone, so the doctor speaks up only if something is missing.
+
+The button «Quit Phone Link» ends it. Windows may start it again at the next sign-in. To prevent that: Windows Settings > Apps > Installed apps > Phone Link > Advanced options > Background app permissions > Never. Whoever wants to use Phone Link with the iPhone leaves messages and notifications off in MirrorHand. Why MirrorHand does not use Phone Link itself: [decision 39](adr/0039-own-services-instead-of-phone-link.md).
+
+This was measured by others, see [THIRD_PARTY.md](../THIRD_PARTY.md). Nobody has tried the button on a PC with a connected Phone Link yet.
+
 ## Repair
 
 «Fix problem» (`fix_all`) takes the first problem, repairs it, checks everything again and goes on. It stops where the person has to do something, and the first check with the state `problem` says what. A repair that has been tried once is not tried again.
@@ -134,6 +143,7 @@ The doctor looks at the program that runs the service. In a virtual environment,
 | `radio` | turns on Bluetooth |
 | `copies` | ends our own old programs, each by its number and the time it was started |
 | `service`, `api`, `visible` | `restart_service()` |
+| `messages` | ends Phone Link, and nothing else. Only the button of this check does that, never «Fix problem» |
 | `receiver` | `restart_receiver()`, or `restart_service()` if MirrorHand itself runs without high priority |
 | `firewall` | `allow_receiver(path)`, unless a rule blocks or only the kind of network is wrong |
 | `windows`, `disk`, `network`, `vpn`, `text` | opens the right page of the Windows settings. The person does the rest |

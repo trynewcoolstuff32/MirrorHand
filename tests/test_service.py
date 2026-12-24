@@ -17,7 +17,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from mirrorhand import __version__, airplay, devices, service
+from mirrorhand import __version__, airplay, devices, service, store
 from mirrorhand.frames import Frames
 from mirrorhand.link import PERSON, Link
 from mirrorhand.model import PhoneError
@@ -282,6 +282,54 @@ class Process(Case):
         self.until(lambda: len(self.service.radio("receiver.txt")) == 2)
         self.assertTrue(self.service.receives())
         self.service.until(bluetooth=True, receiver="")
+
+    def test_every_mirroring_is_noted(self):
+        def past():
+            return self.service.person("connections")["connections"]
+
+        process = self.service.start()
+        self.service.until(bluetooth=True)
+        self.assertEqual(past(), [])
+        self.service.shows("one")
+        self.until(lambda: past() and past()[0]["device"])
+        now, = past()
+        self.assertEqual((now["name"], now["model_name"], now["device"], now["ended"]), ("one", "iPhone 14 Plus", devices.active()["id"], None))
+        self.service.person("disconnect")
+        self.until(lambda: past()[0]["ended"])
+        self.until(lambda: len(self.service.radio("receiver.txt")) == 2)
+        self.service.shows("other")
+        self.until(lambda: len(past()) == 2)
+        with self.assertRaisesRegex(PhoneError, "NOT_ALLOWED"):
+            self.agent()("connections")
+        self.assertEqual([line["name"] for line in self.service.person("connections", forget=now["id"])["connections"]], ["other"])
+        self.service.person("quit")
+        self.assertEqual(process.wait(PATIENCE), 0)
+        line, = store.load("connections.json")
+        self.assertLess(time.time() - line["ended"], PATIENCE)
+        self.service.start()
+        self.service.until(version=__version__)
+        self.assertEqual([(line["name"], bool(line["ended"])) for line in past()], [("other", True)])
+        self.assertEqual(self.service.person("connections", forget=None)["connections"], [])
+
+    def test_a_mirroring_that_nobody_uses_ends(self):
+        """A minute lasts 0.6 s here."""
+        self.service.start()
+        self.service.until(bluetooth=True)
+        self.service.shows("one")
+        self.until(lambda: Frames().info()["state"] == "live")
+        self.service.person("settings")
+        time.sleep(4)
+        self.assertEqual(len(self.service.radio("receiver.txt")), 1, "nobody has asked for it")
+        store.save("settings.json", {"idle_end": 5})
+        self.service.person("settings")
+        for ai in (False, True) * 5:  # both count
+            time.sleep(0.6)
+            (self.agent() if ai else self.service.person)("touch", x=5000, y=5000)
+            self.service.person("resume")
+        self.assertEqual(len(self.service.radio("receiver.txt")), 1)
+        self.until(lambda: len(self.service.radio("receiver.txt")) == 2)
+        self.assertIn("nobody has used the iPhone for 5 min", self.service.said())
+        self.assertEqual(len(self.service.person("connections")["connections"]), 1)
 
     def test_the_pin_types_itself(self):
         """Once the person has begun to connect. When it does not, is a matter of test_pin.py."""

@@ -36,7 +36,7 @@ HEAD_TIME, BODY_TIME, SEND_TIME = 5.0, 10.0, 10.0  # s, each for all of it: send
 STRANGERS, GUESTS = 64, 64  # connections without and with the right token, each of them one thread
 QUIET = 10.0  # s without news, then /v1/events sends a sign of life
 KEPT = 100  # notices for a client that comes back
-PASSING = {"state", "chat", "share"}  # events of which only the newest counts: each one holds all there is to know
+PASSING = {"state", "chat", "share", "media"}  # events of which only the newest counts: each one holds all there is to know
 JSON = "application/json; charset=utf-8"
 FORMATS = {
     "jpeg": {"format": "JPEG", "quality": 80, "subsampling": 0},  # with the usual subsampling, small coloured text blurs
@@ -68,8 +68,9 @@ class Services(Protocol):
     """
 
     def changes(self, after: int | None, timeout: float) -> tuple[int, list[tuple[str, dict]]]:
-        """For /v1/events: the position now, and what is new since `after`: ("state", status()), ("notice", {…}), ("received", {"files": […]}),
-        ("chat", {…}), ("share", {…}), ("message", {…}). Waits up to timeout for news. after=None: only the position. Feed does all of this."""
+        """For /v1/events: the position now, and what is new since `after`: ("state", status()), ("notice", {…}), ("call", {…}), ("received", {"files": […]}),
+        ("chat", {…}), ("share", {…}), ("media", {…}), ("message", {…}), ("messages", {…}).
+        Waits up to timeout for news. after=None: only the position. Feed does all of this."""
 
     def frame(self, seen: int, timeout: float) -> int:
         """Number of the newest picture, 0 without one. Waits up to timeout for a number other than `seen`."""
@@ -79,7 +80,7 @@ class Services(Protocol):
 
     @_request("GET /v1/status")
     def status(self) -> dict:
-        """The state of the control port, with "phone", "recording", "site", "extend", "update" and "version"."""
+        """The state of the control port, with "phone", "recording", "site", "extend", "update", "messages", "contacts" and "version"."""
 
     @_request("GET /v1/look")
     def look(self, who: str = "API") -> dict:
@@ -178,6 +179,11 @@ class Services(Protocol):
     def connect(self, *, stop: threading.Event) -> None:
         """Starts the mirroring from here, if status()["phone"]["connect"] says that it can. Only when the person wants it: they have to unlock the iPhone."""
 
+    @_request("POST /v1/open")
+    def open_app(self, app: str, *, stop: threading.Event) -> dict:
+        """The person wants to see this app, for example because they have clicked on its notification. Starts the mirroring first if there is no picture.
+        {"text": "opened «…»" if the iPhone has only one with a similar name, otherwise empty}"""
+
     @_request("POST /v1/share")
     def share(self, files: list[str], at: list[float] | None = None, tell: bool = False, *, stop: threading.Event) -> dict:
         """Saves files of this PC on the iPhone, a folder as a ZIP file: {"how": "saved", or "page" if the person has to do that on a page there,
@@ -230,6 +236,28 @@ class Services(Protocol):
     @_request("POST /v1/chat/new")
     def new_chat(self) -> None:
         """Forgets the conversation."""
+
+    @_request("POST /v1/messages/read")
+    def read_messages(self, id: str = "", who: str = "API", person: bool = False, *, stop: threading.Event) -> dict:
+        """{"conversations": [{"id", "name", "numbers", "can_answer", "unread", "messages": [{"time", "text", "name", "mine", "read", "whole", "state"}, …]},
+        …]}: each with its last message, or only the one with this id and all it holds.
+
+        person: they see the answer in this program, or have just clicked for this there. Without it, an AI is asking: the person at the PC has to say
+        yes first, and what is private comes masked. The same goes for the next three."""
+
+    @_request("POST /v1/messages/send")
+    def send_message(self, to: list[str], text: str, who: str = "API", person: bool = False, *, stop: threading.Event) -> dict:
+        """{"id": of the conversation, "state": "sent", "delivered", or "taken" if the iPhone has not said more so far}
+
+        to: phone numbers, ids of numbers from contacts(), or the id of one conversation. It goes out once: never repeat it after UNKNOWN_RESULT."""
+
+    @_request("POST /v1/messages/seen")
+    def seen_messages(self, id: str, person: bool = False) -> None:
+        """Marks a conversation as read, on the iPhone too. Only the person does that."""
+
+    @_request("POST /v1/contacts")
+    def contacts(self, query: str = "", who: str = "API", person: bool = False, *, stop: threading.Event) -> dict:
+        """{"contacts": [{"name", "numbers": [{"id", "number", "kind"}, …]}, …]}: those that fit, by their name."""
 
     @_request("GET /v1/extend/sources")
     def extend_sources(self) -> dict:
@@ -301,6 +329,45 @@ class Services(Protocol):
     @_request("DELETE /v1/devices/<id>")
     def forget_device(self, id: str) -> None:
         """Removes an iPhone from the list."""
+
+    @_request("GET /v1/connections")
+    def connections(self) -> dict:
+        """{"connections": [{"id", "device", "name", "model_name", "began", "ended", "seconds"}, …]}: when which iPhone was mirrored, newest first.
+        ended is None for the one that is running. device is its id in devices(), empty if it is not known."""
+
+    @_request("DELETE /v1/connections/<id>")
+    def forget_connection(self, id: str) -> dict:
+        """Returns the same as connections()."""
+
+    @_request("DELETE /v1/connections")
+    def forget_connections(self) -> dict:
+        """All of them. Returns the same as connections()."""
+
+    @_request("GET /v1/notices/apps")
+    def notice_apps(self) -> dict:
+        """{"apps": [{"id", "name", "on"}, …], "problem", "silent"}: the apps of the iPhone that have shown a notification so far. on: whether «notice»
+        tells of the next one. problem: why none can come. silent: so many of the last ones came without a sound, as with a Focus."""
+
+    @_request("PUT /v1/notices/apps/<id>")
+    def switch_notice_app(self, id: str, on: bool) -> dict:
+        """Returns the same as notice_apps()."""
+
+    @_request("GET /v1/calls")
+    def calls(self) -> dict:
+        """{"calls": [{"id", "state": "ringing" or "active", "name", "app", "time", "accept", "decline"}, …], "problem", "note"}, masked as for an AI.
+        accept and decline are the labels of the buttons on the iPhone, empty if there is none."""
+
+    @_request("POST /v1/calls/<id>")
+    def answer_call(self, id: str, do: str, who: str = "API", *, stop: threading.Event) -> dict:
+        """do: accept or decline, which also hangs up. The person is asked first, whoever calls this. Returns the same as calls()."""
+
+    @_request("GET /v1/media")
+    def media(self) -> dict:
+        """What the iPhone plays: the fields of media.Playing, "problem" if nothing can be known of it, and "note" for an AI that reads the titles."""
+
+    @_request("POST /v1/media")
+    def press_media(self, button: str, times: int = 1) -> dict:
+        """One of media.BUTTONS, several times only for the volume. Returns the same as media(), but the iPhone may need a moment: see the event."""
 
     @_request("GET /v1/clients")
     def clients(self) -> dict:

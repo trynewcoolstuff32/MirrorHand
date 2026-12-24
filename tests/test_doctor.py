@@ -100,6 +100,10 @@ class Case(unittest.TestCase):
         return examine(self.able())
 
 
+WITH_PHONE_LINK = [*healthy()["programs"], Program(7, 1, "PhoneExperienceHost.exe")]
+FINE = {"messages": {"problem": ""}, "contacts": {"problem": ""}}
+HELD = {"wanted": ["messages"], "messages": {**FINE, "messages": {"problem": "PHONE_LINK"}}}
+
 # what is different on this PC; the first check that is not fine; its state; words of the English and the German sentence; name of the repair
 SICK = [
     ({"windows": 17_763}, "windows", PROBLEM, "too old, build 17763", "zu alt, Build 17763", "Open Settings"),
@@ -139,6 +143,16 @@ SICK = [
     ({"service": {"keyboard": 2, "why_not": "unclear"}}, "keyboard", PROBLEM, "Several iPhones", "Mehrere iPhones", ""),
     ({"service": {"keyboard": 1, "touch": 0}}, "touch", PROBLEM, "does not know the touch screen", "kennt den Touchscreen noch nicht", ""),
     ({"delay": 300.4}, "delay", WARNING, "slow, 300 ms for each key. Normal is 2 to 14 ms. The processor is at 12 %", "Normal sind 2 bis 14 ms. Der", ""),
+    ({**HELD, "programs": WITH_PHONE_LINK}, "messages", WARNING, "Phone Link by Microsoft is running", "Smartphone-Link von Microsoft läuft",
+     "Quit Phone Link"),
+    ({"wanted": ["messages"], "programs": WITH_PHONE_LINK}, "messages", WARNING, "Phone Link by Microsoft", "Smartphone-Link", "Quit Phone Link"),
+    ({"wanted": ["notices"], "programs": WITH_PHONE_LINK, "service": {**healthy()["service"], "notices": "NO_NOTICES not shared"}, "messages": FINE},
+     "messages", WARNING, "Phone Link by Microsoft", "Smartphone-Link", "Quit Phone Link"),
+    (HELD, "messages", WARNING, "Another program holds", "Ein anderes Programm belegt", ""),
+    ({"wanted": ["messages"], "messages": {**FINE, "messages": {"problem": "NO_MESSAGES"}}}, "messages", WARNING, "(NO_MESSAGES)", "(NO_MESSAGES)", ""),
+    ({"wanted": ["contacts"], "messages": {**FINE, "contacts": {"problem": "NO_CONTACTS"}}}, "messages", WARNING, "(NO_CONTACTS)", "(NO_CONTACTS)", ""),
+    ({"wanted": ["messages"], "messages": {**FINE, "messages": {"problem": "NO_BLUETOOTH"}}}, "messages", WARNING, "do not arrive now (NO_BLUETOOTH)",
+     "kommen gerade nicht an (NO_BLUETOOTH)", ""),
     ({"networks": [Net("Wireless Adapter", 71)], **WAITING}, "network", PROBLEM, "not connected to any network", "mit keinem Netzwerk", "Open Settings"),
     ({"networks": [Net("Wireless Adapter", 71), Net("Virtual Ethernet Adapter", 6, "192.0.2.9", True)], **WAITING}, "network", WARNING,
      "only through a virtual adapter", "nur über einen virtuellen Adapter", "Open Settings"),
@@ -236,6 +250,9 @@ class Judging(Case):
             ({"firewall": ([rule(app=double.PYTHON)], OPEN)}, "firewall", "lets the iPhone through"), ({"decoder": OSError()}, "receiver", "is running"),
             ({"programs": [*healthy()["programs"], receiver(7, 1, name="Other", priority=8)]}, "receiver", "is running"),  # that one is not ours
             ({"picture": {"state": "connecting"}}, "mirroring", "has chosen MirrorHand"),
+            ({"programs": WITH_PHONE_LINK}, "messages", "are switched off"), ({"wanted": ["messages"]}, "messages", "Nothing is in the way"),
+            ({"wanted": ["messages"], "messages": FINE, "programs": WITH_PHONE_LINK}, "messages", "Nothing is in the way"),  # it runs, but holds nothing
+            ({"wanted": ["contacts"], "programs": WITH_PHONE_LINK}, "messages", "Nothing is in the way"),  # they come all the same
             ({"picture": {"state": "live", "fps": 0, "age": 41.7}}, "picture", "holds still. The last one came 42 s ago, which is normal"),
             ({"picture": {"state": "live", "fps": 37, "age": 0.0}}, "picture", "37 pictures in the last second"),
         ):
@@ -615,6 +632,15 @@ class Repairing(Case):
         self.assertEqual((self.did, told["fixed"]), ([], []))
         self.assertIn(f"tap {socket.gethostname()} under Other Devices", " ".join(self.first_bad(told)["todo"]))
 
+    def test_phone_link_ends_only_on_the_click_for_it(self):
+        own = Program(os.getpid(), 1, "python.exe")
+        others = Program(8, 1, "PhoneExperienceHost.exe", session=2)  # of somebody else who uses this PC
+        self.pc |= {**HELD, "programs": [*WITH_PHONE_LINK, own, others]}
+        for id in "all", "copies", "text":
+            self.assertEqual((self.able().fix(id)["fixed"], self.did), ([], []))
+        told = self.able(end=self.cure("programs", messages=FINE)).fix("messages")
+        self.assertEqual((self.did, told["fixed"], told["failed"]), ([(("programs",), WITH_PHONE_LINK[-1])], ["messages"], ""))
+
     def test_nothing_is_wrong(self):
         for id in "all", "service", "text":
             told = self.able().fix(id)
@@ -744,6 +770,13 @@ class ThisPc(Case):
         count, connected, classic = doctor._read_paired()
         self.assertTrue(count >= 0 and connected in (False, True) and classic in (False, True))
 
+    def test_what_is_wanted_from_the_iphone(self):
+        self.assertEqual(doctor.READERS["wanted"](), [])
+        store.save("settings.json", {"notices": True, "messages": 1, "contacts": True})
+        self.assertEqual(doctor.READERS["wanted"](), ["notices", "contacts"])
+        store.save("settings.json", [])
+        self.assertEqual(doctor.READERS["wanted"](), [])
+
     def test_free_space_of_a_folder_that_is_not_there_yet(self):
         os.environ["MIRRORHAND_HOME"] = str(self.home / "a" / "b")
         self.assertGreater(doctor._read_disk(), 0)
@@ -760,7 +793,7 @@ class ThisPc(Case):
         for told, iphone in (({"VID": 0x4C, "COD": 0x7A020C}, True), ({"VID": 0x4C, "COD": 0x240418}, False), ({"VID": 0x75, "COD": 0x5A020C}, False),
                              ({}, False)):
             with (mock.patch.object(doctor, "_keys", return_value=["Dev_x", "other"]), mock.patch.object(doctor, "_values", return_value=told),
-                  mock.patch("mirrorhand.notices.paired", return_value=[])):
+                  mock.patch("mirrorhand.gatt.paired", return_value=[])):
                 self.assertEqual(doctor._read_paired(), (0, False, iphone))
 
     def test_ports(self):

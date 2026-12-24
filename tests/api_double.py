@@ -31,7 +31,8 @@ class Double(api.Services):
         self.texts = {name: SKILL.format(name) for name in ("weather", "endless")}
         self.values = {"language": "en"}
         self.planned = []  # skills that run by themselves
-        self.state = {"state": "ready", "who": "", "text": "", "step": "", "what": "", "ask": None, "bluetooth": True, "touch": True, "paused": False}
+        self.state = {"state": "ready", "who": "", "text": "", "step": "", "what": "", "ask": None, "bluetooth": True, "touch": True,
+                      "battery": 80, "paused": False}
         self.size, self.count, self.fetched = (1170, 2532), 0, 0
         self.fresh = threading.Condition()
         self.file = Path(__file__)
@@ -201,6 +202,23 @@ class Double(api.Services):
 
     def new_chat(self):
         self.calls.append("new chat")
+
+    def read_messages(self, id="", who="API", person=False, *, stop):
+        said = {"time": 1798180200.0, "text": "Hello", "name": "Test", "mine": False, "read": True, "whole": True, "state": ""}
+        return {"conversations": [{"id": id or "c1", "name": "Test", "numbers": ["117"], "can_answer": True, "unread": 0, "messages": [said]}],
+                **({} if person else {"note": who})}
+
+    def send_message(self, to, text, who="API", person=False, *, stop):
+        self.calls.append(("message", to, text, who, person))
+        if "endless" in text:
+            self.endless(text, stop)
+        return {"id": "c1", "state": "sent"}
+
+    def seen_messages(self, id, person=False):
+        self.calls.append(("seen", id, person))
+
+    def contacts(self, query="", who="API", person=False, *, stop):
+        return {"contacts": [{"name": query or "Test", "numbers": [{"id": "n1", "number": "117", "kind": "mobile"}]}]}
 
     def extend_sources(self):
         return {"sources": [{"id": "screen:0", "kind": "screen", "name": "Entire screen", "width": 2880, "height": 1800}], "remembered": True}

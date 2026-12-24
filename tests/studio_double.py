@@ -161,6 +161,8 @@ class Studio(Double):
                           ("Needs VS Code 1.143 or newer.", "Braucht VS Code 1.143 oder neuer.")),
             self._program("gemini", "Gemini CLI", ("Start Gemini CLI again.", "Gemini CLI neu starten."), installed=False),
             self._program("lmstudio", "LM Studio", ("Start LM Studio again.", "LM Studio neu starten."), installed=False)]
+        self.apps = [{"id": id, "name": name, "on": on} for id, name, on in (
+            ("com.apple.MobileSMS", "Messages", True), ("ch.example.bank", "Bank", False), ("com.apple.mobilecal", "Calendar", True))]
         self.broken = []  # ids from TROUBLE
         self.stubborn = []  # those that no repair helps
         self.numb = False  # whether the iPhone feels no touch
@@ -179,7 +181,8 @@ class Studio(Double):
                          "last": {"time": time.time() - 79200, "id": "k3f9", "skill": "feed-the-cat", "code": "", "text": "", "times": 1}}]
         self.values = {
             "language": "auto", "autostart": True, "auto_connect": False, "type_pin": True, "picture": 1440, "sound": True,
-            "brightness": None, "idle_pause": 10, "notices": False, "notify": {"phone": True, "pc": True},
+            "brightness": None, "idle_pause": 10, "idle_end": 0, "notices": False, "media": True,
+            "messages": False, "contacts": False, "notify": {"phone": True, "pc": True},
             "chat": {"ai": "", "claude": {"model": "", "effort": ""}, "codex": {"model": "", "effort": ""}},
             "journal": {"on": True, "typed": False},
             "shortcuts": {"window": "Alt+I", "home": "Ctrl+1", "apps": "Ctrl+2", "search": "Ctrl+3", "lock": "F4", "louder": "F6", "quieter": "F5"},
@@ -354,6 +357,14 @@ class Studio(Double):
     def forget_device(self, id):
         self.calls.append(("forget", id))
         self.known = [d for d in self.known if d["id"] != id]
+
+    def notice_apps(self):
+        return {"apps": self.apps, "problem": "", "silent": 0}
+
+    def switch_notice_app(self, id, on):
+        self.calls.append(("notices of", id, on))
+        self.apps = [{**app, "on": on} if app["id"] == id else app for app in self.apps]
+        return self.notice_apps()
 
     def clients(self):
         return {"clients": self.programs}

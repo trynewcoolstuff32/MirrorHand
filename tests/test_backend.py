@@ -34,6 +34,7 @@ from mirrorhand import (
     api,
     backend,
     connect,
+    consent,
     desktop,
     devices,
     exchange,
@@ -53,17 +54,20 @@ from mirrorhand.bridge import Bridge
 from mirrorhand.frames import WAITING, Frames
 from mirrorhand.link import PERSON, Link
 from mirrorhand.model import PhoneError
-from mirrorhand.notices import Notice
 from mirrorhand.steps import parse
+from tests import iphone as drawn
 from tests.doctor_double import Sick, healthy
 from tests.drawn import marked_page, over_the_air
 from tests.known import met
+from tests.map_double import ADDRESS, OTHER, known
+from tests.map_double import IPhone as Correspondent
 from tests.stand import Stand
 from tests.test_chat import DOUBLE
 from tests.test_exchange import Hand, Iphone, Windows
 from tests.test_extend import DESKTOP, Cast, Page
 from tests.test_extend import Hands as Fingers
 from tests.test_extend import Phone as Safari
+from tests.test_share import locked
 from tests.test_teach import BUY, SETTINGS, SHOP, WIFI, Person
 
 for name in "service", "mirrorhand.api":  # some tests provoke mistakes
@@ -201,8 +205,9 @@ class Window(Case):
         fps = status["phone"].pop("fps")
         self.assertTrue(0 < fps < 60, fps)
         self.assertEqual(status, {
-            "state": "ready", "who": "", "text": "", "step": "", "what": "", "ask": None, "bluetooth": True, "touch": True, "paused": False,
-            "recording": None, "site": None, "extend": None, "update": None, "version": __version__, "ok": True,
+            "state": "ready", "who": "", "text": "", "step": "", "what": "", "ask": None, "bluetooth": True, "touch": True,
+            "battery": None, "paused": False, "recording": None, "site": None, "extend": None, "update": None, "version": __version__, "ok": True,
+            "messages": {"state": "off", "problem": "", "unread": 0}, "contacts": {"state": "off", "problem": "", "count": 0},
             "phone": {"name": "Test phone", "model": "iPhone14,8", "size": [500, 1081], "picture": True, "connect": False}})
 
     def test_the_person_stops_an_ai_and_lets_it_go_on(self):
@@ -686,6 +691,40 @@ class FilesAndClipboard(Case):
         connect._note(met("bluetooth", "a")["id"], "somewhere", {"tile": [1, 1]})
         self.status(lambda s: s["phone"]["connect"])
 
+    def test_a_click_on_a_notification_opens_its_app(self):
+        self.begin()
+        news = self.listen()
+        self.assertEqual(self.call("POST /v1/open", {"app": "Settings"}), {"text": "", "ok": True})
+        self.assertEqual(self.stand.iphone.page, "Settings")
+        self.assertEqual(self.hear(news, "state", lambda s: s["step"] == "open")["who"], "MirrorHand")
+        self.status(lambda s: s["state"] == "ready")
+        with mock.patch.object(drawn, "MORE", [*drawn.MORE, "tutti.ch"]):  # this name could be an address too
+            self.call("POST /v1/open", {"app": "tutti.ch"})
+            self.assertEqual(self.stand.iphone.page, "tutti.ch")
+        self.assertEqual(self.refused("POST /v1/open", {"app": "Nowhere"})[:2], (422, "NOT_FOUND"))
+        for nonsense in "", "x" * 101:
+            self.assertEqual(self.refused("POST /v1/open", {"app": nonsense})[:2], (400, "BAD_REQUEST"))
+
+    def test_an_ai_makes_way_for_that_click(self):
+        self.begin()
+        self.call("POST /v1/act", {"steps": "open Notes", "who": "Claude"})
+        self.assertEqual(self.refused("POST /v1/open", {"app": 'Shop"; open "Clock'})[:2], (422, "NOT_FOUND"))  # a name, whatever stands in it
+        self.call("POST /v1/open", {"app": "Shop"})
+        self.assertEqual(self.stand.iphone.page, "Shop")
+        self.status(lambda s: s["paused"] and s["state"] == "human")  # until the person lets it go on
+        self.call("POST /v1/resume")
+        self.call("POST /v1/act", {"steps": "home", "who": "Claude"})
+
+    def test_without_a_picture_that_click_starts_the_mirroring_first(self):
+        self.begin()
+        order = []
+        with mock.patch.object(self.backend.connector, "connect", side_effect=lambda stop: order.append(self.stand.iphone.page)):
+            self.call("POST /v1/open", {"app": "Settings"})
+        self.assertEqual((order, self.stand.iphone.page), (["Home"], "Settings"))
+        with mock.patch.object(self.backend.connector, "connect", side_effect=PhoneError("CONNECT_FAILED", "it is locked")):
+            self.assertEqual(self.refused("POST /v1/open", {"app": "Notes"})[:2], (422, "CONNECT_FAILED"))
+        self.assertEqual(self.stand.iphone.page, "Settings")
+
     def test_the_iphone_comes_home(self):
         """When that is, is a matter of test_connect.py."""
         self.begin()
@@ -1131,6 +1170,77 @@ class Settled(Case):
         self.assertEqual(self.refused("POST /v1/clients/nonsense/connect")[:2], (422, "NO_CLIENT"))
 
 
+class Written(Case):
+    """Messages and contacts. The iPhone that gives them is tests/map_double.py, and nothing here opens Bluetooth."""
+
+    def setUp(self):
+        super().setUp()
+        self.other = Correspondent()
+        self.addCleanup(self.other.leave)
+        for patch in (mock.patch.object(backend, "Consent", lambda *given: consent.Consent(*given, self.other)),
+                      mock.patch("mirrorhand.contacts.POLL", 0.02), mock.patch("mirrorhand.messages.POLL", 0.02)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def begin(self):
+        super().begin()
+        asyncio.run_coroutine_threadsafe(self.stand.control.watch_over(), self.stand.loop)  # as in the service: it takes back forgotten questions
+        met("bluetooth", OTHER)  # as a keyboard it has another address than for messages
+        known(self, ("BTHLE", OTHER, "{00000001-1111-2222-3333-00805f9b34fb}"), ("BTHENUM", ADDRESS, "{00000001-1111-2222-3333-00805f9b34fb}"))
+        self.call(f"PUT /v1/devices/{devices.known()[-1]['id']}", {"active": True})
+        self.call("PUT /v1/settings", {"messages": True, "language": "en"})
+        self.status(lambda s: s["messages"]["state"] == "ready")
+
+    def test_off_until_the_person_wants_it(self):
+        super().begin()
+        off = {"state": "off", "problem": ""}
+        state = self.call("GET /v1/status")
+        self.assertEqual((state["messages"], state["contacts"]), ({**off, "unread": 0}, {**off, "count": 0}))
+        for request, body in ("messages/read", {}), ("messages/send", {"to": ["117"], "text": "x"}), ("contacts", {}):
+            self.assertEqual(self.refused(f"POST /v1/{request}", {**body, "person": True})[:2], (422, "SWITCHED_OFF"))
+        self.assertEqual(self.other.asked, [])
+
+    def test_the_person_reads_and_answers(self):
+        self.begin()
+        news = self.listen()
+        until(lambda: self.other.news)
+        self.other.put("Zoë", "+41790000003", "Are you there?")
+        told = self.hear(news, "messages", lambda m: m["change"] == "new")
+        self.assertEqual(self.hear(news, "state", lambda s: s["messages"]["unread"])["messages"], {"state": "ready", "problem": "", "unread": 1})
+        talk = until(lambda: (t := self.call("POST /v1/messages/read", {"id": told["id"], "person": True})["conversations"][0])["messages"][0]["whole"] and t)
+        self.assertEqual((talk["name"], talk["numbers"], talk["messages"][0]["text"]), ("Zoë", ["+41790000003"], "Are you there?"))
+        sent = self.call("POST /v1/messages/send", {"to": [talk["id"]], "text": "Yes", "person": True})
+        self.assertEqual(sent, {"id": talk["id"], "state": "sent", "ok": True})
+        self.call("POST /v1/messages/seen", {"id": talk["id"], "person": True})
+        self.status(lambda s: not s["messages"]["unread"])
+        self.call("PUT /v1/settings", {"messages": False})
+        self.assertEqual(self.call("GET /v1/status")["messages"]["state"], "off")  # at once
+
+    def test_the_person_decides_what_an_ai_gets(self):
+        self.begin()
+        self.other.put("Zoë", "+41790000003", "Are you there?")
+        self.status(lambda s: s["messages"]["unread"])
+        for yes in True, False:
+            asks = self.ask("POST /v1/messages/read", {"who": "Claude"})
+            question = self.status(lambda s: s["ask"])["ask"]
+            self.assertIn("Claude wants to read", question["text"])
+            self.call("POST /v1/answer", {"id": question["id"], "yes": yes})
+            answer = json.loads(asks.getresponse().read())
+            self.assertEqual("conversations" in answer, yes)
+            self.assertNotIn("0000003", json.dumps(answer))
+        self.assertEqual(answer["code"], "REFUSED")
+        self.assertEqual(self.refused("POST /v1/messages/send", {"to": ["117"], "text": "x"})[1], "NOT_SHOWN")  # no window here shows all of it
+        asks = self.ask("POST /v1/contacts", {"who": "Claude"})
+        self.assertEqual(json.loads(asks.getresponse().read())["code"], "SWITCHED_OFF")
+        asks = self.ask("POST /v1/messages/read", {"who": "Claude"})
+        self.status(lambda s: s["ask"])
+        asks.close()
+        start = time.monotonic()
+        self.status(lambda s: not s["ask"])
+        self.assertLess(time.monotonic() - start, 30)  # not only after the 60 s that the person has
+        self.assertEqual(self.other.sent, [])
+
+
 class Process(Case):
     """As the service starts it."""
 
@@ -1251,50 +1361,80 @@ class Life(unittest.TestCase):
         subprocess.run(["taskkill", "/f", "/pid", str(opened)], stdout=subprocess.DEVNULL, check=True)
 
 
-class Notified(Case):
-    """What the iPhone reports, on its way through the service to a client of the API. Only Bluetooth is not real."""
+class Served(Case):
+    """What the service knows, on its way to a client of the API."""
 
-    def test_a_notification(self):
-        class Notes:
-            problem, tries = PhoneError("NO_NOTICES", "not shared"), 0
-
-            def __init__(self, on_notice, device):
-                self.on_notice, self.device = on_notice, device
-
-            async def watch(self):
-                self.tries += 1
-                if self.tries == 1:
-                    raise ValueError("the secret words of a message")
-                while True:
-                    await asyncio.sleep(0.05)
-                    self.on_notice(Notice(self.device(), "new", "Mail", "com.apple.mobilemail", "Mum", "", "Call me", 1.5, "email"))
-                    self.on_notice(Notice(self.device(), "gone"))
-
+    @contextlib.contextmanager
+    def running(self, listeners=None, **receiver):
+        """The service with these notifications and this receiver, and the API beside it."""
         def connects(changed):
             asyncio.get_running_loop().call_soon(changed)
             return radio
 
-        radio, parts = mock.Mock(models={}), mock.Mock(problem="", shown=None)
+        radio, parts = mock.Mock(models={}), mock.Mock(**{"problem": "", "shown": None, "began": 0.0, **receiver})
         for name, value in {"touch": True, "device": "phone", "here": ["phone"], "status": {}, "works": True}.items():
             getattr(radio, name).return_value = value
         with socket.create_server(("127.0.0.1", 0)) as free:
             os.environ["MIRRORHAND_CONTROL"] = str(free.getsockname()[1])
-        store.home().mkdir(parents=True)
-        running = threading.Thread(target=lambda: asyncio.run(service.Service(connects, lambda: parts, lambda: parts, Notes).run()))
-        with mock.patch.object(service, "AGAIN", 0.05), self.assertLogs("service", logging.WARNING) as logs:
+        store.home().mkdir(parents=True, exist_ok=True)
+        running = threading.Thread(target=lambda: asyncio.run(service.Service(connects, lambda: parts, lambda: parts, listeners).run()))
+        with mock.patch.object(service, "AGAIN", 0.05):
             running.start()
-            self.serve()
+            try:
+                self.serve()
+                self.status(lambda s: s["bluetooth"])
+                yield parts
+            finally:
+                with contextlib.closing(Link(PERSON)) as person:
+                    person("quit")
+                running.join(PATIENCE)
+
+
+class Connected(Served):
+    def test_the_history_of_the_mirrorings(self):
+        def past():
+            return self.call("GET /v1/connections")["connections"]
+
+        store.save("connections.json", [{"id": f"0{n}", "device": "", "name": "iPhone", "model_name": "", "began": n, "ended": n + 60.0} for n in range(3)])
+        with self.running(shown=("an id", "Test phone", "iPhone14,8"), began=time.time()) as receiver:
+            until(lambda: len(past()) == 4)
+            self.assertEqual([(line["id"], line["ended"], line["seconds"]) for line in past()[1:]], [("02", 62.0, 60), ("01", 61.0, 60), ("00", 60.0, 60)])
+            self.assertEqual((past()[0]["name"], past()[0]["ended"]), ("Test phone", None))
+            receiver.shown, receiver.began = None, 0.0
+            until(lambda: past()[0]["ended"])
+            self.assertEqual(self.call("DELETE /v1/connections/01")["connections"], past())
+            self.assertEqual([line["id"] for line in past()[1:]], ["02", "00"])
+            self.assertEqual(self.refused("DELETE /v1/connections/01")[:2], (400, "BAD_REQUEST"))
+            self.assertEqual(self.call("DELETE /v1/connections"), {"connections": [], "ok": True})
+
+    def test_an_idle_mirroring_ends_but_not_during_a_question(self):
+        mirrored = self.running(shown=("an id", "Test phone", "iPhone14,8"), began=time.time())
+        with mock.patch.object(service, "MINUTE", 0.2), mirrored as receiver, contextlib.closing(Link("Claude")) as ai:
+            events = self.listen()
+            asked = threading.Thread(target=lambda: ai("ask", text="Send?", seconds=60, wait=PATIENCE))
+            asked.start()
+            question = next(e["ask"] for kind, e in events if kind == "state" and e["ask"])
+            self.call("PUT /v1/settings", {"idle_end": 5})
+            time.sleep(3)
+            receiver.hang_up.assert_not_called()
+            self.call("POST /v1/answer", {"id": question["id"], "yes": False})
+            asked.join(PATIENCE)
+            self.assertEqual(next(e for e in events if e[0] == "ended"), ("ended", {"why": "idle", "minutes": 5}))
+            until(lambda: receiver.hang_up.called)
+
+    def test_who_records_no_sessions_gets_no_history_either(self):
+        store.save("settings.json", {"journal": {"on": False}})
+        with self.running(shown=("an id", "Test phone", "iPhone14,8"), began=time.time()):
+            time.sleep(1.5)
+            self.assertEqual(self.call("GET /v1/connections")["connections"], [])
+
+    def test_a_busy_file_does_not_end_the_service(self):
+        store.save("connections.json", [])
+        mirrored = self.running(shown=("an id", "Test phone", "iPhone14,8"), began=time.time())
+        with mock.patch.object(store, "PATIENCE", 0.0), locked(store.home() / "connections.json"), mirrored:
+            time.sleep(1.5)
+            self.assertEqual(self.refused("GET /v1/connections")[:2], (422, "SETTINGS_BUSY"))
             self.status(lambda s: s["bluetooth"])
-            news = self.listen()
-            told = self.hear(news, "notice", lambda n: n["change"] == "new")
-            self.assertEqual({k: v for k, v in told.items() if v}, {"change": "new", "id": "phone", "app": "Mail", "app_id": "com.apple.mobilemail",
-                                                                    "title": "Mum", "text": "Call me", "time": 1.5, "category": "email"})
-            self.assertEqual(self.hear(news, "notice", lambda n: n["change"] == "gone")["id"], "phone")
-            with contextlib.closing(Link(PERSON)) as person:
-                self.assertEqual(person("status")["notices"], "NO_NOTICES not shared")
-                person("quit")
-            running.join(PATIENCE)
-        self.assertEqual([r.getMessage() for r in logs.records], ["notifications: ValueError"])
 
 
 if __name__ == "__main__":

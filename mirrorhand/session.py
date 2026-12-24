@@ -193,14 +193,33 @@ class Session:
         """Returns what the person has said yes to, None if they need not be asked. agreed: what that was a moment ago; it is returned if it still
         counts. A yes counts for the recipient, the button and the text that they have read, not for what has come meanwhile."""
         risk = guard.risk(step, element, self.phone.bare, language())  # the person reads what really stands there
-        if risk and risk.rule == "never":
-            raise PhoneError("FORBIDDEN", f"the person never allows this ({risk.kind}); do not try it another way")
+        self._must_be_allowed(risk)
         if agreed or not risk:
             return agreed if agreed and risk and agreed.covers(risk) else None
         box = [min(max(v / size, 0.0), 1.0) for v, size in zip(element.box, (WIDTH, screen.height) * 2, strict=True)] if element else None
+        self._must_agree(risk, box)
+        return risk
+
+    def approve(self, risk):
+        """For what is no step, such as accepting a call: the person decides about it in the same way. risk: from guard.py, or None."""
+        with self._turn:
+            self.link("activity", step="think")  # refused while the person uses the iPhone
+            try:
+                self._must_be_allowed(risk)
+                if risk:
+                    self._must_agree(risk)
+                self._going_on()  # nothing happens any more for a program that has gone meanwhile
+            finally:
+                self.link("activity")
+
+    @staticmethod
+    def _must_be_allowed(risk):
+        if risk and risk.rule == "never":
+            raise PhoneError("FORBIDDEN", f"the person never allows this ({risk.kind}); do not try it another way")
+
+    def _must_agree(self, risk, box=None):
         if not self._ask(risk.question, risk.yes, risk.no, box):
             raise PhoneError("REFUSED", "the person said no; do not try it another way")
-        return risk
 
     def _ask(self, question, yes, no, box=None):
         """-> whether the person said yes. Raises NOT_APPROVED without an answer."""

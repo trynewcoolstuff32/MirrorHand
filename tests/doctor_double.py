@@ -56,7 +56,7 @@ def healthy():
         "windows": 26_100, "disk": 50e9, "memory": (12.3e9, "game.exe", True), "processor": (12.0, "game.exe", True),
         "radio": doctor.RADIO_ON, "adapter": (True, True), "paired": (1, True, False), "settings": False,
         "networks": [Net("Wireless Adapter", 71, "192.0.2.7", True, "Home", doctor.PUBLIC), Net("Bluetooth Device (Personal Area Network)", 6)],
-        "allowed": None,
+        "allowed": None, "wanted": [],
         "firewall": ([rule(), rule(protocol=17), rule(app=PYTHON)], {c: {"EnableFirewall": 1, "DoNotAllowExceptions": 0} for c in doctor.PROFILES}),
         "programs": [Program(APP, 1, "MirrorHand.exe", time.time() - 4000), service(LAUNCHER, APP, 3601), service(SERVICE, LAUNCHER), receiver()],
         "ports": {PORT: SERVICE, FIRST: RECEIVER, FIRST + 1: RECEIVER}, "delay": 8.0, "api": True,

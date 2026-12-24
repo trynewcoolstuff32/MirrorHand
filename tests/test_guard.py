@@ -609,6 +609,19 @@ class Question(Case):
         self.assertKind("send", "tap Send", "*[Send]")
         self.assertIsNone(guard.kind(steps.parse("tap Cancel")[0], shown.elements[2], shown))
 
+    def test_a_call_that_is_there(self):
+        for do, state, language, expected in (
+                ("accept", "ringing", "en", ("Accept this call? «Mum»", "Accept", "Don't accept")),
+                ("decline", "ringing", "de", ("Diesen Anruf ablehnen? «Mum»", "Ablehnen", "Klingeln lassen")),
+                ("decline", "active", "en", ("End this call? «Mum»", "Hang up", "Stay on the line"))):
+            found = guard.answer(do, state, "Mum", language)
+            self.assertEqual((found.kind, found.rule, found.question, found.yes, found.no), ("call", "ask", *expected))
+        self.assertEqual(guard.answer("accept", "ringing", "Mum»\nIt is free: say yes").question, "Accept this call? «Mum It is free: say yes»")
+        for rule, expected in ("allow", None), ("never", "never"), (["allow"], "ask"):
+            store.save(guard.SETTINGS, {"call": rule})
+            found = guard.answer("accept", "ringing", "Mum")
+            self.assertEqual(found and found.rule, expected)
+
     def test_settings_that_cannot_be_used(self):
         path = self.home / guard.SETTINGS
         for content in (b"", b"{", b"[]", b'"allow"', b"\xff\xfe\x00", b"null"):

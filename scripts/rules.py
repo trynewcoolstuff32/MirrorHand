@@ -24,9 +24,9 @@ PACKAGE = "mirrorhand"
 NETWORK = {"urllib", "http", "requests", "httpx", "aiohttp", "ftplib", "smtplib", "websockets", "telnetlib"}
 # Which file may use what. Everything else is forbidden there.
 ONLY_IN = {
-    "socket": {f"mirrorhand/{name}.py" for name in ("link", "api", "share", "site", "doctor", "airplay", "bridge", "helper", "connect")},
+    "socket": {f"mirrorhand/{name}.py" for name in ("link", "api", "share", "site", "doctor", "airplay", "bridge", "helper", "connect", "rfcomm")},
     "http": {f"mirrorhand/{name}.py" for name in ("api", "share", "site", "helper")},  # this PC and the own iPhone only
-    "winrt.windows.devices.bluetooth": {f"mirrorhand/{name}.py" for name in ("bluetooth", "notices", "doctor")},
+    "winrt.windows.devices.bluetooth": {f"mirrorhand/{name}.py" for name in ("bluetooth", "gatt", "doctor")},
     "winrt.windows.media.ocr": {"mirrorhand/ocr.py"},
 }
 # A module may import only these modules of the project. Those of the package are named without it.
@@ -49,8 +49,17 @@ LAYERS = {
     "mirrorhand/frames.py": {"model", "store"},
     "mirrorhand/airplay.py": {"model", "store", "frames"},
     "mirrorhand/ocr.py": {"model"},
-    "mirrorhand/notices.py": {"model", "store"},
+    "mirrorhand/gatt.py": {"model", "store"},
+    "mirrorhand/codes.py": set(),
+    "mirrorhand/notices.py": {"model", "store", "gatt", "codes"},
+    "mirrorhand/media.py": {"model", "gatt"},
+    "mirrorhand/obex.py": set(),
+    "mirrorhand/rfcomm.py": {"model"},
+    "mirrorhand/contacts.py": {"model", "store", "gatt", "obex", "rfcomm"},  # gatt: which characters of a stranger nobody sees
+    "mirrorhand/messages.py": {"model", "store", "gatt", "obex", "rfcomm", "contacts"},
     "mirrorhand/devices.py": {"model", "store"},
+    "mirrorhand/connections.py": {"model", "store", "devices"},
+    "mirrorhand/idle.py": {"model", "frames"},
     "mirrorhand/settings.py": {"model", "store", "setup"},  # setup: whether it starts with Windows
     # Understanding: what is on the screen, what is private, what is risky
     "mirrorhand/symbols.py": set(),
@@ -89,6 +98,7 @@ LAYERS = {
     "mirrorhand/update.py": {"model", "store"},
     "mirrorhand/clients.py": {"model", "store"},
     "mirrorhand/schedule.py": {"model", "store", "skills", "record"},
+    "mirrorhand/consent.py": {"model", "settings", "link", "privacy", "gatt", "notices", "rfcomm", "contacts", "messages"},  # says who may have them
     "mirrorhand/studio.py": {"store"},  # knows only its files, its keys and the window
     "mirrorhand/chat.py": {"model", "store", "ask", "steps"},
 }
@@ -105,6 +115,7 @@ MAC = re.compile(  # not the end of a random UUID: only those of other kinds con
     r"(?<![0-9a-f])(?<!-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-)"
     r"(?:[0-9a-f]{2}([:_-])(?:[0-9a-f]{2}\1){4}[0-9a-f]{2}|[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}|(?=[0-9]*[a-f])[0-9a-f]{12})(?![0-9a-f])", re.I)
 EXAMPLE_MACS = {"00155d000001", "00805f9b34fb",  # invented; the end of every standard Bluetooth UUID
+                "ffffffffffff",  # the end of the container in which Windows puts what is built into the PC
                 "f6f92166d7dd", "defcd3f03186", "be9469677af4", "f524f22cfce2"}  # ends of the names that the Windows firewall has for its objects
 ADR_PARTS = ("Status:", "## Context", "## Decision", "## Consequences", "## Limits")
 SALES_TALK = re.compile(

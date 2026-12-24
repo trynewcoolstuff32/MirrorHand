@@ -11,7 +11,7 @@ The API also has to work when a part is missing. Bluetooth may be off, no iPhone
 ## Decision
 
 - **A process of its own**, `python -m mirrorhand.backend`. The service starts it as soon as it has the control port.
-- **It is a program like every other.** Pictures come from the shared memory, states and orders of the person go over the control port, and everything an AI does goes through a `Session` with masking, approval and journal. The process never touches Bluetooth itself.
+- **It is a program like every other.** Pictures come from the shared memory, states and orders of the person go over the control port, and everything an AI does goes through a `Session` with masking, approval and journal. The process never touches Bluetooth itself. Since [decision 41](0041-messages-and-contacts.md) there is one exception: messages and contacts come over connections of their own, which carry no touches and no keys.
 - **Its life hangs on a pipe.** When the input of the process closes, it ends its work and removes `api.json`. After a crash of the service, Windows ends it. A window of the studio and the installer of an update survive, because only the process itself belongs to the job object of Windows. The installer leaves the job of the window as well. We tried this with both jobs, one in the other.
 - **After a crash it starts again**, with pauses from 1 to 30 s. The `status` of the control port says why it ended. Bluetooth goes on meanwhile.
 - **Nobody can call themselves `human`** over the API. For the control port this name is the person: it stops the AI, and nobody asks before a message is sent. The window sends the touches of the person straight to the control port.

@@ -30,6 +30,7 @@ MAX_LINE = 1 << 20
 KNOCK = 5.0  # s for the first line, which has to show the key, once it has begun. Until then a connection may be silent: the window waits for a touch
 STRANGERS = 16  # connections that have not shown the key yet. One more, and the oldest has to go
 QUIET = {"text": "", "step": "", "what": ""}
+SHORT, WHOLE = 300, 4000  # letters of a question; the second for one that has to be read to its end, such as a message with all who get it
 CMD, COPY = 0x88, (0x06, 0x1B)  # both Cmd keys as bits; C and X
 ANOTHER = "another iPhone is in use now, and what you wanted to do was meant for the one before: look, then decide"
 
@@ -49,7 +50,7 @@ class Client:
         self.fingers, self.keys = {}, False  # id -> time of its last sign of life
         self.gesture = None  # the task that moves the iPhone for it
         self.iphone = None  # the one that the steps of an AI are meant for, as in Control
-        self.watching = self.inputs = False
+        self.watching = self.inputs = self.whole = False  # whole: this window shows a question to its end, however long it is
         self.activity = False
 
     def tell(self, message):
@@ -77,6 +78,7 @@ class Control:
         self.lock = asyncio.Lock()  # one gesture at a time
         self.running = None  # the task of an AI's gesture; a person cancels it
         self.connected, self.why_not = False, ""  # why the iPhone is not connected, if that is known
+        self.battery = None  # percent of the iPhone in use, if it is known
         self.iphone = 0  # another number for each iPhone that has come into use
         self.seen = {}  # name of an AI -> the one that it has looked at. For its next line: some have a new one for each step
         self.sure = asyncio.Event()  # not set: another one is in the picture now, and it is being found out whether it can be touched
@@ -101,10 +103,10 @@ class Control:
     def state(self):
         at_work = self._ai_at_work()
         word = "offline" if not self.connected else "approval" if self.question else "human" if self.blocked else "ai" if at_work else "ready"
-        ask = {k: self.question[k] for k in ("id", "text", "yes", "no", "box")} if self.question else None
+        ask = {k: self.question[k] for k in ("id", "text", "yes", "no", "box", "whole") if k in self.question} if self.question else None
         who = self.ai if self.blocked or self.question or at_work else ""
         return {"state": word, "who": who, **(self.doing if at_work else QUIET), "ask": ask, "bluetooth": self.connected,
-                "touch": self.connected and self.touch(), "paused": self.blocked}
+                "touch": self.connected and self.touch(), "battery": self.battery, "paused": self.blocked}
 
     def changed(self):
         state = self.state()
@@ -308,7 +310,7 @@ class Control:
 
     async def _watch(self, client, who, msg):
         self.changed()  # the others get it now, this one as its first line
-        client.watching, client.inputs = True, bool(msg.get("inputs"))
+        client.watching, client.inputs, client.whole = True, bool(msg.get("inputs")), msg.get("whole") is True
         client.tell({"event": "state", **self.state()})
 
     async def _activity(self, client, who, msg):
@@ -327,16 +329,22 @@ class Control:
         return {}
 
     async def _ask(self, client, who, msg):
-        """Ask the person and wait for the answer. box: what it is about on the screen, as [left, top, right, bottom] from 0 to 1."""
+        """Ask the person and wait for the answer. box: what it is about on the screen, as [left, top, right, bottom] from 0 to 1.
+        whole: the person has to be able to read all of it before they say yes. Without a window that shows it to its end, nobody is asked."""
         box = [float(v) for v in msg.get("box") or ()]
         if box and not (len(box) == 4 and 0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1):
             raise ValueError("box must be left, top, right, bottom from 0 to 1")
         if self.question:
             raise PhoneError("BUSY", "the person is still being asked something else")
+        text, whole = str(msg["text"]), msg.get("whole") is True
+        if whole and len(text) > WHOLE:
+            raise ValueError(f"a question has at most {WHOLE} letters")
+        if whole and not any(c.watching and c.whole and not c.gone() for c in self.clients):
+            raise PhoneError("NOT_SHOWN", "no window of MirrorHand is open that shows a long question to its end, so nobody was asked")
         self.ai, self.ai_time = who, self.clock()
         answer = asyncio.get_running_loop().create_future()
-        self.question = {"id": next(self.numbers), "text": str(msg["text"])[:300], "yes": str(msg.get("yes", "Yes"))[:40],
-                         "no": str(msg.get("no", "No"))[:40], "box": box or None, "answer": answer, "client": client}
+        self.question = {"id": next(self.numbers), "text": text if whole else text[:SHORT], "yes": str(msg.get("yes", "Yes"))[:40],
+                         "no": str(msg.get("no", "No"))[:40], "box": box or None, "answer": answer, "client": client, **({"whole": True} if whole else {})}
         self.changed()
         try:
             return {"answer": "yes" if await asyncio.wait_for(answer, _number(msg, "seconds", 1, 600, 60)) else "no"}
@@ -351,6 +359,8 @@ class Control:
         q = self.question
         if not q or q["id"] != msg.get("id") or q["answer"].done():
             raise PhoneError("TOO_LATE", "this question is no longer open")
+        if q.get("whole") and msg.get("yes") is True and msg.get("whole") is not True:
+            raise PhoneError("NOT_SHOWN", "a yes counts only from a window that has shown this question to its end")
         self.used = self.clock()
         q["answer"].set_result(msg.get("yes") is True)
         return {}

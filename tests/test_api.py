@@ -128,6 +128,10 @@ def plan(*all_of_them):
     return {"schedule": [{**usual, **more} for more in all_of_them], "history": []}
 
 
+TALK = {"name": "Test", "numbers": ["117"], "can_answer": True, "unread": 0, "messages": [
+    {"time": 1798180200.0, "text": "Hello", "name": "Test", "mine": False, "read": True, "whole": True, "state": ""}]}
+
+
 class Requests(Case):
     CALLS = (  # request, body, answer
         ("GET /v1/look?who=My%20agent", None, {"text": "1 Wi-Fi", "height": 1082.0, "elements": [
@@ -167,6 +171,11 @@ class Requests(Case):
         ("POST /v1/chat/prepare", {"ai": "codex"}, {}),
         ("POST /v1/chat/stop", None, {}),
         ("POST /v1/chat/new", None, {}),
+        ("POST /v1/messages/read", {"person": True}, {"conversations": [{"id": "c1", **TALK}]}),
+        ("POST /v1/messages/read", {"id": "c2", "who": "Claude"}, {"conversations": [{"id": "c2", **TALK}], "note": "Claude"}),
+        ("POST /v1/messages/send", {"to": ["n1", "117"], "text": "Hello", "person": True}, {"id": "c1", "state": "sent"}),
+        ("POST /v1/messages/seen", {"id": "c1", "person": True}, {}),
+        ("POST /v1/contacts", {"query": "te"}, {"contacts": [{"name": "te", "numbers": [{"id": "n1", "number": "117", "kind": "mobile"}]}]}),
         ("GET /v1/extend/sources", None, {
             "sources": [{"id": "screen:0", "kind": "screen", "name": "Entire screen", "width": 2880, "height": 1800}], "remembered": True}),
         ("POST /v1/extend/start", {"by_hand": True}, {"source": "desktop"}),
@@ -199,6 +208,7 @@ class Requests(Case):
             ("skill", "broken", None), "start", "cancel", ("site", "http://localhost:5173/", ["layout"]), ("share", ["C:\\a.png"], [20, 30.5]),
             "expect", "connect", "receive", ("to phone", "x"), ("to phone", ["C:\\a.png"]),
             ("from screen", [10, 20, 300, 400]), ("chat", "Hello", ""), ("prepare", "codex"), "stop chat", "new chat",
+            ("message", ["n1", "117"], "Hello", "API", True), ("seen", "c1", True),
             "stop extend", ("report", "", True), ("show report", "r1"), ("share", ["C:\\b.png"], None, "told")])
 
     def test_status_is_the_state_with_the_phone(self):

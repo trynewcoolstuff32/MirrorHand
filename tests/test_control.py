@@ -840,6 +840,32 @@ class Questions(Case):
         await person("answer", id=1, yes=True)
         await task
 
+    async def test_what_has_to_be_read_to_its_end_needs_a_window_that_shows_it(self):
+        """The person must not say yes to the beginning of a message."""
+        ai, old, new = await self.connect("Claude"), await self.connect("human"), await self.connect("human")
+        long = "x" * control.WHOLE
+        await old.ask("watch")
+        self.assertEqual((await ai("ask", text=long, whole=True))["code"], "NOT_SHOWN")
+        await new.ask("watch", whole=True)
+        self.assertEqual((await ai("ask", text=long + "x", whole=True))["code"], "BAD_COMMAND")
+        person = await self.connect("human")
+        for n, (answers, word) in enumerate(((({"yes": True, "whole": True},), "yes"), (({"yes": True}, {"yes": True, "whole": 1}, {"yes": False}), "no")), 1):
+            task = asyncio.ensure_future(ai("ask", text=long, whole=True))
+            await self.until(lambda: self.control.question)
+            ask = (await person("status"))["ask"]
+            self.assertEqual((ask["text"], ask["whole"]), (long, True))
+            for answer in answers[:-1]:
+                self.assertEqual((await person("answer", id=n, **answer))["code"], "NOT_SHOWN")
+            self.assertTrue((await person("answer", id=n, **answers[-1]))["ok"])
+            self.assertEqual((await task)["answer"], word)
+        task = await self.ask(ai)
+        self.assertNotIn("whole", (await person("status"))["ask"])
+        await person("answer", id=3, yes=True)
+        self.assertEqual((await task)["answer"], "yes")
+        self.hang_up(new, killed=False)
+        await self.until(lambda: not any(c.whole for c in self.control.clients))
+        self.assertEqual((await ai("ask", text=long, whole=True))["code"], "NOT_SHOWN")
+
     async def test_a_question_disappears_with_the_ai_that_asked_it(self):
         """Otherwise the person allows something that nobody does any more."""
         person = await self.connect("human")

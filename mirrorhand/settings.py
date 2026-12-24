@@ -31,7 +31,11 @@ SETTINGS = {  # name: (what counts without a choice, which values there are), or
     "auto_connect": (False, YES_NO),
     "type_pin": (True, YES_NO),  # of our own receiver, on the iPhone that asks for it
     "idle_pause": (0, range(24 * 60 + 1)),  # minutes, 0 for never
+    "idle_end": (0, (0, 5, 15, 30)),  # minutes until the mirroring ends, 0 for never
     "notices": (False, YES_NO),  # reads the notifications of the iPhone
+    "media": (True, YES_NO),  # knows what the iPhone plays, and how full its battery is
+    "messages": (False, YES_NO),  # reads and sends its messages
+    "contacts": (False, YES_NO),  # reads names and numbers of its contacts
     "notify": {"phone": (True, YES_NO), "pc": (True, YES_NO)},  # where MirrorHand itself reports something
     "clipboard": {"awake": (True, YES_NO), "read": (True, YES_NO)},  # the shortcut waits on the iPhone; a marked text is read from the picture
     "journal": {"on": (True, YES_NO), "typed": (False, YES_NO)},
@@ -132,7 +136,7 @@ def _words(values):
     if values is MODEL:
         return "a name of at most 80 letters, digits and signs, or empty"
     numbers = [v for v in values if type(v) is int]
-    if len(numbers) > 3:
+    if len(numbers) > 3 and numbers == [*range(numbers[0], numbers[-1] + 1)]:
         return f"a whole number from {numbers[0]} to {numbers[-1]}" + ", or null" * (None in values)
     return "one of " + ", ".join(json.dumps(v) for v in values)
 

@@ -26,6 +26,8 @@ WRONG = (  # what is asked for, what the hint says
     ({"language": None}, "«language» must be one of"),
     ({"idle_pause": True}, "«idle_pause» must be a whole number from 0 to 1440"),
     ({"idle_pause": -1}, "«idle_pause» must be a whole number from 0 to 1440"),
+    ({"idle_end": 10}, "«idle_end» must be one of 0, 5, 15, 30"),
+    ({"idle_end": False}, "«idle_end» must be one of 0, 5, 15, 30"),
     ({"brightness": 101}, "«brightness» must be a whole number from 0 to 100, or null"),
     ({"brightness": False}, "«brightness» must be"),
     ({"journal": True}, "«journal» must be an object with on, typed"),
@@ -68,9 +70,10 @@ class Settings(unittest.TestCase):
     def test_without_a_choice_the_defaults_count(self):
         found = settings.read()
         self.assertEqual(found, json.loads(json.dumps(found)))
-        self.assertEqual({k: found[k] for k in ("language", "picture", "sound", "brightness", "auto_connect", "type_pin", "idle_pause", "notices", "journal")},
+        self.assertEqual({k: found[k] for k in ("language", "picture", "sound", "brightness", "auto_connect", "type_pin", "idle_pause", "idle_end",
+                                                "notices", "media", "messages", "contacts", "journal")},
                          {"language": "auto", "picture": 1440, "sound": True, "brightness": None, "auto_connect": False, "type_pin": True, "idle_pause": 0,
-                          "notices": False, "journal": {"on": True, "typed": False}})
+                          "idle_end": 0, "notices": False, "media": True, "messages": False, "contacts": False, "journal": {"on": True, "typed": False}})
         self.assertEqual((set(found["approvals"].values()), set(found["masking"].values())), ({"ask"}, {True}))
         self.assertNotIn("autostart", found)
         self.assertEqual(self.files(), {})

@@ -450,8 +450,17 @@ const WORDS = {
   "journal.note": ["For 7 days, at most 500 MB. They stay on this PC.", "7 Tage lang, höchstens 500 MB. Sie bleiben auf diesem PC."],
   "journal.typed": ["Record Typed Texts", "Getippte Texte aufzeichnen", "history verlauf log protokoll"],
   "journal.typed.note": ["Otherwise only how long they were.", "Sonst nur, wie lang sie waren."],
-  notices: ["Read Notifications", "Mitteilungen lesen", "notifications benachrichtigungen bluetooth"],
+  notices: ["Read Notifications", "Mitteilungen lesen", "notifications benachrichtigungen bluetooth app apps"],
   "notices.note": ["From the iPhone over Bluetooth. MirrorHand does not store them.", "Vom iPhone über Bluetooth. MirrorHand speichert sie nicht."],
+  music: ["Music and Battery", "Musik und Akku", "bluetooth playing track song titel lied charge level ladestand akkustand"],
+  "music.note": ["What the iPhone plays and how full it is, over Bluetooth. MirrorHand does not store it.", "Was das iPhone spielt und wie voll es ist, über Bluetooth. MirrorHand speichert es nicht."],
+  "notices.apps": ["Notifications by App", "Mitteilungen je App"],
+  "notices.apps.note": ["An app appears here with its first notification. MirrorHand stores only its name.", "Eine App erscheint hier mit ihrer ersten Mitteilung. MirrorHand speichert nur ihren Namen."],
+  "notices.apps.none": ["No notification has come yet.", "Noch ist keine Mitteilung gekommen."],
+  messages: ["Messages", "Nachrichten", "sms imessage bluetooth send senden phone link smartphone-link"],
+  "messages.note": ["Read and send them on this PC. MirrorHand does not store them, and an AI has to ask you each time. On the iPhone: Settings > Bluetooth > (i) next to this PC > Show Notifications.", "Auf diesem PC lesen und senden. MirrorHand speichert sie nicht, und eine KI muss dich jedes Mal fragen. Am iPhone: Einstellungen > Bluetooth > (i) neben diesem PC > Mitteilungen anzeigen."],
+  contacts: ["Contacts", "Kontakte", "names numbers namen nummern bluetooth address book adressbuch"],
+  "contacts.note": ["Names and numbers, to find who gets a message. MirrorHand does not store them. On the iPhone: Settings > Bluetooth > (i) next to this PC > Sync Contacts.", "Namen und Nummern, um Empfänger zu finden. MirrorHand speichert sie nicht. Am iPhone: Einstellungen > Bluetooth > (i) neben diesem PC > Kontakte synchronisieren."],
 
   // AI programs
   clients: ["AI Programs", "KI-Programme", "claude codex chatgpt gemini cursor mcp agent"],

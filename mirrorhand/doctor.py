@@ -62,7 +62,7 @@ OWN_WIFI = ("Ist es dein eigenes: Windows-Einstellungen > Netzwerk und Internet 
 PROFILES = {PUBLIC: ("Public", "PublicProfile"), PRIVATE: ("Private", "StandardProfile"), DOMAIN: ("Domain", "DomainProfile")}  # in rules, in the registry
 APPLE, PHONE = 0x4C, 0x0200  # maker and class of a Bluetooth device
 RADIO_ON, RADIO_OFF, RADIO_LOCKED = 1, 2, 3
-RETURNING = {"api", "visible", "keyboard", "touch", "receiver", "picture"}  # checks that become right by themselves after a repair
+RETURNING = {"api", "visible", "keyboard", "touch", "messages", "receiver", "picture"}  # checks that become right by themselves after a repair
 
 # What a person does, in German and English. The words are those of iOS 26 and Windows 11.
 NOT_YET = ("Noch nicht geprüft.", "Not checked yet.")
@@ -114,7 +114,7 @@ class Check:
 
 
 LABELS = {"radio": ("Einschalten", "Turn on"), "copies": ("Beenden", "Quit"), "service": ("Starten", "Start"), "receiver": ("Neu starten", "Restart"),
-          "firewall": ("Erlauben", "Allow"), "page": ("Einstellungen öffnen", "Open Settings")}
+          "firewall": ("Erlauben", "Allow"), "phonelink": ("Smartphone-Link beenden", "Quit Phone Link"), "page": ("Einstellungen öffnen", "Open Settings")}
 
 
 def _ok(german, english):
@@ -210,9 +210,9 @@ def _read_paired():
     """(iPhones paired as a keyboard needs it, whether one of them is connected, whether one is paired only as headphones are)"""
     from winrt.windows.devices.bluetooth import BluetoothConnectionStatus, BluetoothLEDevice
 
-    from mirrorhand import notices
+    from mirrorhand import gatt
 
-    iphones, connected = notices.paired(), False
+    iphones, connected = gatt.paired(), False
     for address in iphones:
         device = BluetoothLEDevice.from_bluetooth_address_async(int(address, 16)).get()
         if device:
@@ -458,6 +458,12 @@ def _read_text():
         return e.code
 
 
+def _read_wanted():
+    """What the person has switched on that comes from the iPhone over connections of its own."""
+    chosen = store.load("settings.json", {})
+    return [name for name in ("notices", "messages", "contacts") if isinstance(chosen, dict) and chosen.get(name) is True]
+
+
 READERS = {
     "windows": lambda: sys.getwindowsversion().build, "disk": _read_disk, "memory": _read_memory, "processor": _read_processor, "radio": _read_radio,
     "adapter": _read_adapter, "paired": _read_paired, "networks": network.read, "firewall": _read_firewall, "programs": _read_programs,
@@ -465,6 +471,7 @@ READERS = {
     "decoder": _read_decoder,
     "receiver_port": lambda: store.load("receiver.json", {}).get("port", 0),  # the first of three; airplay.ports() would choose new ones if they are taken
     "picture": _read_picture, "text": _read_text, "clients": clients.clients,
+    "wanted": _read_wanted,
     "allowed": lambda: network.kept("allowed") if store.load(bridge.FILE, {}) else None,  # None: nobody uses the shortcut
 }
 
@@ -778,6 +785,44 @@ def _check_delay(f):
                     f"Bluetooth is slow, {f.delay:.0f} ms for each key. Normal is 2 to 14 ms.{english}", *causes, KEY_REPEAT)
 
 
+def _phone_links(f):
+    """Phone Link by Microsoft, as far as it runs for the person who uses MirrorHand."""
+    mine = next((p.session for p in f.programs if p.pid == os.getpid()), None)
+    return [p for p in f.programs if p.name.lower() == "phoneexperiencehost.exe" and mine in (None, p.session)]
+
+
+def _check_messages(f):
+    """Always a warning: the iPhone can be seen and used without them. Phone Link runs on many PCs without being in the way, so running is not enough."""
+    if not f.wanted:
+        return _ok("Nachrichten, Kontakte und Mitteilungen sind ausgeschaltet.", "Messages, contacts and notifications are switched off.")
+    state = f.maybe("messages", None)  # None: only the running MirrorHand knows
+    problems = {part["problem"] for part in (state or {}).values()} - {""}
+    missing = "notices" in f.wanted and f.service.get("notices")
+    held = "PHONE_LINK" in problems
+    if _phone_links(f) and (held or missing or state is None and set(f.wanted) != {"contacts"}):
+        return _warning("Smartphone-Link von Microsoft läuft. Es belegt am iPhone die Verbindung für Nachrichten und Mitteilungen.",
+                        "Phone Link by Microsoft is running. It holds the connection of the iPhone for messages and notifications.",
+                        ("Beende Smartphone-Link. Es zeigt das iPhone dann nicht mehr, bis du es wieder öffnest.",
+                         "Quit Phone Link. It no longer shows the iPhone then, until you open it again."),
+                        ("Startet es von selbst wieder: Windows-Einstellungen > Apps > Installierte Apps > Smartphone-Link > Erweiterte Optionen > "
+                         "Berechtigungen für Hintergrund-Apps > Nie.",
+                         "If it comes back by itself: Windows Settings > Apps > Installed apps > Phone Link > Advanced options > "
+                         "Background app permissions > Never."), fix="phonelink")
+    if held:
+        return _warning("Ein anderes Programm belegt die Verbindung für Nachrichten.", "Another program holds the connection for messages.",
+                        ("Beende andere Programme, die Nachrichten des iPhone zeigen.", "Quit other programs that show messages of the iPhone."))
+    for code, german, english in (("NO_MESSAGES", "Mitteilungen anzeigen", "Show Notifications"), ("NO_CONTACTS", "Kontakte synchronisieren", "Sync Contacts")):
+        if code in problems:
+            return _warning(f"Das iPhone erlaubt es diesem PC nicht ({code}).", f"The iPhone does not allow this PC to do that ({code}).",
+                            (f"Öffne am iPhone Einstellungen > Bluetooth, tippe neben diesem PC auf (i) und schalte «{german}» ein.",
+                             f"On the iPhone, open Settings > Bluetooth, tap (i) next to this PC and switch on {english}."))
+    if problems or missing:
+        why = _reason(", ".join(sorted(problems)) or missing)
+        return _warning(f"Nachrichten, Kontakte oder Mitteilungen kommen gerade nicht an{why}.", f"Messages, contacts or notifications do not arrive now{why}.",
+                        BLUETOOTH_AGAIN)
+    return _ok("Nichts ist den Nachrichten, Kontakten und Mitteilungen im Weg.", "Nothing is in the way of messages, contacts and notifications.")
+
+
 def _check_network(f):
     if f.reached:
         return _ok("iPhone und PC sind im selben Netzwerk.", "iPhone and PC are in the same network.")
@@ -998,6 +1043,7 @@ CHECKS = {
     "keyboard": ("Tastatur", "Keyboard", _check_keyboard),
     "touch": ("Touchscreen", "Touch screen", _check_touch),
     "delay": ("Bluetooth-Verzögerung", "Bluetooth delay", _check_delay),
+    "messages": ("Nachrichten", "Messages", _check_messages),
     "network": ("Netzwerk", "Network", _check_network),
     "vpn": ("VPN", "VPN", _check_vpn),
     "receiver": ("Empfänger", "Receiver", _check_receiver),
@@ -1075,6 +1121,7 @@ class Doctor:
         self._readers, self._show = {**READERS, **(facts or {})}, show
         self._repairs = {
             "radio": lambda f: switch_on(), "copies": lambda f: [end(p) for p in _strays(f)],
+            "phonelink": lambda f: [end(p) for p in _phone_links(f)],  # behind a warning, so only a click on this very button gets here
             "service": restart_service and (lambda f: restart_service()), "receiver": restart_receiver and (lambda f: restart_receiver()),
             "firewall": allow_receiver and (lambda f: allow_receiver(f.receiver)),
         }

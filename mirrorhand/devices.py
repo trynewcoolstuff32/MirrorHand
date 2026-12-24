@@ -137,12 +137,25 @@ def active():
     return next((d for d in known() if d["active"]), None)
 
 
+def shown_as(key):
+    """The iPhone that has this id over AirPlay, None if it is not in the list. May wait some seconds, as in_use() does."""
+    data = _read()
+    device = _by(data, "airplay", key)
+    return device and _public(data, device)
+
+
 class Use(NamedTuple):
     device: str | None  # the iPhone that gets the touches and keys, as Bluetooth calls it. None: nobody, whoever else is connected
     layout: str  # of the active iPhone
     why: str  # nobody gets anything although an iPhone is connected: it is "another" one, or it is "unclear" which one is in the picture,
     #           or the picture is "unwanted": the person has chosen another iPhone since it began
     saved: bool  # False: the file could not be used, so ask again soon
+
+
+def address():
+    """The Bluetooth address of the iPhone in use, empty if there is none. For the radio only: never for a client, a log or an error."""
+    device = _active(_read())
+    return str(device["keys"].get("bluetooth", "")) if device else ""
 
 
 def in_use(here, sender=None, began=0.0, gone=(), models=None):

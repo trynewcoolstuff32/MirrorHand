@@ -942,6 +942,40 @@ class Settings(Case):
         self.changed({"masking": {"code": False}})
         w.click("[data-row=notices] .switch")
         self.changed({"notices": True})
+        w.click("[data-row=messages] .switch")
+        self.changed({"messages": True})
+        w.click("[data-row=contacts] .switch")
+        self.changed({"contacts": True})
+
+    def test_music_and_battery(self):
+        w = self.open("approvals")
+        self.assertIn("Music and Battery", w.text())
+        w.click("[data-row=music] .switch")
+        self.changed({"media": False})
+        del self.double.values["media"]  # an older MirrorHand
+        self.assertNotIn("Music and Battery", self.open("approvals").text())
+
+    def test_which_apps_may_report_something(self):
+        rows = "[...document.querySelectorAll('[data-row^=\"app.\"]')].filter((r) => r.checkVisibility()).map((r) => r.querySelector('.title').innerText)"
+        w = self.open("approvals")
+        self.assertEqual(w.js(rows), [])
+        w.click("[data-row=notices] .switch")
+        self.changed({"notices": True})
+        w.until(f"{rows}.join() === 'Bank,Calendar,Messages'")
+        w.click('[data-row="app.com.apple.MobileSMS"] .switch')
+        self.wait_for(lambda: self.calls("notices of") == [("notices of", "com.apple.MobileSMS", False)])
+        w = self.open("approvals")
+        self.assertEqual(w.js("[...document.querySelectorAll('[data-row^=\"app.\"] .switch')].map((s) => s.checked)"), [False, True, False])
+        w.click("[data-row=notices] .switch")
+        w.until(f"{rows}.length === 0")
+
+    def test_the_list_of_apps_keeps_nobody_from_the_other_switches(self):
+        self.double.values["notices"], self.double.apps = True, []
+        self.assertIn("No notification has come yet.", self.open("approvals").text())
+        with mock.patch.object(self.double, "notice_apps", side_effect=api.PhoneError("NO_NOTICES", "MirrorHand is still starting")):
+            w = self.open("approvals")
+            self.assertNotIn("Notifications by App", w.text())
+            self.assertIn("Read Notifications", w.text())
 
     def test_typed_texts_only_together_with_the_sessions(self):
         w = self.open("approvals")
@@ -1308,7 +1342,7 @@ class Look(EveryPage, Case):
         "devices": ({}, {"known": []}), "devices/a1": ({},), "devices/b2": ({},), "devices/gone": ({},),
         "clients": ({}, {"programs": [Studio._program("a", "Antigravity", ("Start it again.", "Neu starten."), problem=DAMAGED)]},
                     {"programs": [Studio._program("a", "Antigravity", ("Start it again.", "Neu starten."), installed=False)]}),
-        "approvals": ({},),
+        "approvals": ({}, {"press": "[data-row=notices] .switch"}, {"apps": [], "press": "[data-row=notices] .switch"}),
         "settings": ({"press": "[data-row=brightness] .switch"},),
         "about": ({}, {"fresh_version": {"version": "0.4.0", "size": 41_300_000}, "press": ".hero > .button"}),
     }

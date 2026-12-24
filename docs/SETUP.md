@@ -183,7 +183,21 @@ If MirrorHand is not running, the AI program starts it in the background.
 - **Skills**, called Automations in the studio: flows that run without an AI. Not yet tried on an iPhone. See [SKILLS.md](SKILLS.md).
 - **A shortcut on the iPhone** for files and the clipboard, so that they no longer go through Safari. Not yet tried on an iPhone. See [SHORTCUT.md](SHORTCUT.md#set-it-up).
 - **The firewall for files and website tests**, both not yet tried on an iPhone: the iPhone opens a page of this PC. For that, Windows has to let Python through as well, and the Wi-Fi must be a private network. The doctor tells whether something is missing, see [The firewall](DOCTOR.md#the-firewall).
-- **Notifications of the iPhone in the local API:** off by default. You turn them on in the studio.
+- **Notifications of the iPhone in the local API:** off by default. You turn them on in the studio. Calls come with them.
+- **What the iPhone plays, and its battery, in the local API:** on by default, not yet tried on an iPhone. The studio turns off both under «Approvals & Privacy», with «Music and Battery». In the API that is the setting `media`, see [API.md](API.md#music).
+- **Messages and contacts of the iPhone**, not yet tried on an iPhone: both are off by default. See the next section.
+
+### Messages and contacts
+
+MirrorHand can read and send SMS and iMessage over Bluetooth, and look up names and numbers.
+
+1. In the studio, open Approvals & Privacy and turn on Messages, Contacts or both.
+2. On the iPhone, open Settings > Bluetooth and tap (i) next to the name of the PC. Turn on Show Notifications for messages and Sync Contacts for contacts (German: Mitteilungen anzeigen, Kontakte synchronisieren).
+3. If the [doctor](DOCTOR.md#phone-link) says that Phone Link holds the connection, click «Quit Phone Link».
+
+If the two switches are missing, the PC is paired only as a keyboard. Remove it on the iPhone and pair it anew, on the iPhone and on the PC. This is written from what others have measured, and not yet tried.
+
+To see each step, turn both off in MirrorHand and run `python -m mirrorhand.messages --check`. It takes less than 30 s, sends nothing and prints only numbers, codes and lengths. With `--unread` it also reads one unread message and says whether that marks it as read. What it needs is in [decision 41](adr/0041-messages-and-contacts.md#try-it-on-a-device).
 
 ## Wide layout
 

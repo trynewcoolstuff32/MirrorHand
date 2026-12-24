@@ -19,14 +19,18 @@ import time
 from pathlib import Path
 
 from mirrorhand import __version__, devices, settings, store
+from mirrorhand.connections import Connections
 from mirrorhand.control import Control
 from mirrorhand.hands import Hands
+from mirrorhand.idle import Idle
 from mirrorhand.link import Link, Ours, port
 from mirrorhand.model import PhoneError, mistake
 from mirrorhand.pin import Pin
 
 AGAIN = 3.0  # s until something that does not work is tried again
 WATCH = 1.0  # s between two looks whether Bluetooth still works
+LOOK = 1.0  # s between two looks at how long the iPhone has been mirrored, and whether anybody uses it
+MINUTE = 60.0  # s, in the settings
 PATIENCE = 20.0  # s until a service that was started from here has to answer
 NEAR = 6.0  # s after that for an iPhone in the same room to connect; it takes 1 to 2
 GOODBYE = 5.0  # s for the local API to end by itself
@@ -93,12 +97,13 @@ class Taken(Exception):
 
 
 class Service:
-    """radio(on_change) and receiver() make the two parts with hardware behind them, backend() the local API, notices(on_notice, device) what reads
-    the notifications of the iPhone. They are not made before the control port is taken: a second MirrorHand must not disturb the first."""
+    """radio(on_change) and receiver() make the two parts with hardware behind them, backend() the local API, listeners() what reads
+    from the iPhone over Bluetooth. They are not made before the control port is taken: a second MirrorHand must not disturb the first."""
 
-    def __init__(self, radio, receiver, backend, notices=None):
-        self._make_radio, self._make_receiver, self._make_backend, self._make_notices = radio, receiver, backend, notices
-        self.radio = self.receiver = self.backend = self.notices = None
+    def __init__(self, radio, receiver, backend, listeners=None):
+        self._make_radio, self._make_receiver, self._make_backend, self._make_listeners = radio, receiver, backend, listeners
+        self.radio = self.receiver = self.backend = self.line = self.notices = self.media = None
+        self.past, self.idle = Connections(), Idle()
         self.trouble = ""  # why Bluetooth does not work
         self.device = None  # the last iPhone that got the reports, as the radio calls it
         self.why_not = ""  # why it gets none, as in devices.Use
@@ -117,6 +122,11 @@ class Service:
             "disconnect": lambda _: self.receiver.hang_up(),
             "expect": lambda _: loop.call_soon_threadsafe(self.pin.expect),
             "settings": self._settle,
+            "connections": self._connections,
+            "notice_apps": self._notice_apps,
+            "notice_press": self._press_notice,
+            "calls": self._calls,
+            "media": self._media,
         })
         try:
             server = await self.control.serve(port())
@@ -127,13 +137,14 @@ class Service:
         self.radio, self.receiver, self.backend = self._make_radio(self._radio_changed), self._make_receiver(), self._make_backend()
         self.pin = Pin(self.control, self.radio, self.receiver)
         self.receiver.on_change, self.receiver.on_pin = self._picture_changed, lambda: self._soon(self.pin.asked)
+        if self._make_listeners:
+            self.line, self.notices, self.media = self._make_listeners(self.radio.device, self._notice, self._plays, self._charged)
         await asyncio.to_thread(self._settle)
         self.receiver.start()
         self.backend.start()
-        work = [self._keep_radio(), self._keep_deciding(), self.control.watch_over(), self.ended.wait()]
-        if self._make_notices:
-            self.notices = self._make_notices(self._notice, self.radio.device)
-            work.append(self._keep_notices())
+        work = [self._keep_radio(), self._keep_deciding(), self._keep_past(), self._end_idle(), self.control.watch_over(), self.ended.wait()]
+        if self.line:
+            work.append(self._keep_listening())
         work = [asyncio.create_task(w) for w in work]
         try:
             for task in (await asyncio.wait(work, return_when=asyncio.FIRST_COMPLETED))[0]:
@@ -144,12 +155,14 @@ class Service:
             for task in work:
                 task.cancel()
             self.radio.stop()
-            await asyncio.gather(asyncio.to_thread(self.receiver.stop), asyncio.to_thread(self.backend.stop))
+            await asyncio.gather(*map(asyncio.to_thread, (self.receiver.stop, self.backend.stop, self.past.close)))
 
     def _settle(self, _=None):
         """What the person has set, at the start and whenever the local API has changed something. In a thread: other programs may be using the files."""
         wishes = settings.read()
-        self.control.idle_pause, self.pin.wanted = 60 * wishes["idle_pause"], wishes["type_pin"]
+        self.control.idle_pause, self.idle.after = MINUTE * wishes["idle_pause"], MINUTE * wishes["idle_end"]
+        self.pin.wanted = wishes["type_pin"]
+        self.past.on = wishes["journal"]["on"]  # who wants no record of the sessions wants none of this either
         self.receiver.change(size=f"2560x{wishes['picture']}", sound=wishes["sound"])
         asyncio.run_coroutine_threadsafe(self._decide(), self.loop).result(PATIENCE)
 
@@ -211,14 +224,89 @@ class Service:
     def _notice(self, notice):
         told = dataclasses.asdict(notice)
         self.control.tell("notice", change=told.pop("event"), **told)
+        if call := notice.call():
+            self.control.tell("call", change=notice.event, **call)
 
-    async def _keep_notices(self):
-        """Whatever goes wrong with the notifications, everything else goes on."""
+    def _plays(self, playing):
+        self.control.tell("media", **dataclasses.asdict(playing))
+
+    def _charged(self, percent):
+        self.control.battery = percent
+        self.control.changed()
+
+    async def _keep_past(self):
+        """Notes which iPhone is mirrored, and how long."""
+        while True:
+            with contextlib.suppress(PhoneError):  # another program has the file: the next look makes up for it
+                await asyncio.to_thread(self.past.look, self.receiver.shown, self.receiver.began)
+            await asyncio.sleep(LOOK)
+
+    async def _end_idle(self):
+        """Ends a mirroring that neither the person nor an AI has used for as long as the person has set."""
+        while True:
+            busy = self.control.question or self.control.running
+            if await asyncio.to_thread(self.idle.over, self.idle.clock() if busy else self.control.used, self.receiver.began):
+                minutes = round(self.idle.after / MINUTE)
+                log.info("nobody has used the iPhone for %d min: the mirroring ends", minutes)
+                self.control.tell("ended", why="idle", minutes=minutes)
+                await asyncio.to_thread(self.receiver.hang_up)
+            await asyncio.sleep(LOOK)
+
+    def _connections(self, msg):
+        """All mirrorings that are noted. With «forget», the one with this id goes first, or all of them if it is null."""
+        if "forget" in msg:
+            self.past.forget(msg["forget"])
+        return {"connections": self.past.known()}
+
+    def _to(self, listener, code, work):
+        """What the coroutine work(listener) returns. It runs in the event loop: the listeners belong there, and the commands of the person run in threads."""
+        if not listener:
+            raise PhoneError(code, "MirrorHand is still starting, try again")
+        result = asyncio.run_coroutine_threadsafe(work(listener), self.loop)
+        try:
+            return result.result(PATIENCE)
+        except TimeoutError:
+            result.cancel()  # a call must not be answered long after the person has given up
+            raise PhoneError(code, "the iPhone does not answer") from None
+
+    def _to_notices(self, work):
+        return self._to(self.notices, "NO_NOTICES", work)
+
+    def _press_notice(self, msg):
+        """A button of a notification, such as «Answer» or «Clear». Not in the local API: nobody can say whether a person or an AI is behind that."""
+        id, button = str(msg["id"]), msg["button"]
+        if button not in ("positive", "negative"):
+            raise ValueError("button must be positive or negative")
+        self._to_notices(lambda notices: notices.act(id, button == "positive"))
+
+    def _calls(self, _):
+        """Those that ring or go on. Their buttons are those of their notifications."""
+        async def work(notices):
+            return {"calls": [notice.call() for notice in notices.calls()], "problem": str(notices.problem or "")}
+        return self._to_notices(work)
+
+    def _notice_apps(self, msg):
+        """Which apps may report something, and why nothing comes. With «app» and «on», that is changed for one of them first."""
+        async def work(notices):
+            apps = await (notices.switch(str(msg["app"]), msg["on"] is True) if "app" in msg else notices.apps())
+            return {"apps": apps, "problem": str(notices.problem or ""), "silent": notices.silent}
+        return self._to_notices(work)
+
+    def _media(self, msg):
+        """What the iPhone plays. With «button», that one is pressed first."""
+        async def work(media):
+            if "button" in msg:
+                await media.press(str(msg["button"]), msg.get("times", 1))
+            return {**dataclasses.asdict(media.playing()), "problem": str(media.problem or "")}
+        return self._to(self.media, "NO_MEDIA", work)
+
+    async def _keep_listening(self):
+        """Whatever goes wrong with what the iPhone says, everything else goes on."""
         while True:
             try:
-                await self.notices.watch()
+                await self.line.watch()
             except Exception as e:
-                log.warning("notifications: %s", type(e).__name__)  # no more than that: its message may quote a text
+                log.warning("Bluetooth services: %s", type(e).__name__)  # no more than that: its message may quote a text
             await asyncio.sleep(AGAIN)
 
     async def _keep_radio(self):
@@ -269,10 +357,19 @@ def start():
         link.close()
 
 
+def listeners(device, on_notice, on_media, on_level):
+    """What reads from the iPhone over Bluetooth: the line that holds the connection, the notifications and the music. The battery only reports."""
+    from mirrorhand.gatt import Line
+    from mirrorhand.media import Battery, Media
+    from mirrorhand.notices import Notices
+
+    notices, media = Notices(on_notice), Media(on_media)
+    return Line(device, notices, media, Battery(on_level)), notices, media
+
+
 def main():
     from mirrorhand.airplay import Receiver
     from mirrorhand.bluetooth import Bluetooth, full_speed
-    from mirrorhand.notices import Notices
 
     store.home().mkdir(parents=True, exist_ok=True)
     places = [logging.handlers.RotatingFileHandler(store.home() / "service.log", maxBytes=1_000_000, backupCount=1, encoding="utf-8")]
@@ -281,7 +378,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", handlers=places)
     full_speed()
     try:
-        asyncio.run(Service(Bluetooth, Receiver, Backend, Notices).run())
+        asyncio.run(Service(Bluetooth, Receiver, Backend, listeners).run())
     except KeyboardInterrupt:
         pass
     except Taken as e:

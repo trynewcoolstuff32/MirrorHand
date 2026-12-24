@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from mirrorhand import airplay, bluetooth, devices, notices, pin, service, store
+from mirrorhand import airplay, bluetooth, devices, pin, service, store
 from mirrorhand.link import PERSON, Link
 from mirrorhand.model import PhoneError
 
@@ -154,13 +154,14 @@ class Api:
         Radio.note("stopped", file="api.txt")
 
 
-class Notices:
-    """In place of notices.Notices."""
+class Listeners:
+    """In place of service.listeners: an iPhone that says nothing."""
 
     problem = None
 
-    def __init__(self, on_notice, device):
-        pass
+    def __new__(cls, device, *told):
+        silent = super().__new__(cls)
+        return silent, silent, silent
 
     async def watch(self):
         await asyncio.Event().wait()
@@ -256,8 +257,8 @@ def main():
         return [sys.executable, "-I", "-S", "-c", UXPLAY, pipe, str(store.home() / "shown.txt")], dict(os.environ)
 
     airplay.Receiver, airplay.tie = functools.partial(airplay.Receiver, make_command=uxplay), tie
-    bluetooth.Bluetooth, notices.Notices, service.Backend, service.AGAIN, service.SETUP = Radio, Notices, Api, 0.05, 5.0
-    devices.ALONE, service.UNCLEAR, service.WATCH, pin.DIALOG = 1.0, 0.2, 0.05, 0.1
+    bluetooth.Bluetooth, service.listeners, service.Backend, service.AGAIN, service.SETUP = Radio, Listeners, Api, 0.05, 5.0
+    devices.ALONE, service.UNCLEAR, service.WATCH, service.MINUTE, pin.DIALOG = 1.0, 0.2, 0.05, 0.6, 0.1
     airplay.announce = lambda address: None  # it would let the real receiver of this PC speak to the network
     runpy.run_module("mirrorhand", run_name="__main__")
 

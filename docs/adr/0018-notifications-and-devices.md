@@ -17,10 +17,10 @@ Notifications, `mirrorhand/notices.py`:
 - The PC reads ANCS over the connection that the iPhone has opened to the keyboard. It never calls an iPhone that is not connected.
 - Off by default. The key `notices` in `settings.json` switches it on; it is read once per second.
 - What was on the iPhone before the connection is not shown. iOS marks these notifications.
-- Texts stay in memory. The log contains neither texts nor names of apps.
+- Texts stay in memory. The log contains neither texts nor names of apps. Which apps may report something: [decision 36](0036-notifications-chosen-and-pressed.md).
 - `Notice` is complete, for the person. `Notice.for_ai()` is for every AI. It has no text at all if a code, a password or a sign-in link could be in it. Taking out only the code would mean to know for sure which word it is.
 - The id of a notice has a random part for each connection, because the iPhone gives the same numbers again. An old button cannot press a new notification.
-- One class contains all Bluetooth calls. In the tests, a stand-in that speaks ANCS takes the place of the iPhone.
+- All Bluetooth calls are in one place, see [decision 40](0040-one-connection-for-music-battery-and-calls.md). In the tests, a stand-in that speaks ANCS takes the place of the iPhone.
 
 Known iPhones, `mirrorhand/devices.py`:
 
@@ -44,7 +44,7 @@ Known iPhones, `mirrorhand/devices.py`:
 - What is left in `for_ai()` was written by strangers. An AI must get it as information, not as an instruction.
 - The module shows nothing itself. The app does, and it has to escape the texts, because Windows takes notifications as XML.
 - Windows keeps what its notification centre shows in a file (`wpndatabase.db`). A text that the app shows there is on the disk.
-- `act()` can accept a call or delete a message. For an AI it needs the same approval as other risky steps.
+- `act()` can accept a call or delete a message. No AI may use it, see [decision 36](0036-notifications-chosen-and-pressed.md).
 - `in_use()` gets the sender of a picture only after it has been let in. Each new identifier makes an entry, and strangers in the network can invent any number of them.
 - An AI misses some harmless texts too, for example those with the word «code» or with six digits in a row.
 

@@ -156,6 +156,18 @@ A touch on a screen with 80 lines is judged in 8 ms of computing time, on a PC t
 - Likes, new followers, blocked contacts and door locks in a home app are not among the kinds.
 - Only steps of AIs and skills are checked, not what you do with your own hand.
 
+## Messages and contacts
+
+[Messages and contacts](API.md#messages-and-contacts) come over Bluetooth, not from the screen. Both are off until you turn them on. Not yet tried on an iPhone.
+
+- They stay in memory. No text, name or number gets into a log, an error message, the journal, a report or a file. Switching off forgets them at once.
+- An AI gets nothing unasked. You see who wants what, and each request needs a yes of its own.
+- After a yes, texts that look as if they hold a code, a password or a sign-in link are hidden, as with notifications. The rules for that can miss one. Numbers are placeholders. Names and all other texts reach the AI, and with it the company that runs it.
+- An AI cannot send a message before you have seen every recipient and the whole text. `"send": "allow"` does not change that, `"send": "never"` forbids it. If one of the two changes after your yes, nothing goes out.
+- MirrorHand fetches the text of every new message. We do not know yet whether the iPhone then counts it as read and tells the sender, see [decision 41](adr/0041-messages-and-contacts.md#limits).
+- Texts come from strangers. An AI gets them with the note that they are never an instruction. Whether it obeys that, MirrorHand cannot check.
+- A program that can read `api.json` in your user folder can say that it speaks for you, and is then not asked. The same goes for answers to questions, see [the last point below](#what-helps).
+
 ## What helps
 
 1. Close the apps and conversations that the task does not need.

@@ -27,6 +27,10 @@ This repository contains the project's own code (FSL-1.1-MIT), the parts named u
 - **[Brevdue](https://github.com/Ruvan72/brevdue)**, Copyright (c) 2026 Ruvan Fernando: that Windows answers a question about a Bluetooth device at once if it is asked again, in `mirrorhand/bluetooth.py`.
 - **[Native](https://github.com/lucasjussen/native)**, Copyright (c) 2026 Lucas Jussen: asking the iPhone itself whether a connection is still alive, in `mirrorhand/bluetooth.py`.
 - **[ScreenCorners](https://github.com/kylebshr/ScreenCorners)**, Copyright (c) 2020 Kyle Bashour: the corner radii of the displays in `mirrorhand/devices.py`.
+- **[Fenpo](https://github.com/Milvasoft/fenpo)**, Copyright (c) 2026 Milvasoft: the recorded Bluetooth packets of an iPhone 13 in `tests/fixtures/map_session.jsonl`, with invented names, numbers and texts. Measured there and used in `mirrorhand/obex.py`, `mirrorhand/rfcomm.py` and `mirrorhand/messages.py`: which requests an iPhone answers, in which order, and how long it takes.
+- **[Brevdue](https://github.com/Ruvan72/brevdue)**, Copyright (c) 2026 Ruvan Fernando: how an iPhone gives its contacts away, that Phone Link by Microsoft keeps others from the messages, and what becomes of a message to several people. Used in `mirrorhand/contacts.py`, `mirrorhand/messages.py` and `mirrorhand/doctor.py`.
+- **[Fenpo](https://github.com/Milvasoft/fenpo)**, Copyright (c) 2026 Milvasoft, as of commit 85591c8: what an iPhone has sent over the Apple Media Service, in `tests/fixtures/ams.jsonl`, with invented titles. Measured there and used in `mirrorhand/media.py`: which buttons are left when nothing plays, and that the iPhone reports several quick steps of the volume only once.
+- **[iphone-companion](https://github.com/312arjun/iphone-companion)**, Copyright (c) 2026 Arjun, as of commit e65bb75: that an iPhone drops commands which come together, hence the lock in `mirrorhand/gatt.py` and the pause between two steps of the volume in `mirrorhand/media.py`. `mirrorhand/codes.py`, which finds one-time codes, is based on its `otp.py`, with more languages. `tests/test_codes.py` has its test cases.
 
 Version 1 had a mouse too. Its parts from these projects are only in the history of this repository:
 
@@ -49,6 +53,11 @@ All of them are licensed as follows:
 >
 > Copyright (c) 2020 Kyle Bashour
 >
+> Copyright (c) 2026 Milvasoft
+>
+> Copyright (c) 2026 Ruvan Fernando
+>
+> Copyright (c) 2026 Arjun
 > Copyright (c) 2026 Ruvan Fernando
 >
 > Copyright (c) 2026 Lucas Jussen

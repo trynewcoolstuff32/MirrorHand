@@ -875,7 +875,7 @@ class Phone:
         return NOTHING, None
 
     def _do_open(self, step):
-        if not ADDRESS.fullmatch(step.text):
+        if step.options.get("app") or not ADDRESS.fullmatch(step.text):  # app: it is the name of one, such as «Booking.com»
             return self._app(step.text)
         self._app("Safari")
         parts = math.ceil(len(step.text) / find.TAIL)  # of about the same length. No more is compared at once, and the field shows only the end

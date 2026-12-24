@@ -250,6 +250,7 @@ MOVES = {
     "UNKNOWN_RESULT": LOOK, "STOPPED": LOOK, "TIME_IS_UP": _time_is_up,
     # The person
     "HUMAN_IN_CONTROL": _person, "REFUSED": _no, "NOT_APPROVED": _unanswered, "BUSY": _busy,
+    "NOT_SHOWN": Move("Please open the window of MirrorHand, so that I can ask you there."),
     "FORBIDDEN": Move("You do not allow this in the settings of MirrorHand, so I have stopped."),
     "HIDDEN": Move("Please type this yourself on the iPhone: I may not see it.", tool="look"),
     "LANDSCAPE": Move(steps="home", after="Please hold the iPhone upright."),  # nobody knows which way it lies; the home screen stands upright

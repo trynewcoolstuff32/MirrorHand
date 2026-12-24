@@ -94,13 +94,13 @@ class Case(unittest.IsolatedAsyncioTestCase):
         if self.bt.mine is None and self.bt.here():
             self.bt.use(self.bt.here()[0])
 
-    async def connect(self, *names, kinds=("keys", "consumer", "touch"), status=0):
-        """These iPhones are connected now. The event comes from a foreign thread, as from Windows."""
+    async def connect(self, *names, kinds=("keys", "consumer", "touch"), status=0, answered=True):
+        """These iPhones are connected now. The event comes from a foreign thread, as from Windows. answered=False: Windows says nothing about them yet."""
         now = {n: Listener(n, status) for n in names}
         for kind in kinds:
             self.bt.channels[kind] = channel = Channel(*now.values())
             await asyncio.to_thread(self.bt._on_clients(kind), channel, None)
-        await self.answered()
+        await (self.answered() if answered else rounds())
         return list(now.values())
 
     async def answered(self):
@@ -593,12 +593,12 @@ class SlowWindows(Case):
             return Iphone()
 
         with mock.patch.object(bluetooth, "ANSWER", 600.0), mock.patch.object(bluetooth, "BluetoothLEDevice", Fake(from_id_async=found)):
-            await self.connect("a", "b")
+            await self.connect("a", "b", answered=False)
             self.bt.watch()
             await rounds()
             both = self.bt.links.copy()
             ready.set()
-            await rounds()
+            await self.answered()
             self.assertEqual((sorted(asked), both), (["a", "b"], {"a": None, "b": None}))
             self.assertTrue(all(self.bt.links.values()))
 

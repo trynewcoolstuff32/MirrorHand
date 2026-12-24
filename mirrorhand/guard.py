@@ -30,6 +30,11 @@ KINDS = {  # for the human: the question, the button that goes ahead, the button
     "connection": {"en": ("Cut the connection? MirrorHand cannot operate the iPhone any more after that.", "Disconnect", "Stay connected"),
                    "de": ("Die Verbindung trennen? Danach kann MirrorHand das iPhone nicht mehr bedienen.", "Trennen", "Verbunden bleiben")},
 }
+ANSWERS = {  # the same for a call that is there: what to do with it, and its state
+    ("accept", "ringing"): {"en": ("Accept this call?", "Accept", "Don't accept"), "de": ("Diesen Anruf annehmen?", "Annehmen", "Nicht annehmen")},
+    ("decline", "ringing"): {"en": ("Decline this call?", "Decline", "Let it ring"), "de": ("Diesen Anruf ablehnen?", "Ablehnen", "Klingeln lassen")},
+    ("decline", "active"): {"en": ("End this call?", "Hang up", "Stay on the line"), "de": ("Diesen Anruf beenden?", "Auflegen", "Dranbleiben")},
+}
 _FROM = {"en": ("Button", "Symbol", "Key", "On the screen", "Switch"), "de": ("Knopf", "Symbol", "Taste", "Auf dem Bildschirm", "Schalter")}
 UNSAVED = {"en": ("Close this app? What is not saved there may be lost.", "Close", "Keep open"),
            "de": ("Diese App schliessen? Was dort nicht gesichert ist, geht vielleicht verloren.", "Schliessen", "Offen lassen")}
@@ -74,8 +79,7 @@ def risk(step, target, screen, language="en"):
         return None
     kind, source, label, sentence = found
     at = step.numbers[:2] or step.target and step.target.at or target and (target.x, target.y)
-    settings = store.load(SETTINGS, {})
-    rule = settings.get(kind) if isinstance(settings, dict) else "ask"
+    rule = _rule(kind)
     if rule == "allow":
         return None
     language = language if language in _FROM else "en"
@@ -97,9 +101,24 @@ def risk(step, target, screen, language="en"):
     about += [f"{_FROM[language][place]}: «{_short(text, size)}»" for place, text, size in ((source, label, most), (3, sentence, 80))
               if text.strip() and text not in (whom, page)]
     texts = [] if whom and (talk or kind == "call" or sentence == "AirDrop") else _belongs(kind, at, screen)
-    return Risk(kind, "never" if rule == "never" else "ask", " ".join([question, ". ".join(about)]).strip(), yes, no,
+    return Risk(kind, rule, " ".join([question, ". ".join(about)]).strip(), yes, no,
                 whom or page, (label, sentence, talk.text if talk else ""), " ".join(texts),
                 any(o.kind == "image" and o.text == "keyboard" for o in screen.elements))
+
+
+def answer(do, state, who, language="en"):
+    """What a person has to approve before a call is accepted or declined, or None. do and state: see ANSWERS. who: the caller, as the iPhone names them."""
+    rule = _rule("call")
+    if rule == "allow":
+        return None
+    question, yes, no = ANSWERS[do, state][language]
+    return Risk("call", rule, f"{question} «{_short(who)}»", yes, no)
+
+
+def _rule(kind):
+    settings = store.load(SETTINGS, {})
+    rule = settings.get(kind) if isinstance(settings, dict) else "ask"
+    return rule if rule in ("allow", "never") else "ask"
 
 
 def kind(step, target, screen):
