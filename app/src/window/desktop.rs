@@ -3,7 +3,8 @@
 
 use windows::Win32::Foundation::{LPARAM, RECT};
 use windows::Win32::Graphics::Gdi::{
-    COLOR_HIGHLIGHT, COLOR_WINDOW, COLOR_WINDOWTEXT, EnumDisplayMonitors, GetMonitorInfoW, GetSysColor, HDC, HMONITOR, MONITORINFO, SYS_COLOR_INDEX,
+    COLOR_HIGHLIGHT, COLOR_HIGHLIGHTTEXT, COLOR_WINDOW, COLOR_WINDOWTEXT, EnumDisplayMonitors, GetMonitorInfoW, GetSysColor, HDC, HMONITOR, MONITORINFO,
+    SYS_COLOR_INDEX,
 };
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::Win32::System::SystemInformation::{ComputerNameDnsHostname, GetComputerNameExW};
@@ -81,7 +82,8 @@ fn animations() -> bool {
 fn contrast() -> Option<Surface> {
     let mut theme = HIGHCONTRASTW { cbSize: size_of::<HIGHCONTRASTW>() as u32, ..Default::default() };
     unsafe { SystemParametersInfoW(SPI_GETHIGHCONTRAST, theme.cbSize, Some((&raw mut theme).cast()), Default::default()).ok()? };
-    theme.dwFlags.contains(HCF_HIGHCONTRASTON).then(|| theme::contrast(color(COLOR_WINDOW), color(COLOR_WINDOWTEXT), color(COLOR_HIGHLIGHT)))
+    let on = theme.dwFlags.contains(HCF_HIGHCONTRASTON);
+    on.then(|| theme::contrast(color(COLOR_WINDOW), color(COLOR_WINDOWTEXT), color(COLOR_HIGHLIGHT), color(COLOR_HIGHLIGHTTEXT)))
 }
 
 fn color(which: SYS_COLOR_INDEX) -> Color {

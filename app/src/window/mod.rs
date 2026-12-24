@@ -5,8 +5,10 @@
 mod desktop;
 mod drop;
 mod field;
+mod home;
 mod input;
 mod layers;
+mod share;
 mod surface;
 mod symbol;
 mod tip;
@@ -38,9 +40,10 @@ use crate::anim::Time;
 use crate::api::{Api, Word};
 use crate::app::{App, Cause, Effect, Kind, Message, Wheel};
 use crate::arrival::Image;
-use crate::control::{Control, News};
+use crate::control::{Command, Control, News};
 use crate::frames::Frames;
 use crate::geometry::rect;
+use crate::home::Page;
 use crate::keys::Combo;
 use crate::place::Monitor;
 use crate::png::Pixels;
@@ -51,6 +54,7 @@ use crate::text::Lettering;
 use crate::words::Language;
 use crate::{clock, content, control, frames, log, png, settings, shell, times};
 use field::TextField;
+use home::{MainWindow, Plan as MainPlan, Wish};
 use input::{Event, Hand};
 use layers::{KINDS, Layers};
 use surface::{Graphics, PATIENCE, Step};
@@ -68,6 +72,8 @@ pub struct Options {
     pub desk: Option<Monitor>,
     /// Only the symbol next to the clock, as when Windows has just started.
     pub background: bool,
+    /// The main window opens as well, with this page: `--page=files`.
+    pub page: Option<Page>,
 }
 
 impl Options {
@@ -79,6 +85,7 @@ impl Options {
             port: given("MIRRORHAND_CONTROL").and_then(|v| v.parse().ok()).unwrap_or(control::PORT),
             desk: given("MIRRORHAND_DESK").and_then(|v| desk(&v)),
             background: env::args().any(|a| a == "--background"),
+            page: env::args().find_map(|a| Page::named(a.strip_prefix("--page=")?)),
         }
     }
 }
@@ -207,6 +214,10 @@ struct Program {
     /// The name of the button under the mouse. Without it the buttons work all the same.
     tip: Option<Tip>,
     timer: Owned<HANDLE>,
+    /// The main window, once somebody has opened it.
+    main: Option<MainWindow>,
+    /// What it needs: the folder of the settings, and the name of the shared memory.
+    base: (PathBuf, String),
 }
 
 /// What other threads tell this one.
@@ -222,6 +233,8 @@ enum Report {
     Pulled(bool),
     /// Somebody has clicked on a message, or on its button.
     Clicked(bool),
+    /// Something was pressed in the main window that concerns this one.
+    Wish(Wish),
 }
 
 /// Tells the thread of the window something, from any other thread.
@@ -249,7 +262,8 @@ struct Wants {
 
 impl Program {
     fn new(options: Options) -> Result<Program> {
-        let Options { home, frames, port, desk, background } = options;
+        let Options { home, frames, port, desk, background, page } = options;
+        let base = (home.clone(), frames.clone());
         let letters = Lettering::new()?;
         let layers = Layers::create(desk.is_some())?;
         let graphics = Graphics::new(letters.clone())?;
@@ -312,8 +326,11 @@ impl Program {
             cursors,
             tip,
             timer,
+            main: None,
+            base,
         };
         program.listen_everywhere();
+        page.into_iter().for_each(|page| program.open_main(page));
         Ok(program)
     }
 
@@ -334,6 +351,16 @@ impl Program {
         {
             log::note(&format!("the key for the window belongs to another program: {error}"));
         }
+    }
+
+    /// Brings the main window to the front, or opens it.
+    fn open_main(&mut self, page: Page) {
+        if let Some(main) = self.main.as_ref().filter(|m| m.is_open()) {
+            return main.go(page);
+        }
+        let (home, frames) = self.base.clone();
+        let teller = self.teller.clone();
+        self.main = Some(MainWindow::open(MainPlan { home, frames, desk: self.desk }, page, move |wish| teller.tell(Report::Wish(wish))));
     }
 
     fn tell(&mut self, message: &Message) {
@@ -421,6 +448,8 @@ impl Program {
                 Report::Pulled(taken) => self.app.pulled(taken, clock::now()),
                 Report::Clicked(false) => self.app.show(clock::now()),
                 Report::Clicked(true) => self.app.message_pressed(clock::now()),
+                Report::Wish(Wish::Mirror) => self.app.show(clock::now()),
+                Report::Wish(Wish::Disconnect) => _ = self.control.send(Command::Disconnect),
             }
         }
     }
@@ -594,6 +623,7 @@ impl Program {
                     let teller = self.teller.clone();
                     shell::drag(files, teller.thread, move |taken| teller.tell(Report::Pulled(taken)));
                 }
+                Effect::Main(page) => self.open_main(page),
                 Effect::Shoot => self.shoot_until = now + 0.5,
                 Effect::Write(text) => self.field.iter().for_each(|f| f.write(&text)),
                 Effect::Tell(message) => self.tell(&message),
@@ -658,7 +688,7 @@ impl Program {
         }
         let writing = self.app.writing(now);
         if self.field.is_none() && writing.is_some() {
-            let field = TextField::new(self.layers.get(Kind::Card));
+            let field = TextField::new(self.layers.get(Kind::Card), true);
             self.field = field.inspect_err(|e| log::note(&format!("no text field: {e}"))).ok();
         }
         if let Some(field) = &mut self.field

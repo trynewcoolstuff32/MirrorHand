@@ -36,6 +36,20 @@ impl Image {
         let whole = pixels.data.as_chunks::<4>().0.iter().all(|p| p[3] == 255);
         Image { pixels: Arc::new(pixels), whole }
     }
+
+    pub fn pixels(&self) -> &Pixels {
+        &self.pixels
+    }
+
+    /// Width and height.
+    pub fn size(&self) -> (f32, f32) {
+        (self.pixels.width.max(1) as f32, self.pixels.height.max(1) as f32)
+    }
+
+    /// A photo, and no symbol with empty corners.
+    pub fn is_whole(&self) -> bool {
+        self.whole
+    }
 }
 
 impl PartialEq for Image {

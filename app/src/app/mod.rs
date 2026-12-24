@@ -24,6 +24,7 @@ use crate::bar::{self, Bar};
 use crate::control::{Ask, Button, Command, Mode, News, State};
 use crate::frames::{Header, Status};
 use crate::geometry::{Point, Rect, point};
+use crate::home::Page;
 use crate::island::{Fit, Island, Notice, Press};
 use crate::keys::{Combo, Keyboard, Shortcut};
 use crate::menu::{Entry, Menu};
@@ -106,6 +107,8 @@ pub enum Effect {
     Tell(Message),
     Untell(String),
     Save(Settings),
+    /// The main window to the front, with this page.
+    Main(Page),
     Quit,
 }
 
@@ -120,7 +123,9 @@ pub enum Choice {
     Pause,
     /// Files from the iPhone, which the person chooses there.
     Receive,
-    /// A page of the large window.
+    /// The main window.
+    Main(Page),
+    /// A page of the browser window, for what the main window does not have.
     Page(&'static str),
     Quit,
 }
@@ -931,7 +936,8 @@ impl App {
             Entry::new(Choice::Small, words.small_window, ""),
             Entry::Choice { does: Choice::OnTop, text: words.on_top.into(), keys: String::new(), checked: self.settings.on_top },
             Entry::Line,
-            Entry::new(Choice::Page("settings"), words.settings, ""),
+            Entry::new(Choice::Main(Page::Phone), words.open_main, ""),
+            Entry::new(Choice::Main(Page::Settings), words.settings, ""),
             Entry::new(Choice::Page("doctor"), words.doctor, ""),
             Entry::Line,
             Entry::new(Choice::Hide, words.hide, &keys(self.shared.shortcuts.window)),
@@ -968,6 +974,7 @@ impl App {
             Choice::Hide => self.hide(now),
             Choice::Pause => self.pressed(if self.state.as_ref().is_some_and(|s| s.paused) { Press::Resume } else { Press::Pause }, now),
             Choice::Receive => self.receive(now),
+            Choice::Main(page) => self.out.push(Effect::Main(page)),
             Choice::Page(page) => _ = self.ask(Errand::Studio(page)),
             Choice::Quit => self.close(now),
         }

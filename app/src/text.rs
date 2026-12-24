@@ -18,6 +18,7 @@ pub enum Weight {
     Regular = font::REGULAR,
     Medium = font::MEDIUM,
     Semibold = font::SEMIBOLD,
+    Bold = font::BOLD,
 }
 
 /// Size and weight of letters, as the design names them.

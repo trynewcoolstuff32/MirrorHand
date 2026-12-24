@@ -149,7 +149,7 @@ impl Graphics {
         surface.held = with_next.filter(|_| surface.wants && !at_once);
         let takes = surface.chain.takes(now);
         let may = at_once || surface.held.is_none() && takes;
-        if surface.wants && may && surface.chain.draw(&self.canvas, &sheet.look, &self.picture, now)? {
+        if surface.wants && may && surface.chain.draw(&self.canvas, now, |c| sheet.look.draw(c, &self.picture))? {
             surface.drawn = Some(sheet.look.clone());
             surface.wants = false;
         }
@@ -216,11 +216,32 @@ impl Graphics {
 
     fn surface(&self, window: HWND, kind: Kind, size: (u32, u32)) -> Result<Surface> {
         reach(Step::Window)?;
-        let host = if kind.is_glass() { Host::glass(&self.glass, window)? } else { Host::plain(&self.plain, window)? };
+        let host = if kind.is_glass() { Host::Glass(Glass::new(&self.glass, window)?) } else { Host::plain(&self.plain, window)? };
         Ok(Surface { host, chain: self.chain(kind, size)?, drawn: None, attached: false, seen: 0.0, wants: false, held: None })
     }
 
     fn chain(&self, kind: Kind, size: (u32, u32)) -> Result<Chain> {
+        Chain::new(&self.factory, &self.canvas.gpu, size, kind as u64)
+    }
+}
+
+const STEP: u32 = 128;
+
+/// The pictures of one window.
+pub struct Chain {
+    chain: IDXGISwapChain2,
+    target: ID2D1Bitmap1,
+    pub waitable: Owned<HANDLE>,
+    /// How many pictures the monitor has not taken yet, or left out for a newer one.
+    waiting: u32,
+    since: Time,
+    size: (u32, u32),
+    /// Which window it belongs to, for `times`.
+    number: u64,
+}
+
+impl Chain {
+    pub fn new(factory: &IDXGIFactory2, gpu: &Gpu, size: (u32, u32), number: u64) -> Result<Chain> {
         // A little larger than needed, so that a window that grows does not need a new one with every step.
         let round = |n: u32| n.next_multiple_of(STEP).max(STEP);
         let desc = DXGI_SWAP_CHAIN_DESC1 {
@@ -237,30 +258,14 @@ impl Graphics {
             ..Default::default()
         };
         unsafe {
-            let chain: IDXGISwapChain2 = self.factory.CreateSwapChainForComposition(&self.canvas.gpu.device, &desc, None)?.cast()?;
+            let chain: IDXGISwapChain2 = factory.CreateSwapChainForComposition(&gpu.device, &desc, None)?.cast()?;
             chain.SetMaximumFrameLatency(1)?;
             let waitable = Owned::new(chain.GetFrameLatencyWaitableObject());
-            let target = self.canvas.gpu.target(&chain.GetBuffer(0)?)?;
-            Ok(Chain { chain, target, waitable, waiting: 1, since: 0.0, size: (desc.Width, desc.Height), number: kind as u64 })
+            let target = gpu.target(&chain.GetBuffer(0)?)?;
+            Ok(Chain { chain, target, waitable, waiting: 1, since: 0.0, size: (desc.Width, desc.Height), number })
         }
     }
-}
 
-const STEP: u32 = 128;
-
-struct Chain {
-    chain: IDXGISwapChain2,
-    target: ID2D1Bitmap1,
-    waitable: Owned<HANDLE>,
-    /// How many pictures the monitor has not taken yet, or left out for a newer one.
-    waiting: u32,
-    since: Time,
-    size: (u32, u32),
-    /// Which window it belongs to, for `times`.
-    number: u64,
-}
-
-impl Chain {
     /// For `times`: when the monitor took this picture, and the beat in which it takes them.
     fn note_beat(&self) {
         times::mark("taken", self.number);
@@ -273,17 +278,17 @@ impl Chain {
         }
     }
 
-    fn fits(&self, (w, h): (u32, u32)) -> bool {
+    pub fn fits(&self, (w, h): (u32, u32)) -> bool {
         let fits = |have: u32, need: u32| (need..need.next_multiple_of(STEP) + 2 * STEP).contains(&have);
         fits(self.size.0, w) && fits(self.size.1, h)
     }
 
-    fn taken(&mut self) {
+    pub fn taken(&mut self) {
         self.waiting = self.waiting.saturating_sub(1);
         self.note_beat();
     }
 
-    fn takes(&mut self, now: Time) -> bool {
+    pub fn takes(&mut self, now: Time) -> bool {
         while unsafe { WaitForSingleObject(*self.waitable, 0) } == WAIT_OBJECT_0 {
             self.taken();
         }
@@ -294,10 +299,10 @@ impl Chain {
     }
 
     /// False if the last picture is still waiting for the monitor.
-    fn draw(&mut self, canvas: &Canvas, look: &Look, picture: &Picture, now: Time) -> Result<bool> {
+    pub fn draw(&mut self, canvas: &Canvas, now: Time, look: impl FnOnce(&Canvas) -> Result<()>) -> Result<bool> {
         reach(Step::Draw)?;
         times::mark("draws", self.number);
-        canvas.paint(&self.target, |c| look.draw(c, picture))?;
+        canvas.paint(&self.target, look)?;
         times::mark("drawn", self.number);
         // 0 takes the place of one that still waits. But Windows then reports it as taken before it was, so it is no
         // beat to draw by.
@@ -346,7 +351,9 @@ impl Surface {
                     glass.attach(compositor, &self.chain)?;
                     self.attached = true;
                 }
-                self.held = glass.show(self.drawn.as_ref(), seen, now)?.into_iter().chain(self.held).reduce(Time::min);
+                // Half a pixel inside of the bright line at the edge, so that nothing shines out beside it.
+                let shine = self.drawn.as_ref().and_then(Look::glass).map(|(place, radius)| (place.inset(0.5), radius));
+                self.held = glass.show(shine, seen, now)?.into_iter().chain(self.held).reduce(Time::min);
                 Ok(false)
             }
         }
@@ -368,25 +375,10 @@ impl Host {
             Ok(Host::Plain { visual, _target: target })
         }
     }
-
-    fn glass(compositor: &Compositor, window: HWND) -> Result<Host> {
-        let target = unsafe { compositor.cast::<ICompositorDesktopInterop>()?.CreateDesktopWindowTarget(window, true)? };
-        let whole = compositor.CreateContainerVisual()?;
-        let blur = compositor.CreateSpriteVisual()?;
-        blur.SetBrush(&compositor.CreateHostBackdropBrush()?)?;
-        let shape = compositor.CreateRoundedRectangleGeometry()?;
-        blur.SetClip(&compositor.CreateGeometricClipWithGeometry(&shape)?)?;
-        let image = compositor.CreateSpriteVisual()?;
-        let children = whole.Children()?;
-        children.InsertAtTop(&blur)?;
-        children.InsertAtTop(&image)?;
-        target.SetRoot(&whole)?;
-        Ok(Host::Glass(Glass { image, blur, shape, told: Cell::default(), _target: target }))
-    }
 }
 
 /// The blurred desktop with rounded corners, and in front of it what the app draws.
-struct Glass {
+pub struct Glass {
     image: SpriteVisual,
     blur: SpriteVisual,
     shape: CompositionRoundedRectangleGeometry,
@@ -398,7 +390,22 @@ struct Glass {
 type Shine = (f32, Option<(Rect, f32)>);
 
 impl Glass {
-    fn attach(&self, compositor: &Compositor, chain: &Chain) -> Result<()> {
+    pub fn new(compositor: &Compositor, window: HWND) -> Result<Glass> {
+        let target = unsafe { compositor.cast::<ICompositorDesktopInterop>()?.CreateDesktopWindowTarget(window, true)? };
+        let whole = compositor.CreateContainerVisual()?;
+        let blur = compositor.CreateSpriteVisual()?;
+        blur.SetBrush(&compositor.CreateHostBackdropBrush()?)?;
+        let shape = compositor.CreateRoundedRectangleGeometry()?;
+        blur.SetClip(&compositor.CreateGeometricClipWithGeometry(&shape)?)?;
+        let image = compositor.CreateSpriteVisual()?;
+        let children = whole.Children()?;
+        children.InsertAtTop(&blur)?;
+        children.InsertAtTop(&image)?;
+        target.SetRoot(&whole)?;
+        Ok(Glass { image, blur, shape, told: Cell::default(), _target: target })
+    }
+
+    pub fn attach(&self, compositor: &Compositor, chain: &Chain) -> Result<()> {
         let surface = unsafe { compositor.cast::<ICompositorInterop>()?.CreateCompositionSurfaceForSwapChain(&chain.chain)? };
         self.image.SetBrush(&compositor.CreateSurfaceBrushWithSurface(&surface)?)?;
         self.image.SetSize(Vector2 { x: chain.size.0 as f32, y: chain.size.1 as f32 })
@@ -406,8 +413,8 @@ impl Glass {
 
     /// Whatever it is told, even the same again, wakes this thread once more, and that would never end. So it hears only
     /// what is new, and while it fades not too often. Then this returns when it wants to be asked again.
-    fn show(&self, look: Option<&Look>, seen: f32, now: Time) -> Result<Option<Time>> {
-        let shine = (seen, look.and_then(Look::glass));
+    pub fn show(&self, shine: Option<(Rect, f32)>, seen: f32, now: Time) -> Result<Option<Time>> {
+        let shine = (seen, shine);
         if let Some((told, at)) = self.told.get() {
             if told == shine {
                 return Ok(None);
@@ -423,8 +430,6 @@ impl Glass {
             self.blur.SetOpacity(0.0)?;
             return Ok(None);
         };
-        // Half a pixel inside of the bright line at the edge, so that nothing shines out beside it.
-        let place = place.inset(0.5);
         let size = Vector2 { x: place.w, y: place.h };
         self.blur.SetOffset(Vector3 { x: place.x, y: place.y, z: 0.0 })?;
         self.blur.SetSize(size)?;

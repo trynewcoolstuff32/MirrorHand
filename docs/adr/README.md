@@ -49,3 +49,4 @@ One file per technical decision, numbered. A decision that no longer holds stays
 | 43 | [Landscape: which way the iPhone lies, and turning an app](0043-landscape.md) |
 | 44 | [MirrorHand types the PIN of its own receiver](0044-type-the-pin.md) |
 | 45 | [Saving what an AI has done as a skill](0045-save-a-run-as-a-skill.md) |
+| 46 | [The main window](0046-main-window.md) |

@@ -194,7 +194,7 @@ fn rounded_corners_stay_inside_and_pass_where_a_circle_would() {
         assert!((middle - round * (2.0_f32.sqrt() - 1.0)).abs() < 0.02 * round, "{middle} for a radius of {round}");
         assert!((from - path.start).x.abs() < 0.01 && (from - path.start).y.abs() < 0.01 && path.closed, "it ends where it began");
     }
-    assert_eq!(rounded(WORK, 0.0).curves.len(), 3);
+    assert_eq!(rounded(WORK, 0.0).curves.len(), 4, "four sides");
 }
 
 #[test]
@@ -334,7 +334,7 @@ fn a_torn_picture_is_not_shown() {
 #[test]
 fn the_colours_of_a_high_contrast_theme_are_used_as_they_are() {
     let (black, white, yellow) = (theme::BLACK, theme::WHITE, theme::ASKING);
-    let surface = theme::contrast(black, white, yellow);
+    let surface = theme::contrast(black, white, yellow, black);
     assert_eq!((surface.solid, surface.sheet, surface.ink, surface.pressed), (black, black, white, yellow));
     assert_eq!(surface.shadow.a, 0.0);
 }

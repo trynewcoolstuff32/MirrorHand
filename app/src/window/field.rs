@@ -56,14 +56,14 @@ pub struct TextField {
 }
 
 impl TextField {
-    /// `card`: the window it always stays in front of, and goes with.
-    pub fn new(card: HWND) -> Result<TextField> {
+    /// `owner`: the window it always stays in front of, and goes with. `above`: also in front of all other programs.
+    pub fn new(owner: HWND, above: bool) -> Result<TextField> {
         unsafe {
             LoadLibraryW(w!("msftedit.dll"))?;
             let instance: HINSTANCE = GetModuleHandleW(None)?.into();
             register(instance, FRAME, frame);
-            let style = WS_EX_TOOLWINDOW | WS_EX_TOPMOST;
-            let frame = CreateWindowExW(style, FRAME, w!("MirrorHand"), WS_POPUP, ASIDE, ASIDE, 1, 1, Some(card), None, Some(instance), None)?;
+            let style = if above { WS_EX_TOOLWINDOW | WS_EX_TOPMOST } else { WS_EX_TOOLWINDOW };
+            let frame = CreateWindowExW(style, FRAME, w!("MirrorHand"), WS_POPUP, ASIDE, ASIDE, 1, 1, Some(owner), None, Some(instance), None)?;
             let lines = WINDOW_STYLE((ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32);
             let edit =
                 CreateWindowExW(Default::default(), MSFTEDIT_CLASS, None, WS_CHILD | WS_VISIBLE | lines, 0, 0, 1, 1, Some(frame), None, Some(instance), None)?;
@@ -108,7 +108,10 @@ impl TextField {
             SetWindowPos(self.edit, None, 0, 0, r.w as i32, r.h as i32, SWP_NOACTIVATE | SWP_NOZORDER)?;
         }
         let dpi = unsafe { GetDpiForWindow(self.edit) };
-        if dpi != self.dpi || old.is_none_or(|o| (o.scale, o.ink, o.ground, o.hint) != (writing.scale, writing.ink, writing.ground, writing.hint)) {
+        if dpi != self.dpi
+            || old
+                .is_none_or(|o| (o.scale, o.letters, o.ink, o.ground, &o.hint) != (writing.scale, writing.letters, writing.ink, writing.ground, &writing.hint))
+        {
             self.dpi = dpi;
             self.dress(&writing);
         }
@@ -137,7 +140,7 @@ impl TextField {
         let mut format = CHARFORMATW {
             cbSize: size_of::<CHARFORMATW>() as u32,
             dwMask: CFM_FACE | CFM_SIZE | CFM_COLOR,
-            yHeight: twips(card::TEXT.0),
+            yHeight: twips(writing.letters),
             crTextColor: color(writing.ink),
             ..Default::default()
         };
@@ -147,7 +150,7 @@ impl TextField {
         self.tell(EM_SETBKGNDCOLOR, 0, color(writing.ground).0 as isize);
         self.tell(EM_SETCHARFORMAT, SCF_DEFAULT as usize, (&raw const format) as isize);
         self.tell(EM_SETCHARFORMAT, SCF_ALL as usize, (&raw const format) as isize);
-        let high = -(card::TEXT.0 * writing.scale).round() as i32;
+        let high = -(writing.letters * writing.scale).round() as i32;
         let (weight, quality) = (FW_NORMAL.0 as i32, ANTIALIASED_QUALITY);
         let name = &HSTRING::from(font::FAMILY_FIELD);
         let font =
@@ -262,7 +265,7 @@ mod tests {
         fn new(scale: f32) -> Desk {
             let class = w!("Static");
             let card = unsafe { CreateWindowExW(WS_EX_TOOLWINDOW, class, None, WS_POPUP, ASIDE, ASIDE, 9, 9, None, None, None, None) }.unwrap();
-            let mut field = TextField::new(card).unwrap();
+            let mut field = TextField::new(card, true).unwrap();
             assert!(field.place(Some(writing(scale))).unwrap(), "it has just come");
             assert!(!field.place(Some(writing(scale))).unwrap());
             take();
@@ -288,7 +291,7 @@ mod tests {
 
     fn writing(scale: f32) -> Writing {
         let place = rect(ASIDE as f32, ASIDE as f32, 280.0 * scale, 88.0 * scale);
-        Writing { place, rests: true, scale, ink: BLACK, ground: WHITE, hint: "What shall I do?" }
+        Writing { place, rests: true, scale, ink: BLACK, ground: WHITE, letters: card::TEXT.0, hint: "What shall I do?".into() }
     }
 
     fn shift(down: bool) {

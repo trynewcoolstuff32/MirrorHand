@@ -19,9 +19,26 @@ pub const ASKING: Color = rgb(0xFF9F0A);
 pub const HUMAN: Color = rgb(0xBF5AF2);
 pub const LOST: Color = rgb(0xFF453A);
 
-/// Colours of a floating surface such as the bar.
+/// The colours of light, dark, or a theme with high contrast. What lets something shine through is made for both, the
+/// glass and the page.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Surface {
+    /// The ground of a window, at the top and at the bottom. Never transparent.
+    pub page: [Color; 2],
+    /// Over the blurred desktop, beside the page of the main window.
+    pub side: Color,
+    /// The one main thing of a page, and what is selected. Then what stands on it.
+    pub blue: Color,
+    pub on_blue: Color,
+    /// A button that matters less, and the line around it.
+    pub grey: Color,
+    pub grey_line: Color,
+    /// Text that explains, and symbols that wait.
+    pub faint: Color,
+    /// Between two rows.
+    pub line: Color,
+    /// Something is connected.
+    pub good: Color,
     /// Over the blurred desktop, at the top and at the bottom.
     pub glass: [Color; 2],
     /// The same for a menu, whose text has to be readable over anything.
@@ -46,39 +63,67 @@ pub struct Surface {
 const CLOSE: [Color; 2] = [rgb(0xC42B1C), rgb(0xA8261A)];
 
 pub const LIGHT: Surface = Surface {
-    glass: [Color { r: 0.99, g: 0.985, b: 1.0, a: 0.70 }, Color { r: 0.915, g: 0.91, b: 0.94, a: 0.62 }],
-    sheet: Color { r: 0.95, g: 0.965, b: 1.0, a: 0.80 },
-    solid: rgb(0xDDE6F8),
-    field: rgb(0xFAFCFF),
-    rim: [Color { r: 1.0, g: 1.0, b: 1.0, a: 0.95 }, Color { r: 1.0, g: 1.0, b: 1.0, a: 0.45 }],
-    ink: rgb(0x050608),
-    mark: [rgb(0x0055F5), rgb(0x3D90FF), rgb(0xD8E9FF)],
-    hover: Color { r: 0.05, g: 0.10, b: 0.25, a: 0.08 },
-    pressed: Color { r: 0.05, g: 0.10, b: 0.25, a: 0.16 },
+    page: [rgb(0xF9F8F9), rgb(0xF5F4F7)],
+    side: Color { r: 0.92, g: 0.90, b: 0.89, a: 0.50 },
+    blue: rgb(0x007AFF),
+    on_blue: WHITE,
+    grey: Color { r: 0.09, g: 0.07, b: 0.13, a: 0.085 },
+    grey_line: Color { r: 0.09, g: 0.07, b: 0.13, a: 0.05 },
+    faint: Color { r: 0.07, g: 0.05, b: 0.09, a: 0.62 },
+    line: Color { r: 0.12, g: 0.07, b: 0.13, a: 0.11 },
+    good: rgb(0x35CD10),
+    glass: [Color { r: 0.925, g: 0.91, b: 0.91, a: 0.82 }, Color { r: 0.855, g: 0.85, b: 0.865, a: 0.84 }],
+    sheet: Color { r: 0.93, g: 0.92, b: 0.925, a: 0.86 },
+    solid: rgb(0xE2DFE1),
+    field: rgb(0xFBFAFB),
+    rim: [Color { r: 1.0, g: 1.0, b: 1.0, a: 0.78 }, Color { r: 1.0, g: 1.0, b: 1.0, a: 0.62 }],
+    ink: rgb(0x0B0A0C),
+    mark: [rgb(0x007AFF), rgb(0x4DA3FF), rgb(0xDDEBFD)],
+    hover: Color { r: 0.09, g: 0.07, b: 0.13, a: 0.07 },
+    pressed: Color { r: 0.09, g: 0.07, b: 0.13, a: 0.14 },
     close: CLOSE,
     on_close: WHITE,
-    shadow: Color { r: 0.0, g: 0.02, b: 0.08, a: 0.55 },
+    shadow: Color { r: 0.03, g: 0.02, b: 0.04, a: 0.50 },
 };
 
 pub const DARK: Surface = Surface {
-    glass: [Color { r: 0.17, g: 0.18, b: 0.21, a: 0.72 }, Color { r: 0.12, g: 0.13, b: 0.16, a: 0.74 }],
-    sheet: Color { r: 0.12, g: 0.13, b: 0.16, a: 0.82 },
-    solid: rgb(0x24262C),
-    field: rgb(0x16181D),
-    rim: [Color { r: 1.0, g: 1.0, b: 1.0, a: 0.26 }, Color { r: 1.0, g: 1.0, b: 1.0, a: 0.10 }],
-    ink: rgb(0xF2F4F8),
-    mark: [rgb(0x8ABEFF), rgb(0x3D7DF0), rgb(0x28406B)],
-    hover: Color { r: 1.0, g: 1.0, b: 1.0, a: 0.10 },
-    pressed: Color { r: 1.0, g: 1.0, b: 1.0, a: 0.18 },
+    page: [rgb(0x232225), rgb(0x1E1D20)],
+    side: Color { r: 0.14, g: 0.135, b: 0.15, a: 0.55 },
+    blue: rgb(0x0A84FF),
+    on_blue: WHITE,
+    grey: Color { r: 1.0, g: 1.0, b: 1.0, a: 0.13 },
+    grey_line: Color { r: 1.0, g: 1.0, b: 1.0, a: 0.05 },
+    faint: Color { r: 0.93, g: 0.92, b: 0.96, a: 0.62 },
+    line: Color { r: 1.0, g: 1.0, b: 1.0, a: 0.12 },
+    good: rgb(0x32D74B),
+    glass: [Color { r: 0.20, g: 0.195, b: 0.21, a: 0.86 }, Color { r: 0.145, g: 0.14, b: 0.155, a: 0.87 }],
+    sheet: Color { r: 0.155, g: 0.15, b: 0.165, a: 0.88 },
+    solid: rgb(0x2B2A2D),
+    field: rgb(0x19181B),
+    rim: [Color { r: 1.0, g: 1.0, b: 1.0, a: 0.24 }, Color { r: 1.0, g: 1.0, b: 1.0, a: 0.12 }],
+    ink: rgb(0xF5F4F7),
+    mark: [rgb(0x64B1FF), rgb(0x0A84FF), rgb(0x1F3A5C)],
+    hover: Color { r: 1.0, g: 1.0, b: 1.0, a: 0.09 },
+    pressed: Color { r: 1.0, g: 1.0, b: 1.0, a: 0.17 },
     close: CLOSE,
     on_close: WHITE,
     shadow: Color { r: 0.0, g: 0.0, b: 0.0, a: 0.60 },
 };
 
-/// The colours of a high contrast theme: ground, text, and what is chosen.
-pub const fn contrast(ground: Color, ink: Color, chosen: Color) -> Surface {
+/// The colours of a high contrast theme: ground, text, what is chosen, and the text on that. Nothing is only a shade of
+/// something else there: what has a ground of its own in the other two has a line around it.
+pub const fn contrast(ground: Color, ink: Color, chosen: Color, on_chosen: Color) -> Surface {
     let clear = Color { a: 0.0, ..BLACK };
     Surface {
+        page: [ground; 2],
+        side: ground,
+        blue: chosen,
+        on_blue: on_chosen,
+        grey: ground,
+        grey_line: ink,
+        faint: ink,
+        line: ink,
+        good: chosen,
         glass: [ground; 2],
         sheet: ground,
         solid: ground,
@@ -113,6 +158,7 @@ pub mod font {
     pub const REGULAR: isize = 420;
     pub const MEDIUM: isize = 530;
     pub const SEMIBOLD: isize = 640;
+    pub const BOLD: isize = 720;
 
     /// Height of a capital letter in parts of the size. Text is centred by its capitals.
     pub const CAPITAL: f32 = 0.7;
@@ -209,6 +255,51 @@ pub mod motion {
 
     /// Marks that move all the time are drawn so often per second. That is enough for their size, and costs little.
     pub const MARKS_PER_SECOND: f64 = 30.0;
+}
+
+/// The blocks that the drawer, the windows and their pages are made of. Sizes are those of a window. In the drawer
+/// everything is larger by the same factor.
+pub mod ui {
+    use super::{Font, Weight};
+
+    pub const TEXT: Font = Font(15.4, Weight::Regular);
+    pub const HEAD: Font = Font(16.6, Weight::Semibold);
+
+    /// A button: its height and corners, the room beside its text, and its symbol with the room after it.
+    pub const BUTTON: f32 = 35.0;
+    pub const BUTTON_CORNER: f32 = 9.0;
+    pub const BUTTON_AROUND: f32 = 19.0;
+    pub const BUTTON_TEXT: Font = Font(15.4, Weight::Regular);
+    pub const BUTTON_ICON: f32 = 16.0;
+    pub const BUTTON_ICON_AFTER: f32 = 9.0;
+    /// How much a blue button changes under the mouse, and how much darker it gets while it is pressed.
+    pub const LIT_HOVER: f32 = 0.10;
+    pub const LIT_PRESSED: f32 = 0.16;
+    /// What cannot be used now.
+    pub const OFF: f32 = 0.38;
+
+    /// A row: where the middle of its symbol is, where its text begins, and how far before its end that stops.
+    pub const ICON: f32 = 22.0;
+    pub const ICON_AT: f32 = 24.0;
+    pub const TEXT_AT: f32 = 50.0;
+    pub const TEXT_END: f32 = 10.0;
+    /// The ground of a row that is selected or under the mouse, and of a symbol that can be pressed.
+    pub const LIT_CORNER: f32 = 8.5;
+    pub const LINE: f32 = 1.0;
+
+    /// The wheel that turns while something is waited for: its size, how many spokes it has, their beginning, end and
+    /// width in parts of the size, and how strong the weakest and the strongest are.
+    pub const WHEEL: f32 = 22.0;
+    pub const SPOKES: usize = 8;
+    pub const SPOKE: [f32; 2] = [0.25, 0.445];
+    pub const SPOKE_WIDE: f32 = 0.115;
+    pub const SPOKE_INK: [f32; 2] = [0.16, 0.58];
+    /// Seconds for one turn.
+    pub const TURN: f64 = 0.9;
+
+    /// Around what the keyboard would press: distance and line.
+    pub const FOCUS: f32 = 2.5;
+    pub const FOCUS_LINE: f32 = 2.0;
 }
 
 /// Where the phone stands and how large it is.
@@ -856,4 +947,259 @@ pub mod waiting {
 pub mod symbol {
     pub const DOT: f32 = 0.24;
     pub const GAP: f32 = 0.08;
+}
+
+/// The main window. Its sizes come from the design pictures.
+pub mod home {
+    use super::{BLACK, Color, Font, READY, Shadow, Surface, WHITE, Weight, rgb};
+
+    /// The window the first time, and at least.
+    pub const SIZE: (f32, f32) = (960.0, 600.0);
+    pub const LEAST: (f32, f32) = (760.0, 520.0);
+    /// The part at its left with the pages, in parts of the width, at least and at most.
+    pub const SIDE: f32 = 0.222;
+    pub const SIDE_LIMITS: [f32; 2] = [200.0, 236.0];
+    /// The content begins so far beside it and ends so far before the right edge.
+    pub const LEFT: f32 = 27.0;
+    pub const RIGHT: f32 = 24.4;
+    /// More the content does not take. In a larger window it stands in the middle.
+    pub const WIDEST: f32 = 1040.0;
+
+    /// The colours of the window.
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    pub struct Colors {
+        /// Over the blurred desktop, at the top left and at the bottom right, and instead of both without transparency.
+        pub side: [Color; 2],
+        pub side_solid: Color,
+        pub ground: Color,
+        pub line: Color,
+        pub ink: Color,
+        /// Texts that explain others.
+        pub soft: Color,
+        /// The one main thing on a page, and what is chosen.
+        pub main: Color,
+        pub on_main: Color,
+        /// A text that leads somewhere.
+        pub link: Color,
+        /// Buttons for everything else.
+        pub quiet: Color,
+        pub field: Color,
+        /// Under the mouse and pressed.
+        pub hover: Color,
+        pub pressed: Color,
+        /// It is there, and it is not.
+        pub there: Color,
+        pub missing: Color,
+        /// Around small pictures and behind the preview of a file.
+        pub paper: Color,
+        pub shadow: f32,
+    }
+
+    pub const LIGHT: Colors = Colors {
+        side: [Color { r: 0.90, g: 0.84, b: 0.81, a: 0.58 }, Color { r: 0.86, g: 0.84, b: 0.87, a: 0.58 }],
+        side_solid: rgb(0xE2DCDC),
+        ground: rgb(0xF7F5F8),
+        line: rgb(0xDCDAE0),
+        ink: BLACK,
+        soft: rgb(0x5C5B61),
+        main: rgb(0x007AFF),
+        on_main: WHITE,
+        link: rgb(0x0064E0),
+        quiet: rgb(0xE3E1E5),
+        field: rgb(0xE8E3E2),
+        hover: BLACK.alpha(0.045),
+        pressed: BLACK.alpha(0.10),
+        there: rgb(0x33CE10),
+        missing: rgb(0xB4B2B9),
+        paper: WHITE,
+        shadow: 1.0,
+    };
+
+    pub const DARK: Colors = Colors {
+        side: [Color { r: 0.16, g: 0.15, b: 0.15, a: 0.74 }, Color { r: 0.12, g: 0.12, b: 0.15, a: 0.74 }],
+        side_solid: rgb(0x26262A),
+        ground: rgb(0x1C1C1F),
+        line: rgb(0x37373C),
+        ink: rgb(0xF5F5F7),
+        soft: rgb(0xA6A6AD),
+        main: rgb(0x0A84FF),
+        on_main: WHITE,
+        link: rgb(0x4DA3FF),
+        quiet: rgb(0x3A3A3F),
+        field: rgb(0x2D2D31),
+        hover: WHITE.alpha(0.06),
+        pressed: WHITE.alpha(0.13),
+        there: READY,
+        missing: rgb(0x6C6C73),
+        paper: rgb(0x2A2A2E),
+        shadow: 1.6,
+    };
+
+    /// The same out of the colours of a theme with high contrast.
+    pub fn contrast(surface: &Surface) -> Colors {
+        let (ground, ink) = (surface.solid, surface.ink);
+        Colors {
+            side: [ground; 2],
+            side_solid: ground,
+            ground,
+            line: ink,
+            ink,
+            soft: ink,
+            main: surface.pressed,
+            on_main: surface.ink,
+            link: ink,
+            quiet: ground,
+            field: ground,
+            hover: surface.hover,
+            pressed: surface.pressed,
+            there: ink,
+            missing: ink,
+            paper: ground,
+            shadow: 0.0,
+        }
+    }
+
+    /// The three buttons of the window, as wide as Windows makes them.
+    pub const BUTTON: (f32, f32) = (46.0, 38.0);
+    pub const BUTTON_SIGN: f32 = 11.4;
+    /// Below them the window is moved by its ground, down to here.
+    pub const HEAD: f32 = 58.0;
+
+    /// The logo and the name beside it, by their middle.
+    pub const LOGO: f32 = 36.0;
+    pub const LOGO_AT: (f32, f32) = (42.9, 46.6);
+    pub const BRAND: Font = Font(21.0, Weight::Semibold);
+    pub const BRAND_LEFT: f32 = 74.7;
+    /// The pages below: the middle of the first one, and how far apart they are.
+    pub const PAGE: Font = Font(15.6, Weight::Regular);
+    pub const PAGES_DOWN: f32 = 110.9;
+    pub const PAGES_APART: f32 = 42.5;
+    pub const PAGE_HIGH: f32 = 37.6;
+    pub const PAGE_SIDE: f32 = 9.6;
+    pub const PAGE_CORNER: f32 = 8.0;
+    pub const PAGE_SIGN: f32 = 22.0;
+    pub const PAGE_SIGN_AT: f32 = 36.2;
+    pub const PAGE_TEXT: f32 = 63.6;
+    /// The settings stand at the bottom.
+    pub const LAST_UP: f32 = 36.3;
+
+    /// The lines of signs, and of everything that is only drawn as an outline.
+    pub const SIGN_LINE: f32 = 1.5;
+    /// Around what the keyboard has reached.
+    pub const FOCUS_LINE: f32 = 2.0;
+    pub const FOCUS_GAP: f32 = 3.0;
+
+    pub const TITLE: Font = Font(28.0, Weight::Semibold);
+    pub const TITLE_DOWN: f32 = 33.5;
+    /// The way back to the page before, and the name of this one.
+    pub const CRUMB: Font = Font(20.6, Weight::Regular);
+    pub const CRUMB_HERE: Font = Font(20.6, Weight::Semibold);
+    pub const CRUMB_CHEVRON: f32 = 15.0;
+    /// Names of things, larger than everything else.
+    pub const NAME: Font = Font(35.0, Weight::Semibold);
+    pub const NAME_SMALLER: Font = Font(22.4, Weight::Regular);
+    pub const SAID: Font = Font(20.4, Weight::Regular);
+    pub const KIND: Font = Font(18.0, Weight::Regular);
+
+    pub const ROW: Font = Font(17.2, Weight::Regular);
+    pub const ROW_NAME: Font = Font(17.0, Weight::Medium);
+    pub const ROW_STATE: Font = Font(16.3, Weight::Regular);
+    pub const ROW_HINT: Font = Font(14.0, Weight::Regular);
+    pub const ROW_HIGH: f32 = 48.7;
+    pub const ROW_SIGN: f32 = 24.0;
+    pub const ROW_SIGN_AT: f32 = 23.7;
+    pub const ROW_TEXT: f32 = 59.4;
+    pub const ROW_STATE_RIGHT: f32 = 14.0;
+    pub const ROW_CORNER: f32 = 6.0;
+    pub const DOT: f32 = 5.2;
+    pub const DOT_BEFORE: f32 = 15.4;
+    pub const CHEVRON: f32 = 14.0;
+    /// Rows with a second line.
+    pub const ROW_HIGHER: f32 = 58.0;
+
+    pub const SMALL_TEXT: Font = Font(14.3, Weight::Regular);
+    pub const HEADING: Font = Font(17.4, Weight::Semibold);
+
+    /// Buttons by their height. The main one stands alone, all others are lower.
+    pub const MAIN: Font = Font(17.0, Weight::Regular);
+    pub const MAIN_HIGH: f32 = 35.0;
+    pub const MAIN_CORNER: f32 = 10.0;
+    pub const PILL: Font = Font(15.6, Weight::Regular);
+    pub const PILL_HIGH: f32 = 30.0;
+    pub const PILL_CORNER: f32 = 7.5;
+    pub const PILL_SIDE: f32 = 16.0;
+    pub const PILL_SIGN: f32 = 17.0;
+    pub const PILL_SIGN_GAP: f32 = 9.0;
+    pub const ROUND: f32 = 16.8;
+    pub const SWITCH: (f32, f32) = (42.0, 25.0);
+    pub const SWITCH_LARGE: (f32, f32) = (56.0, 33.0);
+    pub const SWITCH_KNOB: f32 = 2.4;
+    pub const SWITCH_SHADOW: Shadow = Shadow { blur: 1.6, down: 0.8, dark: 0.28 };
+
+    /// «My iPhone»: the live picture, from the top of the window and by its height, and the texts beside it.
+    pub const LIVE_TOP: f32 = 75.3;
+    pub const LIVE_HIGH: f32 = 258.0;
+    pub const LIVE_AT: f32 = 113.3;
+    pub const LIVE_WIDE: f32 = 131.0;
+    /// Its corner, in parts of its width.
+    pub const LIVE_CORNER: f32 = 0.136;
+    pub const LIVE_SHADOWS: [Shadow; 2] = [Shadow { blur: 3.0, down: 1.5, dark: 0.20 }, Shadow { blur: 9.0, down: 7.0, dark: 0.26 }];
+    pub const LIVE_TAB: (f32, f32) = (15.0, 30.0);
+    pub const LIVE_TEXT: f32 = 226.5;
+    /// The rows begin here, in a window of the usual height. In a lower one the picture gets smaller.
+    pub const ROWS_TOP: f32 = 354.2;
+    /// What stands below the rows.
+    pub const LINK_DOWN: f32 = 42.8;
+
+    /// «Mouse and Keyboard»: from the middle of the content.
+    pub const SETUP_MIDDLE: f32 = 12.0;
+    pub const NUMBER: (f32, f32) = (23.0, 22.4);
+    pub const NUMBER_CORNER: f32 = 5.5;
+    pub const NUMBER_FONT: Font = Font(14.0, Weight::Medium);
+    pub const STEP: Font = Font(18.0, Weight::Regular);
+    pub const STEP_TEXT: f32 = 49.5;
+    pub const WAITS: Font = Font(16.6, Weight::Regular);
+
+    /// «Files»
+    pub const FILES_HEAD: Font = Font(13.6, Weight::Regular);
+    pub const FILES_TOP: f32 = 97.0;
+    pub const FILE_HIGH: f32 = 41.3;
+    pub const FILE_LIT: f32 = 39.4;
+    pub const FILE: Font = Font(16.8, Weight::Regular);
+    pub const FILE_PICTURE: (f32, f32) = (35.0, 28.0);
+    pub const FILES_FOOT: f32 = 53.7;
+    pub const PREVIEW_CORNER: f32 = 7.0;
+    /// A preview is at least so high; the list gets the rest.
+    pub const PREVIEW_LEAST: f32 = 150.0;
+
+    /// «Skills»
+    pub const TILE: f32 = 83.5;
+    pub const TILE_CORNER: f32 = 0.235;
+    pub const TILE_SMALL: f32 = 36.0;
+    pub const TILES: [[Color; 2]; 6] = [
+        [rgb(0x4FD3A9), rgb(0x0E9A78)],
+        [rgb(0x6FB6FF), rgb(0x1E6FE6)],
+        [rgb(0xFFC061), rgb(0xF08A12)],
+        [rgb(0xA99BFF), rgb(0x6A54E0)],
+        [rgb(0xFF9A8A), rgb(0xE2524E)],
+        [rgb(0x9AA6BA), rgb(0x5D697F)],
+    ];
+    pub const INPUT_LABEL: f32 = 9.6;
+    pub const INPUT_AT: f32 = 170.0;
+    pub const INPUT_HIGH: f32 = 34.2;
+    pub const INPUT_SIDE: f32 = 12.6;
+    pub const FLOW_HIGH: f32 = 41.0;
+    pub const FLOW_SIGN: f32 = 22.0;
+
+    /// A message at the lower edge of the content, for so long.
+    pub const MESSAGE: Font = Font(15.0, Weight::Regular);
+    pub const MESSAGE_HIGH: f32 = 34.0;
+    pub const MESSAGE_FOR: f64 = 7.0;
+    /// Light under the mouse, a page that comes, and a list that rolls.
+    pub const LIGHT_UP: f32 = 0.10;
+    pub const TURNS: f32 = 0.14;
+    pub const ROLLS: f32 = 0.13;
+    pub const TURNS_RISES: f32 = 6.0;
+    /// The marks around a thing that waits, turns per second.
+    pub const WAITING: f32 = 0.9;
 }

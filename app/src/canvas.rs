@@ -194,6 +194,28 @@ impl Canvas {
         }
     }
 
+    /// Draws a group in another place.
+    pub fn moved(&self, by: Point, draw: impl FnOnce(&Canvas) -> Result<()>) -> Result<()> {
+        self.turned(Matrix3x2::translation(by.x, by.y), draw)
+    }
+
+    /// Draws upside down, as water shows what stands on its shore at `y`.
+    pub fn mirrored(&self, y: f32, draw: impl FnOnce(&Canvas) -> Result<()>) -> Result<()> {
+        self.turned(Matrix3x2::scale_around(1.0, -1.0, point(0.0, y)), draw)
+    }
+
+    fn turned(&self, by: Matrix3x2, draw: impl FnOnce(&Canvas) -> Result<()>) -> Result<()> {
+        let dc = &self.gpu.draw;
+        let mut before = Matrix3x2::default();
+        unsafe {
+            dc.GetTransform(&mut before);
+            dc.SetTransform(&(by * before));
+            let drawn = draw(self);
+            dc.SetTransform(&before);
+            drawn
+        }
+    }
+
     /// Draws something out of focus. Shadows are filled shapes drawn this way.
     pub fn blurred(&self, sigma: f32, draw: impl FnOnce(&Canvas) -> Result<()>) -> Result<()> {
         if sigma <= 0.01 {

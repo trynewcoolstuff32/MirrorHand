@@ -15,6 +15,7 @@ use crate::control::{Answer, Command, Mode, Phase, Refusal};
 use crate::devices;
 use crate::frames::Status;
 use crate::geometry::{Point, Rect, point, rect};
+use crate::home::Page;
 use crate::island;
 use crate::menu::{Entry, Menu};
 use crate::place::{self, Monitor};
@@ -108,8 +109,10 @@ pub struct Writing {
     pub scale: f32,
     pub ink: Color,
     pub ground: Color,
+    /// How large the letters are, in units.
+    pub letters: f32,
     /// What the field says while it is empty.
-    pub hint: &'static str,
+    pub hint: String,
 }
 
 /// The symbol next to the clock.
@@ -524,7 +527,7 @@ impl App {
             }
             Press::Send => self.submit(now),
             Press::Stop => _ = self.ask(Errand::ChatStop),
-            Press::Settings => _ = self.ask(Errand::Studio("settings")),
+            Press::Settings => self.out.push(Effect::Main(Page::Settings)),
             Press::Back => _ = self.ask(Errand::ExtendStop),
         }
         if self.corner.open && self.corner.talks {
@@ -565,7 +568,15 @@ impl App {
         let layout = corner.layout.as_ref().filter(|_| corner.open && corner.talks)?;
         let (surface, scale) = (&self.env.surface, corner.monitor.scale);
         let place = layout.text_place(corner.body(now))?;
-        Some(Writing { place, rests: corner.rests(now), scale, ink: surface.ink, ground: surface.field, hint: self.words().hint })
+        Some(Writing {
+            place,
+            rests: corner.rests(now),
+            scale,
+            ink: surface.ink,
+            ground: surface.field,
+            letters: theme::card::TEXT.0,
+            hint: self.words().hint.into(),
+        })
     }
 
     /// What the symbol next to the clock shows and says.
@@ -748,10 +759,11 @@ impl App {
         let words = self.words();
         let paused = self.state.as_ref().is_some_and(|s| s.paused);
         let entries = vec![
+            Entry::new(Choice::Main(Page::Phone), words.open_main, ""),
             Entry::new(if self.hidden { Choice::Show } else { Choice::Hide }, if self.hidden { words.show } else { words.hide }, ""),
             Entry::new(Choice::Pause, if paused { words.resume } else { words.pause_ai }, ""),
             Entry::Line,
-            Entry::new(Choice::Page("settings"), words.settings, ""),
+            Entry::new(Choice::Main(Page::Settings), words.settings, ""),
             Entry::new(Choice::Page("doctor"), words.doctor, ""),
             Entry::Line,
             Entry::new(Choice::Quit, words.quit, ""),

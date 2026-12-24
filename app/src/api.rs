@@ -62,10 +62,17 @@ pub enum Errand {
     ChatStop,
     /// Which programs there are and what was said so far.
     ChatState,
+    /// Anything else, as the main window needs it. `patience`: seconds until nobody believes in an answer any more.
+    Call {
+        method: &'static str,
+        path: String,
+        body: Value,
+        patience: u64,
+    },
 }
 
 impl Errand {
-    fn request(&self) -> (&'static str, &'static str, Value) {
+    fn request(&self) -> (&'static str, &str, Value) {
         match self {
             Errand::Share { files, at } => {
                 let mut body = json!({ "files": names(files) });
@@ -91,7 +98,13 @@ impl Errand {
             Errand::ChatPrepare(ai) => ("POST", "/v1/chat/prepare", json!({ "ai": ai })),
             Errand::ChatStop => ("POST", "/v1/chat/stop", json!({})),
             Errand::ChatState => ("GET", "/v1/chat", Value::Null),
+            Errand::Call { method, path, body, .. } => (method, path, body.clone()),
         }
+    }
+
+    /// Where it goes.
+    pub fn path(&self) -> &str {
+        self.request().1
     }
 
     /// Files wait for the person to take them on the iPhone, an AI for its thoughts. Everything else is quick.
@@ -100,6 +113,7 @@ impl Errand {
             Errand::Share { .. } | Errand::FilesToPhone(_) => 900,
             Errand::Ask { .. } | Errand::FromPhone | Errand::Receive | Errand::TextToPhone(_) => 180,
             Errand::Connect => 90, // it takes up to 40 s, and waits for its turn before
+            Errand::Call { patience, .. } => *patience,
             _ => 30,
         })
     }

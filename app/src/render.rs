@@ -20,7 +20,7 @@ use crate::card::Press;
 use crate::content::Content;
 use crate::control::{Ask, Mode, News, Phase, Refusal, State};
 use crate::frames::{Header, Status};
-use crate::geometry::{Point, point, rect, rounded};
+use crate::geometry::{Point, corners, point, rect, rounded};
 use crate::gpu::{Gpu, OffScreen};
 use crate::keys::Shortcut;
 use crate::phone::Picture;
@@ -29,8 +29,9 @@ use crate::png::{self, Pixels};
 use crate::settings::Settings;
 use crate::text::{Lettering, Style, Weight};
 use crate::theme::{DARK, LIGHT, WHITE};
+use crate::ui::{self, Rank, Row, Ui};
 use crate::words::Language;
-use crate::{icons, island, service, waiting};
+use crate::{home, icons, island, service, waiting};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -286,6 +287,7 @@ const SCENES: &[Scene] = &[
         p.state(Mode::Ready, "", None);
         p.open_chat(&[]);
     }),
+    ("blocks", |_| ()),
     ("chat-grows", |p| {
         p.state(Mode::Ready, "", None);
         p.open_card(None);
@@ -473,7 +475,7 @@ impl Play {
 }
 
 pub fn names() -> String {
-    SCENES.iter().map(|s| s.0).collect::<Vec<_>>().join(", ")
+    SCENES.iter().map(|s| s.0).chain(home::scenes::SCENES.iter().map(|s| s.0)).collect::<Vec<_>>().join(", ")
 }
 
 fn find(scene: &str) -> Result<&'static Scene> {
@@ -483,7 +485,9 @@ fn find(scene: &str) -> Result<&'static Scene> {
 
 /// Draws one scene.
 pub fn render(scene: &str, options: &Options) -> Result<Pixels> {
-    find(scene)?;
+    if home::scenes::find(scene).is_none() {
+        find(scene)?;
+    }
     Painter::new(options.picture.as_deref())?.draw(scene, options)
 }
 
@@ -506,7 +510,13 @@ impl Painter {
     }
 
     pub fn draw(&self, scene: &str, options: &Options) -> Result<Pixels> {
+        if let Some(story) = home::scenes::find(scene) {
+            return home::scenes::draw(&self.canvas, &self.picture, story, options);
+        }
         let (name, story) = find(scene)?;
+        if *name == "blocks" {
+            return blocks(&self.canvas, options);
+        }
         let desk = match &options.desk {
             Some(file) => png::load(file)?,
             None if ["card", "chat", "arrived"].iter().any(|n| name.starts_with(n)) => desktop(&self.canvas, (520.0, 640.0), options)?,
@@ -523,6 +533,62 @@ impl Painter {
         let picture = if name.starts_with("film") { &video } else { &self.picture };
         compose(&self.canvas, &play.app.sheets(play.now), picture, &desk)
     }
+}
+
+/// All blocks of the design on one page, and on glass, to see whether they belong together.
+fn blocks(canvas: &Canvas, options: &Options) -> Result<Pixels> {
+    const ICONS: [icons::Icon; 14] = [
+        icons::camera,
+        icons::text_frame,
+        icons::letter_frame,
+        icons::folder,
+        icons::bolt,
+        icons::gear,
+        icons::hand,
+        icons::pen,
+        icons::grid,
+        icons::sheets,
+        icons::plane,
+        icons::mirroring,
+        icons::lock,
+        icons::dots,
+    ];
+    let k = options.scale;
+    let colors = if options.dark { DARK } else { LIGHT };
+    let desk = desktop(canvas, (640.0, 420.0), options)?;
+    let out = canvas.gpu.off_screen(desk.width, desk.height)?;
+    let at = |x: f32, y: f32, w: f32, h: f32| rect(x, y, w, h).times(k);
+    canvas.paint(&out.bitmap, |c| {
+        c.picture(&desk, rect(0.0, 0.0, desk.width as f32, desk.height as f32))?;
+        let ui = Ui { canvas: c, colors: &colors, k };
+        let page = at(0.0, 0.0, 420.0, 420.0);
+        c.gradient(&rounded(page, 0.0), (point(0.0, 0.0), colors.page[0]), (point(0.0, page.h), colors.page[1]))?;
+        let [rest, hover, pressed] = [ui::State::default(), ui::State::new(true, false), ui::State::new(true, true)];
+        let states = [rest, hover, pressed, ui::State { focus: true, ..rest }, ui::State { off: true, ..rest }];
+        for (i, rank) in [Rank::Main, Rank::Quiet, Rank::Plain, Rank::Link].into_iter().enumerate() {
+            for (n, state) in states.into_iter().enumerate() {
+                ui.button(at(16.0 + 79.0 * n as f32, 16.0 + 46.0 * i as f32, 72.0, 35.0), rank, "OK", None, state)?;
+            }
+        }
+        ui.button(at(16.0, 206.0, 170.0, 35.0), Rank::Main, "Start", Some(icons::play), rest)?;
+        ui.button(at(200.0, 206.0, 150.0, 35.0), Rank::Quiet, "Pen", Some(icons::pen), rest)?;
+        ui.wheel(at(364.0, 206.0, 35.0, 35.0).center(), 22.0 * k, 0.25)?;
+        for (i, icon) in ICONS.into_iter().enumerate() {
+            ui.tool(at(16.0 + 55.0 * (i % 7) as f32, 254.0 + 40.0 * (i / 7) as f32, 38.0, 38.0), icon, 22.0 * k, i == 6, if i == 1 { hover } else { rest })?;
+        }
+        ui.line(16.0 * k, 342.0 * k, 388.0 * k)?;
+        ui.row(at(16.0, 350.0, 190.0, 38.0), Row { icon: Some(icons::folder), text: "Files", selected: true }, rest)?;
+        ui.row(at(212.0, 350.0, 190.0, 38.0), Row { icon: Some(icons::bolt), text: "Skills", selected: false }, hover)?;
+        let glass = at(450.0, 40.0, 160.0, 250.0);
+        let shape = corners(glass, [0.0, 22.0 * k, 22.0 * k, 0.0]);
+        c.gradient(&shape, (point(0.0, glass.y), colors.glass[0]), (point(0.0, glass.bottom()), colors.glass[1]))?;
+        for (i, icon) in ICONS[..6].iter().enumerate() {
+            let row = Row { icon: Some(*icon), text: "Row", selected: i == 1 };
+            ui.row(at(458.0, 48.0 + 39.0 * i as f32, 144.0, 37.0), row, rest)?;
+        }
+        ui.button(at(458.0, 300.0, 144.0, 35.0), Rank::Quiet, "Cancel", None, rest)
+    })?;
+    Ok(Pixels { width: out.width, height: out.height, data: out.read(&canvas.gpu)? })
 }
 
 /// Puts the windows on top of each other, as the window manager does.

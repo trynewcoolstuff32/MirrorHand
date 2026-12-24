@@ -1107,9 +1107,9 @@ fn a_menu_for_fingers_fits_on_a_small_monitor() {
     desk.click(Contact::Touch(1), more);
     desk.wait(0.2);
     let rows: Vec<_> = desk.app.buttons(desk.now).into_iter().filter(|b| matches!(b.0, Control::Menu(_))).map(|b| b.2).collect();
-    assert_eq!(rows.len(), 17);
+    assert_eq!(rows.len(), 18);
     assert!(rows[0].h > 35.0 * 1.5, "made for fingers: {:?}", rows[0]);
-    assert!(rows[0].y >= small.work.y && rows[16].bottom() <= small.work.bottom(), "{:?}", rows[16]);
+    assert!(rows[0].y >= small.work.y && rows[17].bottom() <= small.work.bottom(), "{:?}", rows[17]);
 }
 
 #[test]

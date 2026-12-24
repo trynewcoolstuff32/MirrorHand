@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use windows::Win32::Foundation::{FILETIME, HANDLE, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HDC, SelectObject,
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, ClientToScreen, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HDC, SelectObject,
 };
 use windows::Win32::System::Threading::{GetProcessHandleCount, GetProcessTimes};
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
@@ -52,6 +52,10 @@ impl Program {
 
     /// `service`: a command line for what the program has to start itself.
     fn with(desk: &str, server: Server, port: u16, service: &str) -> Program {
+        Program::given(desk, server, port, service, &[])
+    }
+
+    fn given(desk: &str, server: Server, port: u16, service: &str, args: &[&str]) -> Program {
         static NUMBER: AtomicU32 = AtomicU32::new(0);
         // Otherwise Windows tells this process other numbers than the program. Possible once only.
         let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
@@ -66,7 +70,8 @@ impl Program {
             .env("MIRRORHAND_FRAMES", format!("Local\\{name}"))
             .env("MIRRORHAND_CONTROL", port.to_string())
             .env("MIRRORHAND_SERVICE", service)
-            .env("MIRRORHAND_DESK", desk);
+            .env("MIRRORHAND_DESK", desk)
+            .args(args);
         let child = command.spawn().unwrap();
         Program { child, command, home, server, writer }
     }
@@ -145,7 +150,7 @@ impl Program {
             };
             format!("{class}: {state} {},{} to {},{}\n", r.left, r.top, r.right, r.bottom)
         };
-        ["MirrorHand", "MirrorHandPart", "MirrorHandCorner"].iter().flat_map(|c| self.windows(c).into_iter().map(|w| one(c, w))).collect()
+        ["MirrorHand", "MirrorHandPart", "MirrorHandCorner", "MirrorHandHome"].iter().flat_map(|c| self.windows(c).into_iter().map(|w| one(c, w))).collect()
     }
 
     fn phone(&self) -> Option<HWND> {
@@ -521,4 +526,109 @@ fn it_starts_its_service_and_takes_it_along_when_it_ends() {
     assert!(program.ends().success());
     assert!(program.home.join("goodbye").exists(), "it was asked, and it had time to lift all fingers: {:?}", program.diary());
     assert!(!answers(), "and it is gone");
+}
+
+/// The main window, as Windows and a person meet it.
+struct Main<'a>(&'a mut Program);
+
+impl Main<'_> {
+    fn window(&self) -> Option<HWND> {
+        self.0.windows("MirrorHandHome").into_iter().find(|w| unsafe { IsWindowVisible(*w) }.as_bool())
+    }
+
+    /// Its inside, on the desktop.
+    fn place(&self) -> RECT {
+        let (mut r, mut corner) = (RECT::default(), POINT::default());
+        unsafe {
+            GetClientRect(self.window().unwrap(), &mut r).unwrap();
+            let _ = ClientToScreen(self.window().unwrap(), &mut corner);
+        }
+        RECT { left: corner.x, top: corner.y, right: corner.x + r.right, bottom: corner.y + r.bottom }
+    }
+
+    /// Which part of the window lies at this place of its inside.
+    fn hit(&self, x: i32, y: i32) -> u32 {
+        let r = self.place();
+        let at = pack(POINT { x: r.left + x, y: r.top + y });
+        unsafe { SendMessageW(self.window().unwrap(), WM_NCHITTEST, None, Some(LPARAM(at))) }.0 as u32
+    }
+
+    fn click(&self, x: i32, y: i32) {
+        for (message, buttons) in [(WM_MOUSEMOVE, 0), (WM_LBUTTONDOWN, 1), (WM_LBUTTONUP, 0)] {
+            unsafe { PostMessageW(self.window(), message, WPARAM(buttons), LPARAM(pack(POINT { x, y }))).unwrap() };
+        }
+    }
+}
+
+/// Blue, Green, Red.
+fn is_blue([b, g, r]: [u8; 3]) -> bool {
+    b > 200 && r < 60 && g > 90
+}
+
+#[test]
+fn the_main_window_is_one_like_every_other_and_goes_without_the_iphone() {
+    let server = Server::start(0);
+    let port = server.port;
+    let mut program = Program::given(DESK, server, port, "", &["--page=files"]);
+    program.until("the main window is there", |p| p.windows("MirrorHandHome").iter().any(|w| unsafe { IsWindowVisible(*w) }.as_bool()));
+    let front = unsafe { GetForegroundWindow() };
+    let main = Main(&mut program);
+    let r = main.place();
+    // The edges that nobody sees are a little wider on some monitors, and Windows thinks of the nearest one.
+    let near = |a: i32, b: i32| (a - b).abs() < 12;
+    assert!(near(r.right - r.left, 960) && near(r.bottom - r.top, 600), "as in the design, and nothing of it belongs to Windows: {r:?}");
+    // The second page is marked, and a press on the first one goes there.
+    program.until("the page with the files", |p| p.windows("MirrorHandHome").len() == 1 && is_blue(pixel_of(p, 20, 152)));
+    let main = Main(&mut program);
+    main.click(80, 110);
+    program.until("the first page", |p| is_blue(pixel_of(p, 20, 110)) && !is_blue(pixel_of(p, 20, 152)));
+
+    let main = Main(&mut program);
+    assert_eq!(main.hit(480, 14), HTCAPTION, "it can be moved by its head");
+    assert_eq!(main.hit(480, 300), HTCLIENT);
+    assert_eq!(main.hit(480, 1), HTTOP, "and sized at its upper edge");
+    let button = (0..240).rev().map(|i| 720 + i).find(|x| main.hit(*x, 19) == HTMAXBUTTON).expect("Windows shows its layouts there");
+    assert_eq!(main.hit(button + 46, 19), HTCLIENT, "closing is ours");
+
+    // Smaller than this nothing would have its place any more.
+    let window = main.window().unwrap();
+    unsafe { SetWindowPos(window, None, 0, 0, 300, 200, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE).unwrap() };
+    let r = main.place();
+    assert!((760..780).contains(&(r.right - r.left)) && (520..540).contains(&(r.bottom - r.top)), "{r:?}");
+    program.until("it is drawn in its new size", |p| is_blue(pixel_of(p, 20, 110)));
+
+    let main = Main(&mut program);
+    main.click(r.right - r.left - 23, 19);
+    program.until("it is closed", |p| p.windows("MirrorHandHome").is_empty());
+    assert!(program.phone().is_some(), "the iPhone stays");
+    assert!(program.child.try_wait().unwrap().is_none());
+    let place: Value = serde_json::from_slice(&std::fs::read(program.home.join("main-window.json")).unwrap()).unwrap();
+    assert!(place["x"].as_i64().unwrap() > 20000 && place["filled"] == false, "it remembers its place: {place}");
+    assert_eq!(unsafe { GetForegroundWindow() }, front, "it never took the keyboard");
+    assert_eq!(program.diary(), ["started, version 2.0.0"], "no error on the way");
+}
+
+fn pixel_of(program: &Program, x: i32, y: i32) -> [u8; 3] {
+    let Some(window) = program.windows("MirrorHandHome").into_iter().next() else { return [0; 3] };
+    let (mut whole, mut corner) = (RECT::default(), POINT::default());
+    unsafe {
+        let _ = GetWindowRect(window, &mut whole);
+        let _ = ClientToScreen(window, &mut corner);
+    }
+    let width = whole.right - whole.left;
+    let pixels = print(window, width, whole.bottom - whole.top);
+    let at = (((corner.y - whole.top + y) * width + corner.x - whole.left + x) * 4) as usize;
+    pixels.get(at..at + 3).map_or([0; 3], |p| p.try_into().unwrap())
+}
+
+#[test]
+fn both_windows_end_together() {
+    let server = Server::start(0);
+    let port = server.port;
+    let mut program = Program::given(DESK, server, port, "", &["--page=settings"]);
+    program.until("the main window is there", |p| !p.windows("MirrorHandHome").is_empty() && p.phone().is_some());
+    program.post(WM_CLOSE, 0, 0);
+    assert!(program.ends().success());
+    assert!(program.home.join("main-window.json").exists() && program.home.join("window.json").exists());
+    assert_eq!(program.diary(), ["started, version 2.0.0", "ended"]);
 }

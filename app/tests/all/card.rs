@@ -8,6 +8,7 @@ use mirrorhand::card::Press;
 use mirrorhand::control::{Answer, Ask, Command, Mode, News, Phase, Refusal, State};
 use mirrorhand::frames::Status;
 use mirrorhand::geometry::{Point, Rect, point};
+use mirrorhand::home::Page;
 use mirrorhand::island::Press as Pressed;
 use mirrorhand::settings::Settings;
 use mirrorhand::theme::{ASKING, LOST, READY};
@@ -568,7 +569,7 @@ fn a_prompt_that_was_refused_can_be_sent_again() {
     refuse(&mut desk, "AI_SIGNED_OUT", "claude: not logged in");
     assert_eq!(says(&desk)[4..], ["Claude ist nicht angemeldet."]);
     press(&mut desk, Press::Settings);
-    assert_eq!(desk.errands(), [Errand::Studio("settings")]);
+    assert!(desk.effects.contains(&Effect::Main(Page::Settings)));
     for (code, text) in [("NO_ANSWER", "Es kam keine Antwort"), ("NOT_RUNNING", "Bedienung nicht bereit"), ("SOMETHING", "Das hat nicht geklappt.")] {
         refuse(&mut desk, code, "");
         assert!(says(&desk)[4].starts_with(text), "{:?}", says(&desk));
@@ -596,8 +597,8 @@ fn without_a_program_it_says_what_is_missing() {
     assert!(says(&desk).last().unwrap().starts_with("Weder Claude Code noch Codex"));
     assert!(desk.app.writing(desk.now).is_none(), "nobody would read it");
     press(&mut desk, Press::Settings);
-    assert_eq!(desk.errands(), [Errand::Studio("settings")]);
-    done(&mut desk, Errand::Studio("settings"), Err(Refusal::new("NOT_RUNNING", "")));
+    assert!(desk.effects.contains(&Effect::Main(Page::Settings)));
+    done(&mut desk, Errand::Studio("doctor"), Err(Refusal::new("NOT_RUNNING", "")));
     desk.wait(0.4);
     assert_eq!(says(&desk)[2], "Bedienung nicht bereit");
 }
@@ -718,8 +719,16 @@ fn the_symbol_has_a_menu_above_the_taskbar() {
     let sheet_of = |desk: &Desk| sheet(desk, Kind::Popup);
     let window = sheet_of(&desk).unwrap().place;
     assert!(window.bottom() - 68.0 <= 2064.0, "{window:?}");
-    let inside = point(window.center().x, window.y + 100.0);
-    // Down and Enter: the first entry shows the phone.
+    let inside = point(window.center().x, window.y + 170.0);
+    // Down and Enter: the first entry opens the main window, the second one shows the phone.
+    desk.app.corner_key(0x28, false, desk.now);
+    desk.app.corner_key(ENTER, false, desk.now);
+    desk.collect();
+    assert!(desk.effects.contains(&Effect::Main(Page::Phone)) && desk.app.hidden());
+    desk.wait(0.5);
+    desk.app.open_popup(CLOCK, desk.now);
+    desk.wait(0.3);
+    desk.app.corner_key(0x28, false, desk.now);
     desk.app.corner_key(0x28, false, desk.now);
     desk.app.corner_key(ENTER, false, desk.now);
     desk.wait(0.5);
@@ -751,6 +760,9 @@ fn the_menu_opens_pages_of_the_large_window_and_ends_the_program() {
     let mut desk = Desk::ready(1.0);
     desk.app.choose(Choice::Page("doctor"), desk.now);
     assert_eq!(desk.errands(), [Errand::Studio("doctor")]);
+    desk.app.choose(Choice::Main(Page::Settings), desk.now);
+    desk.collect();
+    assert!(desk.effects.contains(&Effect::Main(Page::Settings)));
     desk.app.choose(Choice::Pause, desk.now);
     assert_eq!(desk.sent(), [Command::Pause]);
     desk.state(State { paused: true, ..state(Mode::Human) });

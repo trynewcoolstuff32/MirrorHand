@@ -129,29 +129,37 @@ impl Path {
 /// A rectangle with continuous corners. The curvature grows from zero along the side instead of jumping to 1/r where
 /// a circle would begin. If a side is too short for that (a pill), the blend shrinks until the ends are half circles.
 pub fn rounded(r: Rect, radius: f32) -> Path {
-    let half = r.w.min(r.h) / 2.0;
-    let radius = radius.clamp(0.0, half);
-    if radius <= 0.0 {
-        return Path::from(r.x, r.y).to(r.right(), r.y).to(r.right(), r.bottom()).to(r.x, r.bottom()).close();
-    }
-    let smooth = SMOOTH.min(half / radius - 1.0).max(0.0);
-    let corner = Corner::new(radius, smooth);
-    // Each corner is described once, for the top right one, and turned by 90 degrees for the others.
-    let turns: [(Point, Point, Point); 4] = [
-        (point(r.right(), r.y), point(-1.0, 0.0), point(0.0, 1.0)),
-        (point(r.right(), r.bottom()), point(0.0, -1.0), point(-1.0, 0.0)),
-        (point(r.x, r.bottom()), point(1.0, 0.0), point(0.0, -1.0)),
-        (point(r.x, r.y), point(0.0, 1.0), point(1.0, 0.0)),
+    corners(r, [radius; 4])
+}
+
+/// The same with a radius for each corner: top left, top right, bottom right and bottom left. What leans on something
+/// is square on that side.
+pub fn corners(r: Rect, [top_left, top_right, bottom_right, bottom_left]: [f32; 4]) -> Path {
+    // Each corner is described once, for the top right one, and turned by 90 degrees for the others. With it come the
+    // corners at the other ends of its two sides, which want their part of them.
+    let turns: [(Point, Point, Point, f32, [f32; 2]); 4] = [
+        (point(r.right(), r.y), point(-1.0, 0.0), point(0.0, 1.0), top_right, [top_left, bottom_right]),
+        (point(r.right(), r.bottom()), point(0.0, -1.0), point(-1.0, 0.0), bottom_right, [bottom_left, top_right]),
+        (point(r.x, r.bottom()), point(1.0, 0.0), point(0.0, -1.0), bottom_left, [bottom_right, top_left]),
+        (point(r.x, r.y), point(0.0, 1.0), point(1.0, 0.0), top_left, [top_right, bottom_left]),
     ];
-    let start = point(r.x + corner.reach, r.y);
+    let corner = |radius: f32, [wide, high]: [f32; 2]| {
+        let part = |other: f32| if other > 0.0 { 0.5 } else { 1.0 };
+        let room = (r.w * part(wide)).min(r.h * part(high));
+        let radius = radius.clamp(0.0, room.max(0.0));
+        if radius <= 0.0 { Corner::new(0.0, 0.0) } else { Corner::new(radius, SMOOTH.min(room / radius - 1.0).max(0.0)) }
+    };
+    let start = point(r.x + corner(top_left, [top_right, bottom_left]).reach, r.y);
     let mut curves = Vec::with_capacity(16);
     let mut last = start;
-    for (tip, back, on) in turns {
+    for (tip, back, on, radius, others) in turns {
         // `back` points from the corner along the side we arrive on, `on` along the side we leave on.
         let place = |p: Point| tip + back * p.x + on * p.y;
-        let entry = place(point(corner.reach, 0.0));
-        curves.push(line(last, entry));
-        curves.extend(corner.curves.iter().map(|c| c.map(place)));
+        let corner = corner(radius, others);
+        curves.push(line(last, place(point(corner.reach, 0.0))));
+        if corner.reach > 0.0 {
+            curves.extend(corner.curves.iter().map(|c| c.map(place)));
+        }
         last = place(point(0.0, corner.reach));
     }
     Path { start, curves, closed: true }
