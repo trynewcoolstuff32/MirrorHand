@@ -9,6 +9,7 @@ one in ten labels of a tab bar is missing, so they are enlarged a little.
 import math
 import re
 from functools import cache
+from itertools import combinations
 from typing import NamedTuple
 
 import numpy as np
@@ -23,6 +24,9 @@ LOUD = 40  # grey levels; a field with less contrast is empty
 # For a single line in a field: pixels for each unit, the second if nothing was read, and white pixels around it. In 192 drawn search fields
 # every word was read without an error, with 1.5 or 2 pixels one in fifty was not. With nothing around it, one in five was overlooked or misread.
 LINES, MARGIN = (1.85, 1.5), 24
+_MARKS = ("'", "’")
+_LONG = re.compile(r"([-−+]?)(\d[\d'/]{2,}\d)((?:[.,]\d+)?)")  # a number that may have lost a mark between its thousands
+_GROUPS = re.compile(r"\d{1,3}(?:'\d{3})+")
 
 
 class Word(NamedTuple):
@@ -64,8 +68,61 @@ def _engine():
 
 
 def _word(text):
-    """Windows knows no percent sign: it reads 87% as 870/0."""
+    """Windows knows no percent sign: it reads 87% as 870/0. And it reads 1'250.00 as 1'250.OO."""
+    if re.fullmatch(r"[-−+]?\d[\d.,'’]*[.,][0oO]{2}", text):
+        text = text[:-2] + "00"
     return re.sub(r"[0oO]/[0oO]$", "%", text)
+
+
+def _signs(grey):
+    """One letter for each sign of a number, from left to right: d for a digit, ' for a short one at the top, . for anything else that is short."""
+    edge = np.concatenate([grey[0], grey[-1], grey[:, 0], grey[:, -1]])
+    contrast = np.abs(grey - np.median(edge))
+    if contrast.max() < LOUD:
+        return ""
+    ink = contrast > contrast.max() / 2
+    steps = np.flatnonzero(np.diff(np.concatenate([[0], ink.any(axis=0), [0]])))
+    rows = [np.flatnonzero(ink[:, a:b].any(axis=1)) for a, b in zip(steps[::2], steps[1::2], strict=True)]
+    top, bottom = min(r[0] for r in rows), max(r[-1] for r in rows)
+    tall = max(len(r) for r in rows)
+    return "".join("d" if len(r) > 0.7 * tall else "'" if r[0] - top < 0.2 * tall and r[-1] < (top + bottom) / 2 else "." for r in rows)
+
+
+def _thousands(grey, word):
+    """Switzerland writes 1'311. Windows reads the mark as a 1, 11311, or as a stroke, 1/311, or leaves it out. The picture tells which it was: a 1 is
+    as tall as the other digits. A number is only changed if every sign was found and the thousands come out right, in one way only."""
+    number = _LONG.fullmatch(word.text.replace("’", "'"))
+    if not number:
+        return word
+    x, y = max(0, int(word.x) - 2), max(0, int(word.y) - 2)
+    signs = _signs(np.asarray(grey.crop((x, y, min(grey.width, math.ceil(word.x + word.w) + 2), min(grey.height, math.ceil(word.y + word.h) + 2))), np.float32))
+    sign, digits, rest = number.groups()
+    signs = signs[len(sign):len(signs) - len(rest)]
+    if set(signs) != {"d", "'"}:
+        return word
+    marks, ways = [i for i, s in enumerate(signs) if s == "'"], set()
+    for read in combinations(marks, max(0, len(digits) - signs.count("d"))):  # the marks that Windows took for something, not those it left out
+        left = iter(digits)
+        pairs = [(s, next(left, "") if s == "d" or i in read else "'") for i, s in enumerate(signs)]
+        if all(s == "d" or c in ("'", "1", "/") for s, c in pairs):
+            ways.add("".join(c if s == "d" else s for s, c in pairs))
+    out = ways.pop() if len(ways) == 1 else ""
+    return word._replace(text=sign + out + rest) if _GROUPS.fullmatch(out) else word
+
+
+def _numbers(grey, words):
+    """Windows also reads 11'111 as two words, 11 and '111, or 11' and 111."""
+    out = []
+    for word in words:
+        before = out[-1] if out else None
+        if before and (before.text[-1:] in _MARKS or word.text[:1] in _MARKS) and word.x - before.x - before.w < word.h / 2:
+            whole = _thousands(grey, Word(*_around([before, word]), before.text + word.text))
+            number = _LONG.fullmatch(whole.text)
+            if number and _GROUPS.fullmatch(number[2]):
+                out[-1] = whole
+                continue
+        out.append(_thousands(grey, word))
+    return out
 
 
 def _recognise(grey):
@@ -81,7 +138,8 @@ def _recognise(grey):
         raise PhoneError("OCR_FAILED", f"no answer from the text recognition of Windows within {TIMEOUT} s")
     result = work.get_results()
     turn = _upright(result.text_angle, *grey.size)
-    return [[Word(*turn(r.x, r.y, r.width, r.height), _word(w.text)) for w in line.words for r in [w.bounding_rect]] for line in result.lines]
+    lines = [[Word(*turn(r.x, r.y, r.width, r.height), _word(w.text)) for w in line.words for r in [w.bounding_rect]] for line in result.lines]
+    return [_numbers(grey, line) for line in lines]
 
 
 def _upright(angle, width, height):

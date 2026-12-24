@@ -51,6 +51,44 @@ class Reading(unittest.TestCase):
         self.assertEqual(line.text, "Battery 87%")
         self.assertEqual([ocr._word(t) for t in ("870/0", "0/0", "o/o", "10/01", "1/2")], ["87%", "%", "%", "10/01", "1/2"])
 
+    def test_the_mark_between_thousands_is_not_a_one(self):
+        """Windows reads 1'311 as 11311. An AI once told that to a person as the result of a sum."""
+        for k, points in ((1, 18), (1.664, 28), (1.664, 60)):
+            for ground, ink in (("white", "black"), ("black", "white")):
+                for text in ("1'311", "12'345", "123'456", "1'234'567", "-1'311", "41'100", "1'311 kcal"):
+                    with self.subTest(text, k=k, points=points, ground=ground):
+                        line, = ocr.read(draw((60, 300, text), k=k, points=points, ground=ground, ink=ink))
+                        self.assertEqual(line.text, text)
+
+    def test_prices_with_thousands(self):
+        for text in ("CHF 1'250.00", "2'100.50"):
+            with self.subTest(text):
+                line, = ocr.read(draw((60, 300, text), k=1.664, points=18))
+                self.assertEqual(line.text, text)
+
+    def test_other_long_numbers_stay_as_they_are(self):
+        for text in ("11311", "2026", "14115", "12/24/2026"):
+            with self.subTest(text):
+                line, = ocr.read(draw((60, 300, text), k=1.664, points=28))
+                self.assertEqual(line.text, text)
+        empty = Image.new("L", (90, 30), 255)
+        self.assertEqual(ocr._thousands(empty, ocr.Word(5, 5, 60, 20, "11311")).text, "11311", "nothing to be seen there")
+        four = draw((5, 5, "1'31"), size=(90, 40)).convert("L")
+        self.assertEqual(ocr._thousands(four, ocr.Word(5, 8, 45, 22, "1131")).text, "1131", "no thousands")
+
+    def test_a_number_torn_in_two(self):
+        def joined(*texts, gap=3):
+            empty = Image.new("L", (300, 40), 255)
+            return [w.text for w in ocr._numbers(empty, [ocr.Word(i * (40 + gap), 0, 40, 20, t) for i, t in enumerate(texts)])]
+
+        self.assertEqual(joined("CHF", "11", "'111.50"), ["CHF", "11'111.50"])
+        self.assertEqual(joined("4'", "711"), ["4'711"])
+        self.assertEqual(joined("1", "'234'567"), ["1'234'567"])
+        self.assertEqual(joined("11", "'111", gap=30), ["11", "'111"], "two things side by side")
+        self.assertEqual(joined("5", "111"), ["5", "111"], "no mark, no number with thousands")
+        self.assertEqual(joined("5'", "11"), ["5'", "11"], "a height in feet")
+        self.assertEqual([ocr._word(t) for t in ("1'250.OO", "12,oo", "3.O", "FOO")], ["1'250.00", "12,00", "3.O", "FOO"])
+
     def test_light_on_dark_and_on_colour(self):
         for ground, ink in (("black", "white"), ("#0a84ff", "white"), ("#1c1c1e", "#8e8e93")):
             with self.subTest(ground):

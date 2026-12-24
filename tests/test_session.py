@@ -128,7 +128,7 @@ class Steps(Case):
     def test_the_answer_shows_what_is_new_and_who_said_what(self):
         report = self.act("open Settings; find Wi-Fi; tap Wi-Fi")
         self.assertEqual((report.done, report.error), (3, None))
-        self.assertRegex(report.text, r"^2: .*Wi-Fi(.|\n)*\nscreen: (.|\n)*Coffee House")
+        self.assertRegex(report.text, r"^ok, all 3 steps done\n2: .*Wi-Fi(.|\n)*\nscreen: (.|\n)*Coffee House")
         self.assertNotIn("screen:", self.act("find Coffee").text)  # the AI knows now what it wanted to know
         self.assertEqual(self.tapped(), ["Wi-Fi"])
 
@@ -143,8 +143,8 @@ class Steps(Case):
         """Many go on repeating what has no effect until the person stops them."""
         self.act("open Settings; tap Bluetooth")
         said = self.act("find Wi-Fi; tap Bluetooth; tap Bluetooth; home; tap Settings; tap Bluetooth").text.split("\n")
-        self.assertEqual([line[:18] for line in said[:4]], ["1: «Wi-Fi: Home ne", "2: nothing changed", "3: nothing changed", "6: nothing changed"])
-        self.assertEqual([number for number, line in enumerate(said[:4]) if "3 steps in a row have changed nothing" in line], [2])
+        self.assertEqual([line[:18] for line in said[1:5]], ["1: «Wi-Fi: Home ne", "2: nothing changed", "3: nothing changed", "6: nothing changed"])
+        self.assertEqual([number for number, line in enumerate(said[:5]) if "3 steps in a row have changed nothing" in line], [3])
 
     def test_a_step_that_ends_after_its_touch_says_so(self):
         """It may have had its effect. Whoever repeats it without a look buys twice."""

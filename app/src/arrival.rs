@@ -173,7 +173,7 @@ pub fn draw(c: &Canvas, look: &Look) -> Result<()> {
             c.dot(at.center(), t::CLOSE_LIGHT * s, ink.alpha(light(pressed, hover)))?;
             icons::cross(c, at.center(), t::CLOSE * s, ink.alpha(if hover { t::CLOSE_INK_LIT } else { t::CLOSE_INK }))?;
         } else {
-            Pill { text, icon: None, rank: Rank::Second, size: t::BUTTON_TEXT }.draw(c, at, s, (pressed, hover), ink)?;
+            Pill { text, icon: None, rank: Rank::Second, size: t::BUTTON_TEXT }.draw(c, at, s, (pressed, hover), &look.surface)?;
         }
     }
     Ok(())

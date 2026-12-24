@@ -2,7 +2,7 @@
 
 `mirrorhand/clients.py` finds the AI programs on this PC, enters MirrorHand there as an MCP server and takes it out again. [Decision 23](adr/0023-ai-programs.md) has the reasons, the measurements and the sources.
 
-**Tried with the real programs:** Claude Code 2.1.354 and 2.1.355 and Codex 0.172.0, each with a settings folder of its own and without signing in. Everything about the other programs comes from their documentation, read on 22 and 23 December 2026. No program with a window was started.
+**Tried with the real programs:** Claude Code 2.1.354 and 2.1.355 and Codex 0.172.0, each with a settings folder of its own and without signing in. On 24 December 2026, Codex 0.172.0 also used a real iPhone, signed in with ChatGPT: three sums in the Calculator, all with the right result. The last one took three calls of `act` and 51 s. Everything about the other programs comes from their documentation, read on 22 and 23 December 2026. No program with a window was started.
 
 ## Programs
 

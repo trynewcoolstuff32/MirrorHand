@@ -40,7 +40,7 @@ Where it says «not yet tried on an iPhone», a part is tested only on the PC, w
 
 - Three tools: `look` lists what is on the screen, `act` runs steps, `zoom` gives a picture.
 - 26 kinds of steps such as `open Notes`, `tap "New Note"`, `set "Low Power Mode" on` or `expect Delivered`. One call can hold several, and each one waits for its target.
-- One click connects Claude Code, Codex, Claude Desktop and 8 other [AI programs](docs/CLIENTS.md). Claude Code has used version 1 on a real iPhone. Version 2 has been tried with Claude Code and Codex, on the PC only. Claude Desktop and the 8 others have not been tried, their entries follow the documentation.
+- One click connects Claude Code, Codex, Claude Desktop and 8 other [AI programs](docs/CLIENTS.md). **Codex works:** on 24 December 2026, Codex 0.172.0 used version 2 on a real iPhone. It opened the Calculator, typed the sums and read the results. Claude Code has used version 1 on a real iPhone and version 2 on the PC only. Claude Desktop and the 8 others have not been tried, their entries follow the documentation.
 
 **Skills**, called Automations in the studio, not yet tried on an iPhone
 

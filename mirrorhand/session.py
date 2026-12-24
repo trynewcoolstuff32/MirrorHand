@@ -79,6 +79,8 @@ class Report:
             out.append(f"{self.error.code} {f'step {self.done + 1} of {self.total} ' if many else ''}«{self.failed}»: {self.error.detail}")
             if many:
                 out.append(f"done: {_range(1, self.done) if self.done else 'none'}; not done: {_range(self.done + 1, self.total)}")
+        elif many and self.said:
+            out.append(f"ok, all {self.total} steps done")  # with only «1: opened …» in the answer, Codex took the other steps for not done and did all again
         out += [f"{n}: {text}" if many else text for n, text in self.said]
         if self.screen:
             # Without a word that all is done, a small model looked again and again whether it was

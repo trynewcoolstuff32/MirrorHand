@@ -458,11 +458,13 @@ fn button(c: &Canvas, look: &Look, button: &Button) -> Result<()> {
                 c.fill(&rounded(Rect::around(middle, t::STOP * s, t::STOP * s), t::STOP_CORNER * s), WHITE)?;
             }
         }
-        _ => Pill::of(button).draw(c, at, s, (pressed, hover), ink)?,
+        _ => Pill::of(button).draw(c, at, s, (pressed, hover), &look.surface)?,
     }
     if look.ring == Some(button.press) {
-        let around = at.inset(if at.w > t::RING_IS_WIDE * s { t::RING_WIDE } else { t::RING_ROUND } * s);
-        c.stroke(&rounded(around, around.h / 2.0), t::RING * s, WORKING)?;
+        let wide = at.w > t::RING_IS_WIDE * s;
+        let around = at.inset(if wide { t::RING_WIDE } else { t::RING_ROUND } * s);
+        let corner = if wide { (t::BUTTON_CORNER - t::RING_WIDE) * s } else { around.h / 2.0 };
+        c.stroke(&rounded(around, corner), t::RING * s, look.surface.blue)?;
     }
     Ok(())
 }
@@ -480,12 +482,10 @@ pub fn light(pressed: bool, hover: bool) -> f32 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rank {
     First,
-    /// Yes to a question of the AI.
-    Consent,
     Second,
 }
 
-/// One of the large buttons.
+/// One of the large buttons. It looks like those of the drawer and of the main window.
 pub struct Pill<'a> {
     pub text: &'a str,
     pub icon: Option<icons::Icon>,
@@ -501,31 +501,29 @@ impl Pill<'_> {
             _ => None,
         };
         let rank = match button.press {
-            Press::Pause | Press::Resume | Press::Connect | Press::Back => Rank::First,
-            Press::Yes => Rank::Consent,
+            Press::Pause | Press::Resume | Press::Connect | Press::Back | Press::Yes => Rank::First,
             _ => Rank::Second,
         };
         Pill { text: &button.text, icon, rank, size: t::BUTTON_TEXT }
     }
 
-    pub fn draw(&self, c: &Canvas, at: Rect, s: f32, (pressed, hover): (bool, bool), ink: Color) -> Result<()> {
-        let (shape, light) = (rounded(at, at.h / 2.0), light(pressed, hover));
-        let shade = |color: Color| color.mix(if pressed { BLACK } else { WHITE }, light);
+    pub fn draw(&self, c: &Canvas, at: Rect, s: f32, (pressed, hover): (bool, bool), surface: &Surface) -> Result<()> {
+        let corner = t::BUTTON_CORNER * s;
+        let (shape, light) = (rounded(at, corner), light(pressed, hover));
         let color = match self.rank {
             Rank::First => {
-                c.gradient(&shape, (point(at.x, at.y), shade(t::BLUE[0])), (point(at.x, at.bottom()), shade(t::BLUE[1])))?;
-                WHITE
-            }
-            Rank::Consent => {
-                c.fill(&shape, shade(ASKING))?;
-                BLACK
+                c.fill(&shape, surface.blue.mix(if pressed { BLACK } else { WHITE }, light))?;
+                surface.on_blue
             }
             Rank::Second => {
-                c.fill(&shape, ink.mix(t::BLUE[1], t::SECOND_BLUE).alpha(t::SECOND + light * t::SECOND_LIGHT))?;
-                ink
+                c.fill(&shape, surface.grey)?;
+                let line = s.max(1.0);
+                c.stroke(&rounded(at.inset(line / 2.0), corner - line / 2.0), line, surface.grey_line)?;
+                c.fill(&shape, surface.ink.alpha(light))?;
+                surface.ink
             }
         };
-        let style = Style::new(self.size, s, if self.rank == Rank::Consent { Weight::Medium } else { Weight::Regular }, color);
+        let style = Style::new(self.size, s, Weight::Regular, color);
         let room = at.w - t::BUTTON_AROUND * s;
         let lead = if self.icon.is_some() { t::ICON_ROOM * s } else { 0.0 };
         let wide = c.letters.measure(self.text, &style, room - lead)?.x + 1.0;

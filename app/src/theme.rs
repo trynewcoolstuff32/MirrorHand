@@ -589,7 +589,7 @@ pub mod pick {
 
 /// The card above the clock, and what both cards there have in common.
 pub mod card {
-    use super::{Color, Font, Point, Rect, Shadow, Weight, point, rect, rgb};
+    use super::{Font, Point, Rect, Shadow, Weight, point, rect};
 
     pub const WIDTH: f32 = 387.0;
     pub const CORNER: f32 = 24.0;
@@ -657,6 +657,7 @@ pub mod card {
     pub const SIDE: f32 = 24.0;
     pub const BUTTONS_TOP: f32 = 195.0;
     pub const BUTTON: f32 = 46.0;
+    pub const BUTTON_CORNER: f32 = 12.0;
     pub const BUTTON_GAP: f32 = 14.0;
     pub const BUTTON_TEXT: f32 = 20.0;
     /// Room beside the text, for the symbol, where that is, and its size.
@@ -664,12 +665,6 @@ pub mod card {
     pub const ICON_ROOM: f32 = 30.0;
     pub const ICON_AT: f32 = 9.0;
     pub const ICON: f32 = 19.0;
-    /// The strong blue of the design, brighter where the light falls.
-    pub const BLUE: [Color; 2] = [rgb(0x1C7BFF), rgb(0x0A5CF2)];
-    /// The quiet ones: how blue, how strong, and how much of the light they take.
-    pub const SECOND_BLUE: f32 = 0.18;
-    pub const SECOND: f32 = 0.13;
-    pub const SECOND_LIGHT: f32 = 0.8;
     /// How much a button changes while it is pressed, and under the mouse.
     pub const PRESSED: f32 = 0.16;
     pub const HOVER: f32 = 0.08;
