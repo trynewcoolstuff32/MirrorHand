@@ -1,6 +1,6 @@
 # 34. Connecting again without the person
 
-Status: proposed, 2026-12-23. Tested with a drawn Control Center and real mDNS packets inside one PC. On an iPhone (iOS 26), learning works, and touches without a picture have hit the calculated rows.
+Status: proposed, 2026-12-23. Tested with a drawn Control Center and real mDNS packets inside one PC. On an iPhone (iOS 26), learning works from the first beginning on (24 December 2026), and touches without a picture have hit the calculated rows. The whole way without a picture has not been confirmed yet.
 
 ## Context
 
@@ -15,6 +15,7 @@ Before the mirroring runs, there is no picture. MirrorHand can touch, but it doe
 Learning:
 
 - While the iPhone is mirrored and nothing has moved for 3 s, MirrorHand opens the Control Center and the list, notes both places and closes them again. It chooses nothing in the list.
+- After every beginning, the list in which the person has chosen this PC is still open. MirrorHand closes it once, waits 5 s and then looks as usual. The wait is for the iPhone: it did not ask for receivers in 4 of 4 tries when the list was opened again within 4 s, and it did in 5 of 5 after 8 s or more.
 - A home screen with a moving widget is never still. So it also counts if for 10 s only the same few places have moved, at most 2 % of the picture.
 - The Control Center slides in. One time in five it was read before it stood, and then its symbols lie elsewhere. MirrorHand reads until the symbol has been in the same place twice.
 - A row counts with a name or with its symbol, because the text recognition misses some names. Where the next row would be, the picture has to be empty: a row that was not recognised at all would move the others.

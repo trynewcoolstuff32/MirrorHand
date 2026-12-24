@@ -49,6 +49,7 @@ GREETS = 0.0, 10.0, 30.0, 60.0  # s after its return at which the way may be ope
 LOOKS = 3  # without success, then it stays quiet: the Control Center must not jump up every time
 STILL = 3.0  # s without a movement before the Control Center opens for the first look: the person may be doing something there
 CALM, SPOT, CELL = 10.0, 0.02, 20  # s in which only so much of the screen has moved, always in the same place, count as well: a widget may never stand still
+RESTS = 5.0  # s between closing a list and the next look, which takes some seconds more to open it. Within 4 s the iPhone did not ask again, after 8 s it did
 PULL = 450, 4, 450, 420  # from the top right corner down opens the Control Center
 OPENS = 1.2  # s until it is there
 SLIDES = 6  # looks at it, with a picture, until it stands still
@@ -175,6 +176,7 @@ class Connector:
         self._left, self._greets = -math.inf, []  # when Bluetooth broke off; when to look whether there is something to say
         self._was = ""  # what the picture did at the last look
         self._looked = False  # whether this picture was used for a look at the Control Center, well or not
+        self._tidied, self._rests = False, 0.0  # whether the list of the person was closed since the picture is there; when the next look may come
         self._seen, self._moved = 0, 0.0  # number of the picture, and since when it is this one
         self._picture, self._spot, self._calm = None, None, 0.0  # that picture, the cells that have moved, and since when they are few
         self._closed = threading.Event()
@@ -247,7 +249,7 @@ class Connector:
         elif picture == "asleep" or picture == "waiting" and here and now - self._awake > TOGETHER:
             self._awake = -math.inf
         if picture != "live":
-            self._looked, self._seen, self._picture = False, None, None  # what it was like before the break says nothing about now
+            self._looked, self._seen, self._picture, self._tidied = False, None, None, False  # what it was like before the break says nothing about now
         if store.load("settings.json", {}).get("auto_connect") is not True:
             self._looked, self._seen, self._picture = False, None, None
             if store.load(FILE, {}):  # switched on again, it looks anew
@@ -256,7 +258,7 @@ class Connector:
         iphone = devices.active()
         if not here or not iphone:
             return
-        if picture == "live" and not self._looked and self._is_still(now):
+        if picture == "live" and not self._looked and now >= self._rests and self._is_still(now):
             self._looked = True
             self._learn(iphone["id"])
         elif picture == "waiting" and self._tries and self._next <= now < self._came + FRESH:
@@ -305,6 +307,9 @@ class Connector:
             if not here or _key(ear, others) in known["places"]:
                 return
             before, tile = phone.screen(), None
+            if RECEIVER in before.texts() and _rows(before):
+                self._tidy(phone, before)
+                return
             _note(id, missed=known["missed"] + 1)
             try:
                 _do(phone, "swipe {} {} {} {}".format(*PULL))
@@ -327,6 +332,17 @@ class Connector:
                                               "from": asking.pop()}, missed=0)
             finally:
                 _close(phone, tile, before)
+
+    def _tidy(self, phone, screen):
+        """The person has just chosen this PC, and their list is still open, with the Control Center behind it. The iPhone does not ask for receivers
+        again at once, so the look has to wait. Only once for each beginning: afterwards they have opened it themselves."""
+        if not self._tidied:
+            self._tidied = True
+            _up(phone, screen)
+            tile = self._opened(phone)[1]
+            if tile:
+                _close(phone, tile)
+        self._looked, self._seen, self._rests = False, None, time.monotonic() + RESTS
 
     def _opened(self, phone):
         """-> (the screen, the place of Screen Mirroring), once it has stood in the same place twice, otherwise without a place. One time in five the
@@ -465,6 +481,10 @@ def _is_empty(picture, screen):
     return float(np.ptp(part - np.median(part, axis=0, keepdims=True))) < EMPTY
 
 
+def _up(phone, screen):
+    _do(phone, f"swipe 250 {screen.height - 1:.0f} 250 {screen.height * 0.15:.0f} ms=120")
+
+
 def _close(phone, tile, before=None):
     """First the list, then the Control Center. Only as long as one of them is there, because in an app the same swipe leads home."""
     with contextlib.suppress(PhoneError):
@@ -473,7 +493,7 @@ def _close(phone, tile, before=None):
             now = _tile(screen)
             if before and share.alike(before, screen) or tile and RECEIVER not in screen.texts() and not (now and math.dist(now, tile) < NEAR):
                 return
-            _do(phone, f"swipe 250 {screen.height - 1:.0f} 250 {screen.height * 0.15:.0f} ms=120")
+            _up(phone, screen)
 
 
 def main():

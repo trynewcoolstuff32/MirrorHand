@@ -112,6 +112,7 @@ class Mirrored(IPhone):
     The list has the places that were measured with 2 and 8 receivers beside a picture, and with 5 and 7 without one."""
 
     mirrored, stubborn, silent, comes, tile, network, closes = True, False, False, True, TILE, None, 0
+    both = False  # whether the first swipe closes the list and the Control Center
 
     def _tap(self, x, y, seconds):
         self.places.append((round(x), round(y)))
@@ -126,7 +127,9 @@ class Mirrored(IPhone):
                 return
             if y0 > self.h - 20 and y0 - y > 300:
                 self.finger, self.closes = None, self.closes + 1
-                self._show({"List": "Control Center", "Control Center": getattr(self, "under", "Home")}.get(self.page, "Home"))
+                under = getattr(self, "under", "Home")
+                self._show({"List": under if self.both else "Control Center", "Control Center": under}.get(self.page, "Home"))
+                self.both = False
                 return
         super()._touch(down, x, y)
 
@@ -283,6 +286,29 @@ class Learning(Case):
         self.network.names = HOME
         self.assertEqual(self.places(), places)
         self.assertEqual(self.known()["missed"], 0)
+
+    def test_the_list_in_which_the_person_has_just_chosen_this_pc(self):
+        """It is what stands on the iPhone after every beginning. On 24 December 2026 two looks were wasted on it."""
+        for both in False, True:  # whether one swipe closes the Control Center as well
+            with self.subTest(both):
+                store.save(connect.FILE, {})
+                self.mirrored(False)
+                self.look()
+                self.iphone._go("Notes")
+                self.iphone.under, self.iphone.both = "Notes", both
+                self.iphone._show("List")
+                self.mirrored(True)
+                self.look(1.5)
+                self.assertEqual((self.iphone.page, self.chosen(), self.known()["missed"]), ("Notes", [], 0), "it waits until the iPhone would ask again")
+                self.look(connect.RESTS + 4)
+                self.assertEqual((self.places()["from"], self.known()["missed"], self.iphone.page, self.chosen()), (PHONE, 0, "Notes", ["mirroring"]))
+                self.iphone.log.clear()
+
+    def test_a_list_that_the_person_opens_again_is_left_to_them(self):
+        self.connector._tidied = True
+        self.iphone._show("List")
+        self.look(connect.RESTS + 2)
+        self.assertEqual((self.iphone.page, self.iphone.closes, self.known()["missed"]), ("List", 0, 0))
 
     def test_what_an_older_version_has_learned_is_learned_anew(self):
         """It had the rows as they stand with a picture. Without one, a television can stand there."""
