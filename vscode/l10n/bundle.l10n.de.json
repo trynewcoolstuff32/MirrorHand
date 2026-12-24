@@ -1,0 +1,17 @@
+{
+  "iPhone ready": "iPhone bereit",
+  "{0} has a question": "{0} hat eine Frage",
+  "AI paused": "KI angehalten",
+  "iPhone not connected": "iPhone nicht verbunden",
+  "MirrorHand is not running on this PC.": "MirrorHand läuft auf diesem PC nicht.",
+  "MirrorHand is not running. Start it on this PC, and the iPhone appears here.": "MirrorHand läuft nicht. Starte es auf diesem PC, dann erscheint das iPhone hier.",
+  "No picture yet. On the iPhone, open Control Center, tap Screen Mirroring and choose MirrorHand.": "Noch kein Bild. Öffne auf dem iPhone das Kontrollzentrum, tippe auf «Bildschirmsynchronisierung» und wähle «MirrorHand».",
+  "There are no skills yet. Record one in MirrorHand by doing it once on the iPhone.": "Es gibt noch keine Skills. Nimm in MirrorHand einen auf, indem du ihn einmal auf dem iPhone vormachst.",
+  "Which skill should run on the iPhone?": "Welcher Skill soll auf dem iPhone laufen?",
+  "Skill {0} is running": "Skill {0} läuft",
+  "Looking for the development server": "Entwicklungsserver wird gesucht",
+  "Which website should be tested?": "Welche Website soll getestet werden?",
+  "No development server answers. Start it, or enter the address of the website.": "Kein Entwicklungsserver antwortet. Starte ihn, oder gib die Adresse der Website ein.",
+  "Testing {0} on the iPhone": "{0} wird auf dem iPhone getestet",
+  "What went wrong?": "Was ist schiefgegangen?"
+}

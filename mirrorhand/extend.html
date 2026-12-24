@@ -1,0 +1,448 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<!-- A part of the PC's desktop in Safari on the iPhone or iPad, see extend.py. Plain http in the own Wi-Fi: no crypto.subtle, no wake lock. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>PC Screen</title>
+<link rel="icon" href="data:,">
+<link rel="apple-touch-icon" href="icon.png">
+<style nonce="{nonce}">
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+/* Every touch belongs to the page: no scrolling, no zoom, no text selection, no menu after holding */
+html, body {
+  position: fixed; inset: 0; overflow: hidden; background: #000; color: #fff; touch-action: none; overscroll-behavior: none; cursor: default;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
+}
+html { font: 17px/1.3 -apple-system, system-ui, sans-serif; font: -apple-system-body; }
+/* Without the edges that the camera, the rounded corners and the home indicator need */
+#area {
+  position: fixed; pointer-events: none;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+video { position: fixed; background: #000; touch-action: none; }
+#typing { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; resize: none; }
+#cover {
+  position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; gap: .5rem; text-align: center; background: #000;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+}
+#cover.over { background: rgba(0, 0, 0, .72); }  /* the last picture stays visible behind it */
+h1 { font-size: 1.6rem; line-height: 1.15; letter-spacing: -.02em; }
+#cover p { max-width: 30rem; color: rgba(235, 235, 245, .72); }
+.wheel { width: 2.4rem; height: 2.4rem; margin-bottom: .6rem; border: .24rem solid rgba(255, 255, 255, .22); border-top-color: #fff; border-radius: 50%; animation: turn .9s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+button { font: inherit; color: #fff; border: 0; cursor: pointer; }
+#bar {
+  position: fixed; right: max(.5rem, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); display: grid; padding: .2rem; border-radius: 99rem;
+  background: rgba(44, 44, 46, .78); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 0 0 .5px rgba(255, 255, 255, .22) inset, 0 .3rem 1.4rem rgba(0, 0, 0, .4);
+}
+/* It covers a part of the picture. So after a moment only one button of it stays, in the corner, and there beside the picture if iOS leaves room */
+#bar.calm { opacity: .5; top: auto; bottom: max(1.2rem, env(safe-area-inset-bottom)); right: max(.25rem, (env(safe-area-inset-right) - 52px) / 2); transform: none; }
+#bar.calm button:not(#more), #bar:not(.calm) #more { display: none; }
+#bar button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: none; }
+#bar button[aria-pressed="true"] { background: #fff; color: #000; }
+#bar button:active { background: rgba(255, 255, 255, .24); }
+#bar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#note {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + .8rem); transform: translateX(-50%); width: max-content; max-width: calc(100% - 7rem);
+  padding: .6rem 1.1rem; border-radius: 1.4rem; background: rgb(44, 44, 46); font-size: .9rem; text-align: center; pointer-events: none;
+}
+#guide {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(26rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow: auto;
+  padding: 1.3rem; border-radius: 1.8rem; background: rgb(44, 44, 46); box-shadow: 0 .5rem 3rem rgba(0, 0, 0, .6); touch-action: pan-y;
+}
+#guide h2 { font-size: 1.2rem; line-height: 1.2; }
+#guide ol { padding: .8rem 0 1.1rem 1.4rem; }
+#guide li { padding: .25rem 0 .25rem .2rem; }
+#guide button { display: block; width: 100%; min-height: 50px; border-radius: 1.6rem; background: #0a6cde; font-weight: 600; }
+:focus-visible { outline: 3px solid #409cff; outline-offset: 2px; }
+#typing:focus-visible { outline: 0; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 6s !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="area"></div>
+<video id="video" muted playsinline autoplay disablepictureinpicture disableremoteplayback x-webkit-airplay="deny"></video>
+<textarea id="typing" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="-1"></textarea>
+<div id="bar" role="toolbar" hidden>
+  <button id="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></button>
+  <button id="look"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 8v5M8 10.5h5"/></svg></button>
+  <button id="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></button>
+  <button id="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H5v12h14V9h-3M12 15V3M8.5 6.5 12 3l3.5 3.5"/></svg></button>
+  <button id="full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button id="leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+<div id="note" role="status" hidden></div>
+<div id="guide" role="dialog" aria-labelledby="how" hidden><h2 id="how"></h2><ol><li></li><li></li><li></li></ol><button id="clear"></button></div>
+<div id="cover" role="status"><div class="wheel"></div><h1 id="title"></h1><p id="text"><noscript>This page needs JavaScript. Diese Seite braucht JavaScript.</noscript></p></div>
+<script nonce="{nonce}">
+"use strict";
+const english = {
+  connect: "Connecting to your PC", wait: "One moment.", asks: "Confirm on your PC", allow: "Your PC asks whether this device may show its screen.",
+  lost: "Connection interrupted", again: "Trying again.", over: "Done", close: "You can close this page.", start: "Tap to start the picture",
+  more: "Show the buttons", look: "Move and enlarge the picture", keys: "Keyboard", full: "Full screen", leave: "End", bar: "Extra screen", video: "Screen of your PC",
+  home: "Without the bars of Safari", clear: "OK", first: "Tap Share in Safari. In iOS 26 it is behind the button with the three dots.",
+  second: "Choose “Add to Home Screen”, then “Add”.", third: "Open “PC Screen” from there. From then on your PC does that.",
+  watching: "Viewing only. You turn on control on your PC.", looking: "You are moving the picture. Tap the magnifier to go on working.",
+};
+const german = {
+  connect: "Verbinde mit deinem PC", wait: "Einen Moment.", asks: "Bestätige am PC", allow: "Dein PC fragt, ob dieses Gerät seinen Bildschirm zeigen darf.",
+  lost: "Verbindung unterbrochen", again: "Neuer Versuch.", over: "Fertig", close: "Du kannst diese Seite schließen.", start: "Tippe, um das Bild zu starten",
+  more: "Knöpfe zeigen", look: "Bild verschieben und vergrößern", keys: "Tastatur", full: "Ganzer Bildschirm", leave: "Beenden", bar: "Zusätzlicher Bildschirm", video: "Bildschirm deines PCs",
+  home: "Ohne die Leisten von Safari", clear: "OK", first: "Tippe in Safari auf Teilen. In iOS 26 ist das hinter dem Knopf mit den drei Punkten.",
+  second: "Wähle «Zum Home-Bildschirm», dann «Hinzufügen».", third: "Öffne «PC Screen» von dort. Ab dann macht das dein PC.",
+  watching: "Nur ansehen. Bedienen schaltest du am PC ein.", looking: "Du verschiebst das Bild. Tippe auf die Lupe, um weiterzuarbeiten.",
+};
+const language = navigator.language, isGerman = /^de/i.test(language), words = isGerman ? german : english;
+const say = key => /^de-(CH|LI)/i.test(language) ? words[key].replaceAll("ß", "ss") : words[key];
+const [area, video, typing, bar, note, guide, cover, title, text] =
+  ["area", "video", "typing", "bar", "note", "guide", "cover", "title", "text"].map(id => document.getElementById(id));
+const buttons = ["more", "look", "keys", "home", "full", "leave", "clear"].map(id => document.getElementById(id));
+const [moreButton, lookButton, keysButton, homeButton, fullButton, leaveButton, clearButton] = buttons;
+const sleep = ms => new Promise(wake => setTimeout(wake, ms));
+const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
+let peer, channel, home, over = false, control = false, looking = false;
+
+// ---- Proof that both sides know the key. It stands after the # of the address, and Safari never sends that part.
+// So somebody who listens in the Wi-Fi learns nothing that would let them watch or click.
+
+const primes = [], roots = [], cubes = [];
+for (let n = 2; primes.length < 64; n++) {
+  if (primes.some(p => n % p === 0)) continue;
+  primes.push(n);
+  const part = x => (x - Math.floor(x)) * 2 ** 32 | 0;
+  if (roots.length < 8) roots.push(part(Math.sqrt(n)));
+  cubes.push(part(Math.cbrt(n)));
+}
+function sha256(bytes) {
+  const data = new Uint8Array(bytes.length + 72 >> 6 << 6), view = new DataView(data.buffer), sum = Int32Array.from(roots), w = new Int32Array(64);
+  const turn = (x, by) => x >>> by | x << 32 - by;
+  data.set(bytes);
+  data[bytes.length] = 128;
+  view.setUint32(data.length - 4, bytes.length * 8);
+  for (let at = 0; at < data.length; at += 64) {
+    let [a, b, c, d, e, f, g, h] = sum;
+    for (let t = 0; t < 64; t++) {
+      const x = w[t - 15], y = w[t - 2];
+      w[t] = t < 16 ? view.getInt32(at + 4 * t) : w[t - 16] + w[t - 7] + (turn(x, 7) ^ turn(x, 18) ^ x >>> 3) + (turn(y, 17) ^ turn(y, 19) ^ y >>> 10);
+      const one = h + (turn(e, 6) ^ turn(e, 11) ^ turn(e, 25)) + (e & f ^ ~e & g) + cubes[t] + w[t] | 0;
+      const two = (turn(a, 2) ^ turn(a, 13) ^ turn(a, 22)) + (a & b ^ a & c ^ b & c) | 0;
+      [a, b, c, d, e, f, g, h] = [one + two | 0, a, b, c, d + one | 0, e, f, g];
+    }
+    [a, b, c, d, e, f, g, h].forEach((x, i) => { sum[i] += x; });
+  }
+  sum.forEach((x, i) => view.setInt32(4 * i, x));
+  return data.slice(0, 32);
+}
+function sign(message) {  // HMAC, RFC 2104
+  const bytes = value => new TextEncoder().encode(value), key = new Uint8Array(64), inner = bytes(message);
+  key.set(bytes(location.hash.slice(1, 65)));
+  const joined = (mask, rest) => { const all = new Uint8Array(64 + rest.length); all.set(key.map(b => b ^ mask)); all.set(rest, 64); return sha256(all); };
+  return [...joined(0x5c, joined(0x36, inner))].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// ---- Connection
+
+function show(key, hint, busy = true) {
+  title.textContent = say(key);
+  text.textContent = hint ? say(hint) : "";
+  cover.firstElementChild.hidden = !busy;
+  cover.className = video.videoWidth && busy ? "over" : "";
+  cover.hidden = false;
+  bar.hidden = true;
+}
+
+async function call(path, value) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 40000);
+  try {
+    const reply = await fetch(path, { method: "POST", body: JSON.stringify(value), signal: stop.signal, cache: "no-store" });
+    if (reply.status === 404) finish();  // ended on the PC, or this address belongs to another session
+    return reply.ok ? await reply.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function send(...message) {
+  if (channel?.readyState === "open") channel.send(JSON.stringify(message));
+}
+
+const alive = () => send("alive", Date.now());
+
+function finish() {
+  over = true;
+  typing.blur();
+  peer?.close();
+  video.srcObject = null;
+  show("over", "close", false);
+}
+
+async function connect() {
+  allow(false);  // the PC says again whether it is on
+  peer?.close();
+  const now = peer = new RTCPeerConnection();
+  channel = now.createDataChannel("hands");
+  channel.onopen = () => { alive(); measure(); if (navigator.standalone) send("home"); };
+  channel.onmessage = ({ data }) => { const [kind, value] = JSON.parse(data); ({ control: allow, home: keep, over: finish })[kind]?.(value); };
+  channel.onclose = () => { if (now === peer) again(); };  // another source, or the PC has restarted the sender
+  const line = now.addTransceiver("video", { direction: "recvonly" }), { codecs } = RTCRtpReceiver.getCapabilities("video");
+  const best = codecs.filter(c => /packetization-mode=1/.test(c.sdpFmtpLine));  // H.264: graphics cards encode it, and every iPhone decodes it
+  line.setCodecPreferences([...best, ...codecs.filter(c => !best.includes(c))]);  // the PC takes the first one
+  now.ontrack = ({ track }) => { video.srcObject = new MediaStream([track]); play(); };
+  now.onconnectionstatechange = () => { if (now === peer && /failed|disconnected/.test(now.connectionState)) again(); };
+  await now.setLocalDescription();
+  for (let i = 0; i < 40 && now.iceGatheringState !== "complete"; i++) await sleep(50);
+  const offer = now.localDescription.sdp;
+  while (now === peer && !over) {
+    if (document.hidden) { await sleep(200); continue; }  // the PC takes every question as a sign that somebody can see this page
+    const { number } = await call("number", {}) || {};
+    const reply = number && await call("connect", { number, offer, proof: sign(`page ${number} ${offer}`) });
+    if (over) return;
+    if (reply?.answer && reply.proof === sign(`pc ${number} ${reply.answer}`)) return now.setRemoteDescription({ type: "answer", sdp: reply.answer });
+    if (reply?.asks) show("asks", "allow");
+    else if (cover.hidden || title.textContent === say("asks")) show("lost", "again");
+    await sleep(reply ? 500 : 1000);
+  }
+}
+
+let trying = false;
+async function again() {
+  if (over || trying) return;
+  trying = true;
+  show("lost", "again");
+  await connect().catch(() => sleep(1000));
+  trying = false;
+  for (let i = 0; i < 80 && !/connected|closed/.test(peer.connectionState); i++) await sleep(100);
+  if (peer.connectionState !== "connected") again();
+}
+
+async function play() {
+  try {
+    await video.play();
+  } catch (problem) {
+    if (problem.name === "NotAllowedError") show("start", "", false);  // Safari wants a touch first, for example in low power mode
+  }
+}
+
+video.addEventListener("resize", place);
+video.addEventListener("playing", () => {
+  if (over) return;
+  cover.hidden = true;
+  bar.hidden = false;
+  wake();
+  place();
+  send("live");
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { forget(); return send("hidden"); }
+  alive();
+  if (peer?.connectionState === "connected") play();
+  else again();
+});
+
+// ---- Where the picture is
+
+const look = { scale: 1, x: 0, y: 0, spot: .5 };  // x and y: how far the picture has been moved from the middle
+
+function place() {
+  const box = area.getBoundingClientRect(), wide = video.videoWidth || 16, high = video.videoHeight || 10;
+  const scale = Math.min(box.width / wide, box.height / high) * look.scale, width = wide * scale, height = high * scale;
+  const room = (long, short) => Math.max(0, (long - short) / 2);
+  look.x = clamp(look.x, -room(width, box.width), room(width, box.width));
+  look.y = clamp(look.y, -room(height, box.height), room(height, box.height));
+  let top = box.top + (box.height - height) / 2 + look.y;
+  const seen = visualViewport.height;  // less with the keyboard: then the place of the last touch stays in view
+  if (seen < box.bottom - 80) top = clamp(seen / 2 - look.spot * height, seen - height, box.top);
+  Object.assign(video.style, { width: `${width}px`, height: `${height}px`, left: `${box.left + (box.width - width) / 2 + look.x}px`, top: `${top}px` });
+}
+
+function measure() {
+  place();
+  const box = area.getBoundingClientRect();
+  send("size", Math.round(box.width), Math.round(box.height));
+}
+visualViewport.addEventListener("resize", place);
+addEventListener("resize", () => { forget(); measure(); });
+
+// ---- Fingers and pencil. The PC always gets everything that is on the glass, and the time: what arrives too late does not count
+
+const down = new Map();  // by pointerId: the kind, what the PC has to know (spot), and where it was last on the glass (x, y)
+let calm = 0;
+
+function report(kind, cancelled = false) {
+  if (control && !looking) send(kind, Date.now(), [...down].filter(([, at]) => at.kind === kind).map(([id, at]) => [id, ...at.spot]), cancelled);
+}
+
+// Whatever is on the glass counts again only once it was lifted. Otherwise it would click on something the person has not seen yet
+function forget() {
+  down.clear();
+  for (const kind of ["touch", "pen"]) report(kind, true);
+}
+
+function where(event) {
+  const box = video.getBoundingClientRect();
+  return [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
+}
+
+function remind(key) {
+  note.textContent = say(key);
+  note.hidden = false;
+  clearTimeout(remind.timer);
+  remind.timer = setTimeout(() => { note.hidden = true; }, 2600);
+}
+
+function wake() {
+  bar.classList.remove("calm");
+  clearTimeout(calm);
+  calm = setTimeout(() => bar.classList.toggle("calm", !looking), 4000);
+}
+bar.addEventListener("click", wake);  // not sooner: another button would come up under the finger
+
+document.addEventListener("pointerdown", event => {
+  if (!cover.hidden) return void (video.srcObject && play());
+  const [x, y] = where(event);
+  if (event.target.closest("#bar, #guide") || x < 0 || x > 1 || y < 0 || y > 1) return;
+  if (document.activeElement !== typing) event.preventDefault();
+  if (!control) remind("watching");
+  look.spot = y;
+  const kind = event.pointerType === "pen" ? "pen" : "touch";
+  down.set(event.pointerId, { kind, spot: spot(event), x: event.clientX, y: event.clientY });
+  report(kind);
+  setTimeout(() => { if (down.has(event.pointerId)) report(kind); }, 12);  // Windows shows programs a finger only once it hears of it again, at least 8 ms later
+});
+document.addEventListener("pointermove", event => {
+  const at = down.get(event.pointerId);
+  if (!at) return;
+  if (looking || !control) return pan(event, at);
+  at.spot = spot(event);
+  report(at.kind);
+});
+for (const name of ["pointerup", "pointercancel"]) {
+  document.addEventListener(name, event => {
+    const at = down.get(event.pointerId);
+    if (down.delete(event.pointerId)) report(at.kind, name === "pointercancel");
+  });
+}
+function spot(event) {
+  const place = where(event).map(v => clamp(v, 0, 1));
+  return event.pointerType === "pen" ? [...place, event.pressure, event.tiltX, event.tiltY] : place;
+}
+// While a finger rests there are no events, but without news the PC takes it back
+setInterval(() => { for (const kind of new Set([...down.values()].map(at => at.kind))) report(kind); }, 100);
+// Otherwise Safari would show its magnifier or zoom
+for (const name of ["touchstart", "touchmove", "gesturestart", "dblclick", "contextmenu", "selectstart"]) {
+  document.addEventListener(name, event => { if (!event.target.closest?.("#bar, #guide")) event.preventDefault(); }, { passive: false });
+}
+
+// One finger moves the enlarged picture, two enlarge it
+function pan(event, finger) {
+  const others = [...down.values()].filter(f => f !== finger), [dx, dy] = [event.clientX - finger.x, event.clientY - finger.y];
+  const box = area.getBoundingClientRect(), middle = [box.left + box.width / 2, box.top + box.height / 2];
+  if (others.length) {
+    const [other] = others, far = (x, y) => Math.max(20, Math.hypot(x - other.x, y - other.y));
+    const by = clamp(look.scale * far(event.clientX, event.clientY) / far(finger.x, finger.y), 1, 6) / look.scale;
+    const at = [(event.clientX + other.x) / 2 - middle[0], (event.clientY + other.y) / 2 - middle[1]];
+    look.x = at[0] + (look.x - at[0]) * by + dx / 2;
+    look.y = at[1] + (look.y - at[1]) * by + dy / 2;
+    look.scale *= by;
+  } else {
+    look.x += dx;
+    look.y += dy;
+  }
+  Object.assign(finger, { x: event.clientX, y: event.clientY });
+  place();
+}
+
+// ---- Keyboard. The field always holds one character, so that deleting is noticed
+
+function empty() {
+  typing.value = " ";
+  typing.setSelectionRange(1, 1);
+}
+typing.addEventListener("focus", empty);
+typing.addEventListener("blur", () => { keysButton.setAttribute("aria-pressed", "false"); place(); });
+typing.addEventListener("input", event => {
+  if (event.isComposing) return;
+  if (!typing.value) send("key", "backspace", []);
+  typing.value.slice(1).split("\n").forEach((line, i) => {
+    if (i) send("key", "enter", []);
+    if (line) send("text", line);
+  });
+  empty();
+});
+typing.addEventListener("compositionend", () => typing.dispatchEvent(new InputEvent("input")));
+const NAMES = { Escape: "esc", Tab: "tab", ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Home: "home", End: "end",
+  PageUp: "pageup", PageDown: "pagedown", Delete: "delete" };
+typing.addEventListener("keydown", event => {  // of a real keyboard
+  const held = [...(event.metaKey || event.ctrlKey ? ["ctrl"] : []), ...(event.altKey ? ["alt"] : []), ...(event.shiftKey ? ["shift"] : [])];
+  const name = NAMES[event.key] || (/^F\d+$/.test(event.key) || (held.includes("ctrl") && /^[a-z0-9]$/i.test(event.key)) ? event.key.toLowerCase() : "");
+  if (!name || event.isComposing) return;
+  event.preventDefault();
+  send("key", name, held);
+});
+
+// ---- Buttons
+
+function allow(yes) {
+  if (control !== yes) forget();
+  control = yes;
+  if (!yes) typing.blur();
+  lookButton.hidden = keysButton.hidden = !yes;
+}
+
+// On the iPhone only a page on the Home Screen gets the whole screen. It needs the address that stays the same: by the name of the PC, or by its number
+function keep(addresses) {
+  home = addresses;
+  homeButton.hidden = navigator.standalone !== false || document.fullscreenEnabled;
+  guide.hidden = homeButton.hidden || !lasting();
+}
+const lasting = () => home.some(address => address.endsWith(location.hash));
+homeButton.onclick = async () => {
+  if (lasting()) { guide.hidden = false; return; }
+  const found = await fetch(home[0].split("#")[0], { mode: "no-cors" }).then(() => true, () => false);
+  location.replace(home[found ? 0 : 1]);
+};
+clearButton.onclick = () => { guide.hidden = true; };
+
+lookButton.onclick = () => {
+  forget();
+  looking = !looking;
+  lookButton.setAttribute("aria-pressed", looking);
+  if (looking && look.scale === 1) { look.scale = 2; place(); }
+  if (looking) remind("looking");
+};
+keysButton.onclick = () => {
+  const open = document.activeElement === typing;
+  open ? typing.blur() : typing.focus({ preventScroll: true });
+  keysButton.setAttribute("aria-pressed", !open);
+};
+fullButton.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: "hide" });
+leaveButton.onclick = () => { send("leave"); finish(); };
+
+document.documentElement.lang = isGerman ? "de" : "en";
+for (const button of buttons) button.setAttribute("aria-label", say(button.id));
+document.getElementById("how").textContent = say("home");
+["first", "second", "third"].forEach((step, i) => { guide.querySelectorAll("li")[i].textContent = say(step); });
+clearButton.textContent = say("clear");
+bar.setAttribute("aria-label", say("bar"));
+video.setAttribute("aria-label", say("video"));
+fullButton.hidden = !document.fullscreenEnabled;
+homeButton.hidden = true;
+allow(false);
+place();
+show("connect", "wait");
+setInterval(() => { if (!document.hidden) alive(); }, 1000);
+connect().catch(again);
+</script>
+</body>
+</html>

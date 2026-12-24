@@ -2,6 +2,7 @@
 __pycache__/
 *.log
 .token
+.receiver
 .screen_state.json
 .screen_crop.json
 # Rohaufnahmen zeigen Privates
@@ -13,3 +14,14 @@ launch/video/*/
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+.coverage*
+.ruff_cache/
+
+# Made by build.cmd and installer/build.py
+uxplay/out/
+uxplay/bin/
+uxplay/lib/
+uxplay/source/
+uxplay/licenses/
+uxplay/new/
+installer/out/

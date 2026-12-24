@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: FSL-1.1-MIT
+//! MirrorHand's window: the mirrored iPhone as a floating object on the Windows desktop.
+
+pub mod anim;
+pub mod api;
+pub mod app;
+pub mod arrival;
+pub mod bar;
+pub mod canvas;
+pub mod card;
+pub mod clock;
+pub mod content;
+pub mod control;
+pub mod devices;
+pub mod frames;
+pub mod geometry;
+pub mod gpu;
+pub mod icons;
+pub mod island;
+pub mod keys;
+pub mod log;
+pub mod menu;
+pub mod phone;
+pub mod place;
+pub mod png;
+pub mod render;
+pub mod service;
+pub mod settings;
+pub mod shared;
+pub mod shell;
+pub mod text;
+pub mod theme;
+pub mod times;
+pub mod touch;
+pub mod waiting;
+pub mod window;
+pub mod words;

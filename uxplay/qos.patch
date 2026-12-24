@@ -1,0 +1,106 @@
+Changed by the MirrorHand project on 2026-12-23: accepted connections ask Windows for the class «audio and video» (qWAVE).
+For UxPlay, commit 026f9ba0a59d41002958e32f594c50d4be12c687, and under its license, GPL-3.0-or-later. Reasons: docs/adr/0027
+
+diff --git a/lib/CMakeLists.txt b/lib/CMakeLists.txt
+index e6a9fdc..6bf1f88 100644
+--- a/lib/CMakeLists.txt
++++ b/lib/CMakeLists.txt
+@@ -76,7 +76,8 @@ elseif( WIN32 )
+                          llhttp
+                          wsock32
+ 			 iphlpapi
+-                         ws2_32 )
++                         ws2_32
++                         qwave )
+ else()
+   target_link_libraries( airplay PUBLIC
+           pthread
+diff --git a/lib/httpd.c b/lib/httpd.c
+index 9e94b01..8fef47d 100644
+--- a/lib/httpd.c
++++ b/lib/httpd.c
+@@ -304,6 +304,8 @@ httpd_accept_connection(httpd_t *httpd, int server_fd, int is_ipv6)
+         return -1;
+     }
+ 
++    netutils_set_urgent(fd);
++
+     local_saddrlen = sizeof(local_saddr);
+     ret = getsockname(fd, (struct sockaddr *)&local_saddr, &local_saddrlen);
+     if (ret == -1) {
+diff --git a/lib/netutils.c b/lib/netutils.c
+index 1ac3049..0a8f72c 100644
+--- a/lib/netutils.c
++++ b/lib/netutils.c
+@@ -22,6 +22,10 @@
+ 
+ #include "compat.h"
+ 
++#ifdef _WIN32
++#include <qos2.h>
++#endif
++
+ #if defined(__APPLE__) && defined(UXPLAY_HAVE_APPLE_P2P)
+ #ifndef SO_RECV_ANYIF
+ /* XNU's private socket option for unrestricted inbound processing. */
+@@ -60,6 +64,35 @@ netutils_cleanup()
+ #endif
+ }
+ 
++#ifdef _WIN32
++static HANDLE qos = NULL;
++
++static BOOL CALLBACK
++netutils_open_qos(PINIT_ONCE once, PVOID parameter, PVOID *context)
++{
++    QOS_VERSION version = { 1, 0 };
++    if (!QOSCreateHandle(&version, &qos)) {
++        qos = NULL;
++    }
++    return TRUE;
++}
++#endif
++
++/* Send on this connection in the Wi-Fi class for audio and video. The PC sends little on it, mostly TCP acknowledgements,
++ * but the client stops its video when they are late. Some Wi-Fi drivers hold back ordinary traffic for a second or longer. */
++void
++netutils_set_urgent(int fd)
++{
++#ifdef _WIN32
++    static INIT_ONCE once = INIT_ONCE_STATIC_INIT;
++    QOS_FLOWID flow = 0;
++    InitOnceExecuteOnce(&once, netutils_open_qos, NULL, NULL);
++    if (qos) {
++        QOSAddSocketToFlow(qos, (SOCKET) fd, NULL, QOSTrafficTypeAudioVideo, QOS_NON_ADAPTIVE_FLOW, &flow);
++    }
++#endif
++}
++
+ /* for p2p support (macOS only ) */
+ #if defined(__APPLE__) && defined(UXPLAY_HAVE_APPLE_P2P)
+ static int peer_to_peer = 0;
+diff --git a/lib/netutils.h b/lib/netutils.h
+index 42e3cf1..83fdef7 100644
+--- a/lib/netutils.h
++++ b/lib/netutils.h
+@@ -18,6 +18,7 @@
+ int netutils_init();
+ void netutils_cleanup();
+ int netutils_init_socket(unsigned short *port, int use_ipv6, int use_udp);
++void netutils_set_urgent(int fd);
+ unsigned char *netutils_get_address(void *sockaddr, int *length, unsigned int *zone_id, unsigned short *port);
+ int netutils_parse_address(int family, const char *src, void *dst, int dstlen);
+ 
+diff --git a/lib/raop_rtp_mirror.c b/lib/raop_rtp_mirror.c
+index 3abdda2..23a0e34 100644
+--- a/lib/raop_rtp_mirror.c
++++ b/lib/raop_rtp_mirror.c
+@@ -253,6 +253,8 @@ raop_rtp_mirror_thread(void *arg)
+                 break;
+             }
+ 
++            netutils_set_urgent(stream_fd);
++
+             // We're calling recv for a certain amount of data, so we need a timeout
+             struct timeval tv;
+             tv.tv_sec = 0;

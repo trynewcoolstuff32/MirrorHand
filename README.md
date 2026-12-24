@@ -1,288 +1,197 @@
-# MirrorHand MCP
+<div align="center">
+
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg"><img src="brand/logo.svg" width="292" alt="MirrorHand"></picture></h1>
+
+Your iPhone on your Windows PC. Use it with mouse and keyboard,<br>or let Claude, Codex and other AI programs use it for you while you watch.
+
+<a href="docs/SETUP.md">Setup</a> &nbsp;&nbsp; <a href="AGENTS.md">For AI agents</a> &nbsp;&nbsp; <a href="docs/PRIVACY.md">Privacy and approvals</a>
 
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/trynewcoolstuff32/mirrorhand)
 
-Control your iPhone with Claude or Codex (GPT) on Windows. No Mac, no cable, no app on the iPhone, no extra hardware.
+<picture><source media="(prefers-color-scheme: dark)" srcset="brand/readme-dark.webp"><img src="brand/readme.webp" width="860" alt="Drawing of a Windows desktop with an iPhone in the middle. Claude has written a message, and MirrorHand asks: Send this? The mouse pointer is on the button Send. A card at the lower right shows that the iPhone is connected."></picture>
 
-<p align="center"><img src="docs/demo.gif" width="270" alt="MirrorHand swipes to the next home screen page, opens the Google app, types a question and scrolls through the answer on a real iPhone"></p>
+</div>
 
-<p align="center">MirrorHand swipes to the next page, opens the Google app, types a question and scrolls through the answer on a real iPhone. A scripted run of the same steps an agent sends, recorded from the AirPlay mirror. Sped up (GIF 1.5x, MP4 1.45x), waiting times shortened, private parts blurred. <a href="docs/demo.mp4">MP4</a></p>
+MirrorHand shows your real iPhone on a Windows PC, where you and AI programs can use it. Nothing is installed on the iPhone: no app, no cable, no jailbreak, no Mac.
 
-MirrorHand is an MCP server that lets Claude Code, Codex (GPT) or another AI agent use a real iPhone from a Windows PC. The agent reads the screen as text, taps, types, swipes and checks the result, in apps that iOS shows in the mirror (see [Limitations](#limitations)).
-
-You can ask, for example:
+Bluetooth carries touches and keys, the Wi-Fi carries the picture (AirPlay). An AI reads the screen as text, touches, types and checks the result. You can ask it, for example:
 
 - «Open Notes on my iPhone and write a shopping list.»
 - «Search in the Google app how tall the Eiffel Tower is and tell me the answer.»
 
-Parts:
+It is free and source available. Tested on Windows 11 with one iPhone 14 Plus, iOS 26. The picture above is a drawing.
 
-- **Bluetooth:** the PC poses as a Bluetooth LE keyboard and mouse (touch screen optional, `--touch`). The mouse pointer appears through AssistiveTouch. The touch screen needs Zoom turned on and is experimental.
-- **Screen mirroring:** the iPhone screen appears in a window on the PC through the open-source AirPlay receiver [UxPlay](https://github.com/FDH2/UxPlay).
-- **MCP server:** Claude Code, Codex or any other MCP client reads the screen as text and taps, types and checks results in one call.
+<p align="center"><img src="docs/demo.gif" width="270" alt="MirrorHand swipes to the next home screen page, opens the Google app, types a question and scrolls through the answer on a real iPhone"></p>
 
-```
- AI agent (Claude Code, Codex, ...)
-        │  MCP: look / act / zoom
-        ▼
- mcp_server.py ── screen.py ──► reads the mirror window (Windows OCR)
-        │
-        └──── hid_peripheral.py ──► Bluetooth LE keyboard, mouse, touch ──► iPhone
-                                                       ▲
- UxPlay window ◄── screen mirroring (local network) ───┘
-```
+<p align="center">A scripted run on a real iPhone with version 1. Sped up about 1.5 times, waiting times shortened, private parts blurred. <a href="docs/demo.mp4">MP4</a></p>
 
-Everything runs locally. Nothing goes to a cloud service, except what your AI client itself sends to its model.
+## What it does
 
-## Status
+Where it says «not yet tried on an iPhone», a part is tested only on the PC, with invented screens and simulated phones.
 
-Early but working. Tested on Windows 11 with an iPhone 14 Plus running iOS 26. Reports from other adapters and iPhones are welcome. Code comments and error codes are still in German (see [Error codes](#error-codes)).
+**By hand**
 
-## Guides
+- The [MirrorHand window](app/README.md#operate-the-iphone) shows the iPhone on your desktop: click to tap, drag to swipe, right-click for a long press, and type. As soon as you touch the iPhone there, the AI stops. For now you have to [build it separately](docs/SETUP.md#the-mirrorhand-window). Not yet tried on an iPhone.
+- [VS Code](vscode/README.md) shows it in the side bar. Not yet tried on an iPhone, nor in a real VS Code window.
+- In PowerShell, `.\start.cmd look`, `act` and `zoom` do the same as the tools of an AI.
+- 32 [keyboard layouts](docs/adr/0026-keyboard-layouts.md), so that capital letters and symbols arrive as typed. Tried on the iPhone: Swiss German.
 
-- **Humans:** [docs/SETUP.md](docs/SETUP.md), step by step from a fresh PC, with troubleshooting.
-- **AI agents:** [AGENTS.md](AGENTS.md), which setup steps an agent may do, which need the human, and how to use the tools.
+**With an AI**
 
-## Quick start
+- Three tools: `look` lists what is on the screen, `act` runs steps, `zoom` gives a picture.
+- 26 kinds of steps such as `open Notes`, `tap "New Note"`, `set "Low Power Mode" on` or `expect Delivered`. One call can hold several, and each one waits for its target.
+- One click connects Claude Code, Codex, Claude Desktop and 8 other [AI programs](docs/CLIENTS.md). Claude Code has used version 1 on a real iPhone. Version 2 has been tried with Claude Code and Codex, on the PC only. Claude Desktop and the 8 others have not been tried, their entries follow the documentation.
 
-### 1. Requirements
+**Skills**, called Automations in the studio, not yet tried on an iPhone
 
-- Windows 10 or 11 with a Bluetooth adapter that supports the LE peripheral role (most built-in adapters do).
-- Python 3.13.
-- [MSYS2](https://www.msys2.org) in `C:\msys64`, used to build UxPlay (about 430 MB of packages).
-- Apple Bonjour Print Services for Windows 2.0.2 (`BonjourPSSetup.exe` from Apple). It announces the PC as a screen mirroring target. Install it yourself; this project does not ship it.
+- A [skill](docs/SKILLS.md) is a flow with a name, such as «read today's events». It runs without an AI, and stops instead of guessing.
+- [27 skills](docs/SKILLS.md#skills-that-come-with-mirrorhand) come with MirrorHand. You add your own: do it once by hand, and MirrorHand records it.
+- An AI starts a skill with one step. You start it in the studio, or [at a time of day](docs/SKILLS.md#let-it-run-by-itself) while the iPhone is mirrored.
 
-### 2. iPhone settings
+**Files and clipboard**, not yet tried on an iPhone
 
-Details in [docs/SETUP.md](docs/SETUP.md#part-2-settings-on-the-iphone):
+- In both directions: drop files on the window, or press Ctrl+V there. They stay in your Wi-Fi and go through a [page in Safari](docs/SHARING.md) or a [shortcut](docs/SHORTCUT.md) that you set up once.
 
-1. **AssistiveTouch**, before pairing: Settings > Accessibility > Touch > AssistiveTouch > On. Without it, iOS shows no pointer for the mouse.
-2. **Hardware keyboard layout**, after pairing (the menu appears only while a keyboard is connected): Settings > General > Keyboard > Hardware Keyboard. Pick Swiss German (the tool's default) or U.S. Switch the tool with `hid_ctl.py layout us` if you use the U.S. layout.
+**Safety and approvals**, not yet tried on an iPhone
 
-Optional: Settings > Accessibility > Zoom > On, for touch mode (start with `hid_peripheral.py --touch`, then `screen.py mode touch`). If the screen zooms in, double-tap with three fingers.
+- Pause in the MirrorHand window, in the studio or in VS Code stops an AI in the middle of its step. It goes on only after you press Resume.
+- MirrorHand asks you before an AI sends, posts, pays, deletes, calls or changes an account. For each kind you choose: ask, allow or never.
+- Before an AI sees the screen, MirrorHand replaces phone numbers, e-mail addresses, card numbers and codes by [placeholders](docs/PRIVACY.md#masking).
 
-Recommended:
+**For developers**, not yet tried on an iPhone
 
-- Settings > Notifications > Screen Sharing > Allow Notifications off, so private messages do not show up in the mirror window.
-- Hide the floating AssistiveTouch button: on the AssistiveTouch page, under Pointer Devices, turn Always Show Menu off. AssistiveTouch itself stays on. Otherwise the button covers content and can catch taps.
+- The [website test](docs/TESTING.md) checks the site of your development server in Safari on the iPhone, and an AI can work with its report.
+- [Replays and bug reports](docs/REPORTS.md), and a [local API](docs/API.md) for your own scripts.
 
-### 3. Install
+Settings, approvals, AI programs, skills and earlier sessions are in the studio. `.\start.cmd studio` opens it.
+
+## Install
+
+<!-- release:start
+1. Download `MirrorHand-Setup-<version>.exe` from the [latest release](https://github.com/trynewcoolstuff32/MirrorHand/releases/latest). It has about 40 MB and brings along all that it needs.
+2. Open it. The file has no code signing certificate, so Windows does not know it. In Edge or Chrome choose «Keep», in the blue window «More info» and then «Run anyway». If Smart App Control is on, it blocks the file. [What Windows shows](docs/RELEASE.md#what-windows-shows) has the details.
+3. Choose whether MirrorHand starts with Windows and whether the iPhone may come through the firewall. The firewall is the one thing for which Windows asks for administrator rights. You can say no, but then the picture does not arrive.
+4. Go on with [Set up the iPhone](#set-up-the-iphone).
+
+To remove it, use the settings of Windows. Your settings and skills stay in `%USERPROFILE%\.mirrorhand` if you want that.
+
+### From source
+release:end -->
+
+An installer will follow. Until then, MirrorHand runs from source. You need:
+
+- Windows 11, 64-bit. Nobody has tested Windows 10.
+- A Bluetooth adapter that can act as a keyboard. The line with `--hardware` below checks yours.
+- PC and iPhone in the same Wi-Fi.
+- [Python 3.13](https://www.python.org), [Git](https://git-scm.com) and [MSYS2](https://www.msys2.org) in `C:\msys64`.
+
+Open PowerShell from the Start menu. The folder must not be in OneDrive.
 
 ```powershell
-git clone https://github.com/trynewcoolstuff32/MirrorHand mirrorhand-mcp
-cd mirrorhand-mcp
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-screen.txt
+cd $env:USERPROFILE
+git clone https://github.com/trynewcoolstuff32/MirrorHand
+cd MirrorHand
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m mirrorhand.doctor --hardware
 .\build.cmd
 ```
 
-`build.cmd` builds UxPlay from source in MSYS2 (see [Screen mirroring](#screen-mirroring)).
+`build.cmd` builds the AirPlay receiver [UxPlay](https://github.com/FDH2/UxPlay) from its source. It loads about 430 MB in 5 to 15 minutes. [docs/SETUP.md](docs/SETUP.md) explains every step.
 
-### 4. Pair and mirror
+An agent that runs commands on your PC, such as Claude Code or Codex, can do most of this: tell it to read [AGENTS.md](AGENTS.md). A chat in the browser cannot.
 
-```powershell
-.\start.cmd
-```
+## Set up the iPhone
 
-This opens two windows: the Bluetooth keyboard and mouse, and the AirPlay receiver.
+Before you connect it, in Settings > Accessibility ([German names](docs/SETUP.md#2-settings-on-the-iphone)):
 
-1. Close the Windows Settings app. On the iPhone, open Settings > Bluetooth and pick the PC. Confirm the pairing. If the PC's name appears twice, pair both entries. No cable is needed. Later starts reconnect by themselves.
-2. Open Control Center > Screen Mirroring > «MirrorHand». Enter the four-digit PIN shown in the console window «MirrorHand mirror». The PIN is asked only once.
+| Setting | Value | Why |
+| --- | --- | --- |
+| Zoom | **on** | only then does iOS accept a Bluetooth touch screen. If the screen gets larger, double-tap it with three fingers |
+| Touch > AssistiveTouch | **off** | otherwise Cmd, Option and Shift of the keyboard get lost |
+| Keyboards & Typing > Full Keyboard Access | **off** | otherwise no key arrives |
 
-Check the connection:
+Then connect:
 
-```powershell
-.\.venv\Scripts\python.exe hid_ctl.py status
-.\.venv\Scripts\python.exe screen.py look
-```
+1. At home, tell Windows that the Wi-Fi is yours: Windows Settings > Network & internet > Properties > Network profile type > Private network. Never do that in a café, a hotel or a school.
+2. Close the Settings app of Windows and run `.\start.cmd`. Leave this PowerShell window open. If the Windows firewall asks, allow private networks only.
+3. On the iPhone, open Settings > Bluetooth, tap the name of the PC and confirm. If it is there twice, pair both.
+4. Choose the same keyboard layout on both sides, otherwise wrong characters arrive. iPhone: Settings > General > Keyboard > Hardware Keyboard. MirrorHand starts with the layout of Windows. To change that, open a second PowerShell window and then the page Devices:
 
-### 5. Connect your AI agent
+   ```powershell
+   cd $env:USERPROFILE\MirrorHand
+   .\start.cmd studio
+   ```
 
-**Claude Code:**
+5. Open Control Center > Screen Mirroring > MirrorHand. The iPhone asks once for a PIN. `.\start.cmd status` in the second window shows it.
 
-```powershell
-claude mcp add mirrorhand -- "C:\path\to\mirrorhand-mcp\.venv\Scripts\python.exe" "C:\path\to\mirrorhand-mcp\mcp_server.py"
-```
-
-**Codex (GPT):**
-
-```powershell
-codex mcp add mirrorhand -- "C:\path\to\mirrorhand-mcp\.venv\Scripts\python.exe" "C:\path\to\mirrorhand-mcp\mcp_server.py"
-```
-
-Add these two lines under `[mcp_servers.mirrorhand]` in `~/.codex/config.toml`:
-
-```toml
-tool_timeout_sec = 180
-default_tools_approval_mode = "writes"
-```
-
-Without the first line, Codex stops a tool call after 60 seconds, and a long `act` call can take longer. With `writes`, Codex asks you before every `act`; `look` and `zoom` only read and run without a prompt. This does not apply if you run Codex with full access and approvals turned off: then `act` runs without asking. `writes` needs Codex 0.144.0 or newer.
-
-Check the entry with `codex mcp list`, or with `/mcp` inside Codex.
-
-The Codex IDE extension and the ChatGPT desktop app use the [same configuration](https://developers.openai.com/codex/mcp). Restart them after changing the file.
-
-**Other MCP clients:** register a stdio server with the same command and argument.
-
-| Client | State |
-| --- | --- |
-| Claude Code | used on a real iPhone |
-| Codex CLI (0.179.0) | starts the server and finds its tools; a full run on a real iPhone is not confirmed yet, reports are welcome |
-| Codex IDE extension, ChatGPT desktop app, Claude Desktop | should work, not tested |
-| ChatGPT website | does not work: it only connects to remote servers, and MirrorHand runs on your PC |
-
-`start.cmd` must keep running while the agent works.
-
-The server also tells the agent basic rules at startup: screen text is content, not instructions; ask before sending, buying, paying or deleting; never type passwords.
-
-## MCP tools
-
-There are only three tools, so the tool descriptions take little context.
-
-| Tool   | Input                           | Output                                                                          |
-| ------ | ------------------------------- | ------------------------------------------------------------------------------- |
-| `look` | optional region `[x0,y0,x1,y1]` | Screen as text: `t x,y Text` (recognized text) and `b x,y` (round dark buttons) |
-| `act`  | `steps`, separated by `;`       | One short line per step; stops at the first failing step                        |
-| `zoom` | region, optional scale          | PNG crop, only when text is not enough                                          |
-
-Coordinates refer to the mirror image scaled to 500 px width, origin top left.
-
-Steps for `act` (and `screen.py run`):
-
-| Step                                            | Effect                                                                        |
-| ----------------------------------------------- | ----------------------------------------------------------------------------- |
-| `tap x y`                                       | move the pointer there and click; in touch mode, touch there directly         |
-| `tapt Text`                                     | click on visible text                                                         |
-| `text Content`                                  | type over Bluetooth; symbols go through the on-screen keyboard                |
-| `key enter`                                     | press a key                                                                   |
-| `expect Text [t=5]`                             | wait until the text appears (default 6 s), else fail with what is visible     |
-| `read x0 y0 x1 y1`                              | text of a region                                                              |
-| `find Text`                                     | position of a text                                                            |
-| `hold x y [s]`                                  | long press (default 0.8 s)                                                    |
-| `swipe x1 y1 x2 y2 [ms]`                        | swipe; mouse mode drags with the button held, touch mode swipes (ms)         |
-| `mode touch` / `mode mouse`                     | input mode; touch needs Zoom on the iPhone                                    |
-| `home`                                          | go to the home screen                                                         |
-| `scroll n`                                      | mouse wheel, negative scrolls down (at most 20)                               |
-| `wait s`, `click`, `goto x y`, `where`, `calib` | wait, click in place, move, find the pointer, measure the axes                |
-
-Example: open Notes, then type into a note. The coordinates of the new-note button come from a `look` in between.
-
-```
-home; tapt Notes; expect Notes t=5
-tap 465 1045; text Milk and bread; expect Milk
-```
-
-All steps are checked before the first one runs. Points must lie on the screen (with a 50 px margin). Line breaks also separate steps. Write a semicolon inside text as `\;`. `wait` and `expect` wait at most 60 s.
-
-## Token efficiency
-
-- A full screenshot of the iPhone costs about 700 tokens. `look` usually costs 100 to 300.
-- `expect` checks inside the server whether an action worked. No control screenshot needed.
-- `act` bundles tap, wait, type and check in one round trip.
-- Ask for images only as small crops with `zoom`. Image cost grows with the area (width × height / 784).
-
-## Command line
-
-`screen.py` offers the same steps as single commands, for scripts and debugging:
+If MirrorHand is not in that list, [this helps](docs/SETUP.md#mirrorhand-is-not-in-the-list-of-screen-mirroring). For everything else, the [doctor](docs/DOCTOR.md) names one problem at a time and repairs what a program can repair:
 
 ```powershell
-.\.venv\Scripts\python.exe screen.py look
-.\.venv\Scripts\python.exe screen.py tapt "Settings"
-.\.venv\Scripts\python.exe screen.py run "home; tapt Calculator; expect AC t=5"
-.\.venv\Scripts\python.exe screen.py shot image.png 0 470 500 730
+.\.venv\Scripts\python.exe -m mirrorhand.doctor --fix
 ```
 
-`hid_ctl.py` talks to the Bluetooth part directly:
+Coming from version 1? [Some settings are different](docs/SETUP.md#coming-from-version-1), and the iPhone has to be paired again.
 
-| Command                             | Effect                                                 |
-| ----------------------------------- | ------------------------------------------------------ |
-| `hid_ctl.py status`                 | connection, layout, delivered reports                  |
-| `hid_ctl.py type "Hello"`           | type text                                              |
-| `hid_ctl.py key enter left`         | press keys                                             |
-| `hid_ctl.py move 100 -40`           | move the pointer relatively                            |
-| `hid_ctl.py click [right] [double]` | click                                                  |
-| `hid_ctl.py down` / `up`            | hold and release the button, for dragging              |
-| `hid_ctl.py scroll -3`              | scroll                                                 |
-| `hid_ctl.py touch 5000 5000 [s]`    | touch, 0 to 10000 per axis; optional hold time         |
-| `hid_ctl.py swipe x1 y1 x2 y2 [ms]` | swipe in touch units                                   |
-| `hid_ctl.py consumer home`          | media keys: `home`, `volup`, `voldown`, `play`, `lock` |
-| `hid_ctl.py layout us`              | keyboard layout: `ch` (Swiss German) or `us`           |
-| `hid_ctl.py raw '<json>'`           | raw keyboard reports, for experiments                  |
+## Connect your AI
 
-The Bluetooth part listens on `127.0.0.1:8765`. Every command needs the token from the file `.token`, which is created anew at each start. A web page in your browser therefore cannot control the iPhone through this port.
-
-## How it works
-
-- **Touch screen:** a two-finger digitizer with absolute coordinates (0 to 10000). [IceScreen Touch](https://github.com/shinplaster/IceScreenTouch) (MIT), where the idea and the descriptor layout come from, reports that iOS maps it 1:1 onto the screen when Zoom is on. Touch coordinates assume an iPhone in portrait with the aspect ratio of an iPhone 14 Plus.
-- **Pointer:** iOS does not report the pointer position. `screen.py` finds it by comparing frames before and after a small move, because the pointer changes the brightness of what is below it. It then moves in a closed loop until it reaches the target. If the iPhone lies sideways, the mouse axes are rotated; the tool notices the wrong direction and measures them again. This works best with the pointer on a plain area; `calib` does it by hand.
-- **Speed:** the mirror image lags about half a second behind the phone (measured: 0.46 to 0.59 s), so every check on screen costs time. The tool therefore remembers where the pointer is and learns how far a fast move carries it. Within one call, later taps can go straight to the target and then take about 1 s; the first one is measured and takes 3 s or more. The possible error grows with each unchecked move. When it gets too large for the target, the tool checks again.
-- **Dark buttons:** on dark buttons the pointer is invisible. When it measures, the tool checks the pointer on light ground next to the target and does the last short hop blind. If the pointer was never visible on the way, the answer ends in `geschaetzt` (estimated).
-- **Capital letters:** iOS ignores Shift, Option and Cmd from this keyboard (measured on iOS 26). The tool types capitals through Caps Lock, held for about 150 ms. Symbols such as `?` or `!` go through the on-screen keyboard. Other developers report the same once one device acts as keyboard and mouse at the same time ([Apple forum](https://developer.apple.com/forums/thread/835175)).
-- **Text recognition:** the built-in Windows OCR (`Windows.Media.Ocr`), called directly from Python in 0.1 to 0.3 s; without the `winrt` packages through Windows PowerShell 5.1, which takes about 1.5 s. The picture is turned to greyscale first, because the OCR otherwise skips whole paragraphs with highlighted text. Matching is fuzzy, because OCR misreads words with red spell-check lines. Whole lines win over whole words, which win over substrings. Search texts shorter than 8 characters must match exactly.
-
-## Screen mirroring
-
-UxPlay is not available prebuilt for Windows. `build.cmd` runs `uxplay/build.sh` in MSYS2 UCRT64:
-
-1. It installs the compiler, GStreamer and other packages with `pacman --needed`.
-2. It fetches UxPlay and Apple's header `dns_sd.h` at fixed, tested commits.
-3. It creates an import library from the installed `dnssd.dll`, because Apple's Bonjour SDK requires a developer account.
-4. It builds and installs to `C:\msys64\ucrt64\bin`.
-
-UxPlay 1.74 is required: current iOS sends a 20-byte proof during PIN pairing, which 1.73.7 rejects.
-
-`start.cmd mirror` starts UxPlay with `-n MirrorHand -nh -pin -reg -vs d3d11videosink`: network name without the PC name, PIN on first connect, remember the iPhone afterwards, Direct3D output.
-
-## Security and privacy
-
-- PC and iPhone must be in the same network. Many trains and libraries block traffic between devices. On the go, turn on the Windows mobile hotspot and connect the iPhone to it.
-- In the Windows firewall prompt, allow UxPlay for private networks only.
-- The mirror window shows everything that is open on the iPhone. This also applies to what an AI agent reads or crops to control it. Close private apps before handing control to an agent.
-- Programs under your own Windows account can read `.token`. The token protects against web pages, and against other accounts only if the project folder lies inside your user profile (for example `C:\Users\<you>\mirrorhand-mcp`). It does not protect against malware in your account. Do not clone into a OneDrive folder: `.token` and `hid.log` would sync to the cloud. Stop the tool when you do not need it.
-- Text recognition runs in memory. Only if the `winrt` packages from `requirements-screen.txt` are missing, the tool saves a picture of the mirror window in the Windows temp folder and deletes it right after; if the process is killed in between, the picture stays there.
-- Protected videos from streaming apps stay black in the mirror window.
-
-## Limitations
-
-- Touch mode is experimental, off by default (`hid_peripheral.py --touch`), not yet verified with MirrorHand on a device, and needs Zoom. Portrait only. An iOS update could change whether iOS accepts it. Mouse mode stays as the fallback.
-- Changing the Bluetooth device description (for example the update that added the touch screen) requires forgetting the PC on the iPhone and pairing again.
-- The mouse moves relatively and iOS accelerates it. The first tap of each call therefore takes a few steps; put several taps into one call.
-- Some apps send their own picture to the PC while mirroring, for example the Reddit app. The tool reports `APP_BILD`; use the website in Safari instead. It can tell only if the mirror window is wider than the iPhone picture.
-- The tool expects the mirror to lag less than about one second. On a slower network, taps can miss.
-- Typing symbols needs the on-screen keyboard to be open and is tuned for the German iPhone keyboard in portrait mode.
-- `text` types letters, digits and spaces over Bluetooth. Symbols work only if listed in `SYMBOLS_123` in `screen.py`.
-- Windows does not allow the Bluetooth Device Information service. iOS works without it.
-
-## Error codes
-
-Errors start with a code in German. The full list, with what to do for each, is in [AGENTS.md](AGENTS.md#error-codes).
-
-## Tests
+In the folder of MirrorHand, run `.\start.cmd studio`, open the page AI Programs and press Connect. Or enter MirrorHand by hand:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests
+claude mcp add --scope user mirrorhand -- "C:\path\to\MirrorHand\.venv\Scripts\python.exe" "C:\path\to\MirrorHand\mcp_server.py"
+codex mcp add mirrorhand -- "C:\path\to\MirrorHand\.venv\Scripts\python.exe" "C:\path\to\MirrorHand\mcp_server.py"
 ```
 
-The tests cover keyboard reports, peripheral commands (needs `winrt`), pointer search, button detection, text recognition (needs `winrt`) and text matching on synthetic images, and the MCP protocol through a real child process. Tests whose dependencies are missing are skipped.
+Claude Code needs a new session. Quit Claude Desktop completely, with a right click on its icon next to the clock, and start it again. [docs/CLIENTS.md](docs/CLIENTS.md) has the other programs. The ChatGPT website cannot use MirrorHand: it reaches only servers on the internet.
+
+**Keep the MirrorHand window or the studio open while an AI works.** There, or in VS Code, you answer its questions. Without an answer in 45 seconds, the step does not happen.
+
+## Measured
+
+On an iPhone 14 Plus and a PC with nothing else to do, 64 of 64 touches hit their target, 54 to 62 ms after the command, and 9 of 9 apps were open after 1.45 to 2.2 s. On a busy PC, keys can repeat and taps can become long presses; [ADR 9](docs/adr/0009-touch-screen-and-keyboard.md#consequences) has all numbers and limits.
+
+## In progress
+
+- [The iPhone as a screen of the PC](docs/EXTEND.md), off until it has worked on an iPhone.
+- [Mirroring that starts again by itself](docs/adr/0034-connect-again-by-itself.md) after a short break: «Connect Automatically» in the settings of the studio. Not yet tried on an iPhone.
+- Updates at the press of a button.
+
+## Good to know
+
+- MirrorHand costs nothing, but the plan of your AI does.
+- You need no developer account at Apple.
+- MirrorHand knows the screens from the iPhone 11 on. Only the iPhone 14 Plus has been tried. It cannot operate an iPad.
+- An AI can buy something only if you say yes, have allowed purchases for good, or if MirrorHand overlooks the button.
+- [How to remove it](docs/SETUP.md#stop-and-remove).
+
+## Limits
+
+- You unlock the iPhone and type passwords and codes yourself.
+- iOS keeps protected content black in the picture, for example in banking and streaming apps.
+- Some apps, such as Reddit, send only their video while mirrored. An AI can touch nothing then. Use their website in Safari.
+- An AI can touch the iPhone only while it is upright.
+- MirrorHand can overlook a button that needs your approval: 3 of 60 on invented everyday screens, [more than half](docs/PRIVACY.md#how-well-approvals-work) on unusual ones. It can also overlook something private: [6 of 78](docs/PRIVACY.md#how-well-masking-works) pieces stayed readable in a test.
+- Many guest networks keep PC and iPhone apart.
+- An update of iOS can change what a Bluetooth touch screen may do.
+
+## Privacy
+
+- MirrorHand runs on your PC, without a server, an account or statistics. Windows itself recognises the text, without the internet.
+- **What your AI reads goes to the company that runs it**, also names, messages and photos. Close private apps first.
+- The steps of an AI stay for 7 days in `%USERPROFILE%\.mirrorhand`, with pictures and not encrypted. You can switch that off in the studio.
+- Files, the clipboard and website tests cross your Wi-Fi without encryption. Use them only in a network that you trust.
+- A program that runs under your Windows account can use the iPhone through MirrorHand. Web pages and other devices cannot.
 
 ## Contributing
 
-Reports from other iPhones and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md); pull requests require agreeing to the Contributor License Agreement described there.
+Reports from other iPhones, PCs and Bluetooth adapters help most, see [CONTRIBUTING.md](CONTRIBUTING.md). It also has the agreement that pull requests need. For a security hole, see [SECURITY.md](SECURITY.md). The reasons behind the design are in [docs/adr](docs/adr/README.md).
 
 ## License
 
-Functional Source License, Version 1.1, MIT Future License (FSL-1.1-MIT), see [LICENSE](LICENSE). In short:
+[Functional Source License, Version 1.1, MIT Future License](LICENSE) (FSL-1.1-MIT). You may use, change and share MirrorHand for free, also at work, but not offer it in a commercial product or service that competes with it. Copies stay under this license, and each version becomes MIT two years after its release.
 
-- You may use, change and share MirrorHand MCP free of charge, at home and at work.
-- You may not offer it to others in a commercial product or service that competes with it, for example as a paid installer.
-- Copies and changed versions stay under the same license.
-- Each version becomes available under the MIT license two years after its release.
+The license does not cover the [name and the logo](brand/README.md). Only the text in LICENSE is binding. The project is source available, not open source as defined by the OSI.
 
-Only the text in LICENSE is binding. The project is source available, not open source as defined by the OSI. For other terms, open an issue.
+[THIRD_PARTY.md](THIRD_PARTY.md) lists the parts that come from others. UxPlay is a separate program under GPL-3.0-or-later.
 
-Third-party components and their licenses: [THIRD_PARTY.md](THIRD_PARTY.md).
-
-UxPlay is a separate program under GPL-3.0-or-later. `build.cmd` fetches and builds it from its own repository; this project does not include its code. Apple Bonjour is installed by the user and is not part of this project.
-
-iPhone, AirPlay and AssistiveTouch are trademarks of Apple Inc. Bluetooth is a trademark of Bluetooth SIG, Inc. Claude is a product of Anthropic; ChatGPT and Codex are products of OpenAI. This project is not affiliated with or endorsed by any of them.
+iPhone, AirPlay and AssistiveTouch are trademarks of Apple Inc. IOS is a trademark of Cisco and is used by Apple under license. Microsoft and Windows are trademarks of the Microsoft group of companies, Bluetooth of Bluetooth SIG, Inc. Claude belongs to Anthropic, ChatGPT and Codex belong to OpenAI. None of them is connected with this project or endorses it.

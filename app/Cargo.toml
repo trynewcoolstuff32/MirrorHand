@@ -1,0 +1,94 @@
+[package]
+name = "mirrorhand"
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.90"
+license-file = "../LICENSE"
+description = "The window of MirrorHand: a real iPhone on the Windows desktop"
+publish = false
+
+[features]
+# Writes down when the window did what. For `examples/measure`, never for people.
+times = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# What `#[implement]` writes refers to it by its name.
+windows-core = "0.101"
+windows-numerics = "0.101"
+
+[dependencies.windows]
+version = "0.101"
+features = [
+    "Data_Xml_Dom",
+    "Foundation",
+    "System",
+    "UI_Composition",
+    "UI_Composition_Desktop",
+    "UI_Notifications",
+    "Win32_Globalization",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
+    "Win32_Media_MediaFoundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_JobObjects",
+    "Win32_System_Kernel",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Performance",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Composition",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_Controls_RichEdit",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input",
+    "Win32_UI_Input_Ime",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_Pointer",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+# With these a test can take a graphics device away without touching the real graphics card.
+[dev-dependencies.windows]
+version = "0.101"
+features = ["Win32_Graphics_Direct3D11on12", "Win32_Graphics_Direct3D12"]
+
+[[bin]]
+name = "mirrorhand"
+path = "src/main.rs"
+test = false
+
+# Tests and the player draw pictures and read them pixel by pixel.
+[profile.dev.package.mirrorhand]
+opt-level = 1
+
+# Small and without a console of panics: the window either runs or has written its error to the log.
+[profile.release]
+codegen-units = 1
+lto = "thin"
+panic = "abort"
+strip = true

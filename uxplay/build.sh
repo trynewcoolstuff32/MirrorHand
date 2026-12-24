@@ -1,81 +1,50 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: FSL-1.1-MIT
-# Baut den AirPlay-Empfänger UxPlay in MSYS2 (UCRT64) gegen das installierte Bonjour von Apple
-# und installiert ihn nach C:\msys64\ucrt64\bin. Aufruf über build.cmd im Repo-Wurzelordner.
-# Optionales Argument: Arbeitsordner (Standard: $HOME/uxplay-build).
+# SPDX-License-Identifier: FSL-1.1-MIT OR GPL-3.0-or-later
+# Builds the AirPlay receiver UxPlay in MSYS2 (UCRT64): a fixed commit, our patches, its own network discovery (mDNS).
+# Called by build.cmd and installer/build.py. Arguments: folder for the result, work folder.
+# The GPL counts these scripts as part of the source of UxPlay, so they are also available under its license.
 set -euo pipefail
 
-# Erprobte Stände. UxPlay 1.73.7 lehnt die PIN des aktuellen iOS ab, siehe README.
+# Tested state. UxPlay 1.73.7 refuses the PIN of the current iOS.
 UXPLAY_URL=https://github.com/FDH2/UxPlay.git
 UXPLAY_COMMIT=026f9ba0a59d41002958e32f594c50d4be12c687
-MDNS_COMMIT=d4658af3f5f291311c6aee4210aa6d39bda82bbe
-DNSSD_H_URL=https://raw.githubusercontent.com/apple-oss-distributions/mDNSResponder/$MDNS_COMMIT/mDNSShared/dns_sd.h
+PACKAGES=(git mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,pkgconf,libplist,openssl,gstreamer,gst-plugins-base,gst-plugins-good,gst-plugins-bad,gst-libav})
 
-# Ein Pfad mit Leerzeichen bringt Ninja durcheinander, darum liegt der Arbeitsordner unter $HOME.
-WORK="${1:-$HOME/uxplay-build}"
-SRC="$WORK/UxPlay"
-SDK="$WORK/bonjour-sdk"
-DNSSD_DLL=/c/Windows/System32/dnssd.dll
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUT="${1:-$HERE/out}"
+# Ninja cannot handle a space in the path, so the work folder is under $HOME.
+SRC="${2:-$HOME/uxplay-build}/UxPlay"
 
 if [ "${MSYSTEM:-}" != "UCRT64" ]; then
   echo "Run this in the MSYS2 UCRT64 environment, easiest through build.cmd." >&2
   exit 1
 fi
-if [ ! -f "$DNSSD_DLL" ]; then
-  echo "Bonjour is missing ($DNSSD_DLL not found). Install Bonjour from Apple first, see README." >&2
-  exit 1
-fi
 
 echo "== Packages"
-pacman -S --needed --noconfirm \
-  mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja \
-  mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-libplist mingw-w64-ucrt-x86_64-openssl \
-  mingw-w64-ucrt-x86_64-gstreamer mingw-w64-ucrt-x86_64-gst-plugins-base \
-  mingw-w64-ucrt-x86_64-gst-plugins-good mingw-w64-ucrt-x86_64-gst-plugins-bad \
-  mingw-w64-ucrt-x86_64-gst-libav git
-
-echo "== Sources"
-mkdir -p "$WORK"
-if [ ! -d "$SRC/.git" ]; then
-  git init -q "$SRC"
-  git -C "$SRC" remote add origin "$UXPLAY_URL"
+mapfile -t missing < <(pacman -T "${PACKAGES[@]}" || true)
+if [ "${#missing[@]}" -gt 0 ]; then
+  pacman -S --needed --noconfirm "${missing[@]}"
 fi
-git -C "$SRC" fetch -q --depth 1 origin "$UXPLAY_COMMIT"
-git -C "$SRC" checkout -q --force FETCH_HEAD
-echo "UxPlay: $(git -C "$SRC" log -1 --format='%h %ad' --date=short)"
 
-mkdir -p "$SDK/Include" "$SDK/Lib/x64"
-curl -fsSL -o "$SDK/Include/dns_sd.h" "$DNSSD_H_URL"
-
-# UxPlay lädt dnssd.dll unter Windows zur Laufzeit selbst (LoadLibrary). CMake verlangt trotzdem
-# eine Bibliothek im SDK-Ordner. Apples Bonjour SDK gibt es nur mit Entwicklerkonto, darum
-# entsteht hier eine Importbibliothek aus den Exporten der installierten DLL.
-{
-  echo "LIBRARY dnssd.dll"
-  echo "EXPORTS"
-  objdump -p "$DNSSD_DLL" | awk '
-    /\[Ordinal\/Name Pointer\] Table/ { f = 1; next }
-    f && /Hint/ { next }
-    f && /^[[:space:]]*\[/ { print $NF; next }
-    f && NF == 0 { exit }'
-} > "$SDK/dnssd.def"
-echo "dnssd.dll: $(($(wc -l < "$SDK/dnssd.def") - 2)) exports"
-dlltool -d "$SDK/dnssd.def" -D dnssd.dll -l "$SDK/Lib/x64/dnssd.lib"
+echo "== Source"
+git init -q "$SRC"
+git -C "$SRC" config core.autocrlf false # the patch only fits the lines as they are in the repository
+if ! git -C "$SRC" cat-file -e "$UXPLAY_COMMIT^{commit}" 2> /dev/null; then
+  git -C "$SRC" fetch -q --depth 1 "$UXPLAY_URL" "$UXPLAY_COMMIT"
+fi
+git -C "$SRC" checkout -q --force --detach "$UXPLAY_COMMIT"
+git -C "$SRC" clean -q -fdx
+git -C "$SRC" apply "$HERE"/*.patch
 
 echo "== Build"
-export BONJOUR_SDK_HOME
-BONJOUR_SDK_HOME="$(cygpath -m "$SDK")"
-rm -rf "$SRC/build"
-cmake -S "$SRC" -B "$SRC/build" -G Ninja -DUSE_DNS_SD=1
+# Without NO_MARCH_NATIVE the program only runs on processors like the one of this PC. The prefix map keeps the name of the person who
+# builds it out of the program.
+export CFLAGS="-ffile-prefix-map=$(cygpath -m "$SRC")=." CXXFLAGS="-ffile-prefix-map=$(cygpath -m "$SRC")=."
+cmake -S "$SRC" -B "$SRC/build" -G Ninja -DUSE_DNS_SD=0 -DNO_MARCH_NATIVE=ON
 cmake --build "$SRC/build"
 
-echo "== Installation"
-# Ein laufendes uxplay.exe ist gesperrt und liesse sich nur halb ersetzen.
-# grep ohne -q, sonst bricht ps mit SIGPIPE ab und pipefail kehrt das Ergebnis um.
-if ps -W | grep -i 'uxplay\.exe' > /dev/null; then
-  echo "uxplay.exe is still running. Close the window «MirrorHand mirror» and run build.cmd again." >&2
-  echo "The finished build is in $SRC/build." >&2
-  exit 2
-fi
-cmake --install "$SRC/build" --prefix "$(cygpath -m /ucrt64)"
-/ucrt64/bin/uxplay.exe -v
+echo "== Result"
+mkdir -p "$OUT"
+strip -o "$OUT/uxplay.exe" "$SRC/build/uxplay.exe"
+git -C "$SRC" archive --format=tar.gz --prefix=uxplay/ -o "$(cygpath -a "$OUT/uxplay.tar.gz")" "$UXPLAY_COMMIT"
+PATH="/ucrt64/bin:$PATH" "$OUT/uxplay.exe" -v

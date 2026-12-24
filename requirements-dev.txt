@@ -1,0 +1,3 @@
+# Checks for contributors: check.cmd
+ruff==0.17.8
+coverage==7.18.0

@@ -1,0 +1,123 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* What only one page needs. */
+
+/* ---------- Overview ---------- */
+
+.columns { display: grid; grid: "stage activity" auto "stage rest" 1fr / minmax(200px, 290px) minmax(0, 1fr); column-gap: 34px; align-items: start; }
+.activity { grid-area: activity; }
+.rest { grid-area: rest; }
+.stage { grid-area: stage; position: sticky; top: 80px; display: grid; justify-items: center; gap: 16px; }
+.iphone {
+  --width: min(290px, (100dvh - 230px) * var(--ratio)); width: var(--width); max-width: 100%; padding: calc(var(--width) * .018);
+  --bend: calc(var(--corner) / max(1, var(--ratio))); /* --corner is a share of the short side, which is the height when the iPhone lies down */
+  border-radius: calc(var(--width) * (var(--bend) + .018)); background: #050506; transition: width .5s var(--spring);
+  box-shadow: 0 0 0 1px light-dark(#3d3e44, #55565e), 0 0 0 2.5px light-dark(#c9ccd6, #2b2c32), 0 34px 60px -22px light-dark(rgb(24 40 90 / .5), rgb(0 0 0 / .8));
+}
+.screen {
+  position: relative; display: grid; place-items: center; aspect-ratio: var(--ratio); overflow: hidden; border-radius: calc(var(--width) * var(--bend));
+  background: linear-gradient(150deg, light-dark(#f7f9ff, #0c1322), light-dark(#c8d8fb, #142246)); color: light-dark(#7f9ce0, #3d5aa6);
+}
+.screen canvas { width: 100%; height: 100%; }
+.spot {
+  position: absolute; inset: var(--inset); margin: -5px; border-radius: 9px; box-shadow: 0 0 0 3px var(--wait), 0 0 0 100vmax rgb(0 0 0 / .4);
+  animation: aim .5s var(--spring);
+}
+@keyframes aim { from { opacity: 0; scale: 1.6; } }
+.screen .symbol { width: 34%; height: auto; stroke-width: 1; }
+.about { display: grid; justify-items: center; gap: 1px; text-align: center; }
+.about strong { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.about .state { font-size: 14px; color: var(--dim); }
+
+.now {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 26px; padding: 18px; border-radius: var(--round); background: var(--card);
+  box-shadow: 0 1px 2px var(--line), 0 6px 22px light-dark(rgb(30 45 90 / .035), rgb(0 0 0 / .12)); animation: come .4s var(--spring);
+}
+.now .tile { width: 44px; height: 44px; border-radius: 12px; }
+.now .tile .symbol { width: 27px; height: 27px; }
+.now > div:not(.buttons) { flex: 1 1 200px; min-width: 0; }
+.now h2 { font-size: 17px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.now p { color: var(--dim); overflow-wrap: anywhere; }
+.now .button { min-height: 44px; border-radius: 22px; font-size: 15px; padding-inline: 20px; }
+.now .buttons { flex: 1 1 100%; }
+.now.asks { box-shadow: 0 0 0 2px var(--wait), 0 10px 30px color-mix(in srgb, var(--wait) 22%, transparent); }
+.now.asks p { color: var(--ink); }
+.count { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--fill); color: var(--link); font-weight: 700; }
+@supports (corner-shape: squircle) {
+  .now .tile { border-radius: 18px; }
+}
+@media (width < 900px) {
+  .columns { grid: "activity" "stage" "rest" / minmax(0, 1fr); } /* a question of the AI comes first */
+  .stage { position: static; margin-bottom: 26px; }
+  .iphone { --width: min(210px, 34dvh * var(--ratio) + 60px); }
+}
+
+/* ---------- Automations ---------- */
+
+[data-page="skills"] a.row .note, [data-page="skills"] .subtitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+[data-page="skills"] .subtitle { -webkit-line-clamp: 3; }
+.origin { margin: -14px 4px 22px; color: var(--dim); }
+.origin .sign { display: inline; }
+.origin .symbol { margin-right: 5px; vertical-align: -3px; }
+.buttons.top { margin-bottom: 26px; }
+.buttons.top .button { flex: 0 1 auto; min-height: 50px; border-radius: 25px; }
+.records .tile { animation: breathe 1.4s ease-in-out infinite alternate; }
+@keyframes breathe { to { opacity: .55; } }
+.next, .sign { display: inline-flex; align-items: center; gap: 5px; }
+:is(.next, .sign) .symbol { width: 16px; height: 16px; }
+.fixes { margin-top: 6px; }
+.clock { margin-left: 6px; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--dim); }
+.pill { display: inline-block; max-width: 100%; padding: 0 9px 1px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--link); font-size: .93em; overflow-wrap: anywhere; }
+pre { padding: 4px 18px 18px; font: 13px/1.55 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.edits .row { padding-left: 8px; gap: 9px; }
+.edits .row + .row::before { left: 88px; }
+.edits + .row::before { content: ""; position: absolute; top: 0; left: 59px; right: 18px; height: 1px; background: var(--line); }
+li.row.here { background: color-mix(in srgb, var(--wait) 13%, transparent); }
+.now .which { color: var(--ink); }
+button.row.final { justify-content: center; text-align: center; }
+button.row.final .title { color: var(--bad); font-weight: 600; }
+.edits button.words { align-self: stretch; min-height: 44px; margin: -4px 0; border-radius: 10px; text-align: left; }
+.edits button.words:hover { background: var(--fill); }
+.remove { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -4px -6px -4px -4px; color: #fff; }
+.remove .symbol, .add .symbol { width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: light-dark(#d3281f, #df3a30); color: #fff; stroke-width: 3.4; }
+.add { display: grid; place-items: center; flex: none; width: 28px; }
+.add .symbol { background: light-dark(#1c8a3a, #23853f); }
+dialog .group { margin: 16px -6px 0; }
+dialog .card { background: light-dark(#fff, #33343b); }
+dialog .steps { margin-top: 16px; }
+dialog .segmented { margin-top: 16px; }
+dialog .row .segmented { margin-top: 0; }
+
+/* ---------- History ---------- */
+
+.page.deeper[data-page="history"] { max-width: 1500px; } /* the replay has room for two pictures and a list */
+.replay { position: relative; height: max(520px, calc(100dvh - 330px)); margin-bottom: 26px; border-radius: 22px; overflow: hidden; background: var(--card); box-shadow: 0 1px 2px var(--line); }
+.replay iframe { display: block; width: 100%; height: 100%; border: 0; }
+.replay .waiting { position: absolute; inset: 0; }
+.choices { max-height: 46dvh; margin: 0 -6px; padding: 0 0 6px; overflow-y: auto; }
+.choices .group { margin: 14px 0 0; }
+.draft { max-height: 40dvh; margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--fill); overflow-y: auto; }
+
+/* ---------- Usage ---------- */
+
+.subtitle { margin: -14px 4px 22px; color: var(--dim); overflow-wrap: anywhere; }
+.long .row { content-visibility: auto; contain-intrinsic-height: auto 54px; } /* hundreds of steps. In a short list, everything below would jump */
+
+/* ---------- Diagnosis ---------- */
+
+.hero .steps { max-width: 30rem; margin: 6px 0 4px; }
+.hero .buttons { width: min(100%, 26rem); margin-top: 12px; flex-flow: column; }
+.hero .buttons .button { flex: none; }
+.works { display: grid; gap: 10px; width: min(100%, 26rem); margin-top: 10px; }
+
+/* ---------- About ---------- */
+
+.hero > img { margin-bottom: 4px; }
+.hero > .remark { margin-top: 10px; font-size: 13px; }
+.update { display: grid; justify-items: center; gap: 4px; }
+.update .button { margin: 12px 0 4px; }
+.update strong { margin-top: 10px; font-size: 17px; font-weight: 600; }
+
+/* ---------- Devices ---------- */
+
+.portrait { display: grid; justify-items: center; gap: 14px; margin: 6px 0 24px; color: var(--dim); }
+.iphone.small { --width: 104px; box-shadow: 0 0 0 1px light-dark(#3d3e44, #55565e), 0 0 0 2px light-dark(#c9ccd6, #2b2c32), 0 10px 18px -8px light-dark(rgb(24 40 90 / .4), rgb(0 0 0 / .8)); }

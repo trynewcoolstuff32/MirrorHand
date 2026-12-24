@@ -1,0 +1,47 @@
+{
+  "name": "mirrorhand",
+  "displayName": "MirrorHand",
+  "description": "%description%",
+  "version": "2.0.0",
+  "publisher": "mirrorhand",
+  "license": "FSL-1.1-MIT",
+  "private": true,
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Testing", "Other"],
+  "extensionKind": ["ui"],
+  "main": "./extension.js",
+  "l10n": "./l10n",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "virtualWorkspaces": true,
+    "untrustedWorkspaces": { "supported": "limited", "description": "%trust%" }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "mirrorhand", "title": "MirrorHand", "icon": "$(device-mobile)" }]
+    },
+    "views": {
+      "mirrorhand": [{ "id": "mirrorhand.phone", "name": "iPhone", "type": "webview", "icon": "$(device-mobile)" }]
+    },
+    "commands": [
+      { "command": "mirrorhand.pause", "title": "%pause%", "category": "MirrorHand", "icon": "$(debug-pause)" },
+      { "command": "mirrorhand.resume", "title": "%resume%", "category": "MirrorHand", "icon": "$(debug-continue)" },
+      { "command": "mirrorhand.testSite", "title": "%testSite%", "category": "MirrorHand", "icon": "$(beaker)" },
+      { "command": "mirrorhand.runSkill", "title": "%runSkill%", "category": "MirrorHand", "icon": "$(play)" },
+      { "command": "mirrorhand.reportBug", "title": "%reportBug%", "category": "MirrorHand", "icon": "$(report)" }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "mirrorhand.pause", "when": "mirrorhand.running && !mirrorhand.paused" },
+        { "command": "mirrorhand.resume", "when": "mirrorhand.running && mirrorhand.paused" }
+      ],
+      "view/title": [
+        { "command": "mirrorhand.pause", "when": "view == mirrorhand.phone && mirrorhand.running && !mirrorhand.paused", "group": "navigation@1" },
+        { "command": "mirrorhand.resume", "when": "view == mirrorhand.phone && mirrorhand.running && mirrorhand.paused", "group": "navigation@1" },
+        { "command": "mirrorhand.testSite", "when": "view == mirrorhand.phone && mirrorhand.running", "group": "navigation@2" },
+        { "command": "mirrorhand.runSkill", "when": "view == mirrorhand.phone && mirrorhand.running", "group": "navigation@3" },
+        { "command": "mirrorhand.reportBug", "when": "view == mirrorhand.phone && mirrorhand.running", "group": "1_report" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,434 @@
+# SPDX-License-Identifier: FSL-1.1-MIT
+"""Starts the mirroring as the person would: Control Center, «Screen Mirroring», the row of this PC. When they press a button, or by
+itself after a short break. After a long one it only says that the iPhone is here, because that is locked then.
+
+Until it runs there is no picture, so these touches are blind. That is why
+- both places come from a look with a picture: once for each iPhone and each set of receivers in the network. The list stands elsewhere
+  without one, and _lower() says how much,
+- a touch in the list needs the same receivers as at that look, and the announcement of this one. Otherwise the picture could go to a television,
+- it also waits until the iPhone asks the network for receivers. It does that when their list opens,
+- nothing happens by itself without a sign that the iPhone is unlocked: its picture ran until a moment ago and broke off together with Bluetooth,
+- no key is ever pressed here: on a locked iPhone, digits could count as a wrong passcode. For the PIN of the receiver, pin.py has rules of its own.
+"""
+
+import contextlib
+import hashlib
+import logging
+import math
+import re
+import select
+import socket
+import struct
+import sys
+import threading
+import time
+
+from mirrorhand import devices, share, store
+from mirrorhand.airplay import MDNS, question
+from mirrorhand.airplay import NAME as RECEIVER
+from mirrorhand.exchange import NAME
+from mirrorhand.frames import Frames
+from mirrorhand.model import WIDTH, PhoneError
+from mirrorhand.phone import STOP, TICK, TOP, glide
+from mirrorhand.steps import parse
+
+# {id of an iPhone: {"missed": looks without success, "places": {set of receivers: where to touch, null for never again}, "version": VERSION}}
+FILE = "connect.json"
+VERSION = 2  # of what it says: the first one had the rows as they stand with a picture, and so the wrong ones to touch
+SETS = 10  # of receivers, for each iPhone: at home with and without the television, at a friend's, …
+EVERY = 0.5  # s between two looks at what the picture does
+RUNS = 3.0  # s in which pictures must have come. A PC that wakes up still says «live», and one from before may be on its way
+FRESH = 20.0  # s after its last picture an iPhone counts as unlocked: it locks itself after 30 at the earliest
+LOST = 28.0  # s, the same if the Wi-Fi broke off and Bluetooth did not. The receiver waits 15 for the iPhone to come back
+TOGETHER = 3.0  # s; if the picture ended so long before Bluetooth, the person has ended it
+AGAIN = 4.0  # s between the two tries
+AWAY = 600.0  # s without Bluetooth, then the iPhone was really away and the person hears that it is here
+GREETS = 0.0, 10.0, 30.0, 60.0  # s after its return at which the way may be open: the Wi-Fi needs longer than Bluetooth
+LOOKS = 3  # without success, then it stays quiet: the Control Center must not jump up every time
+STILL = 3.0  # s without a movement before the Control Center opens for the first look: the person may be doing something there
+PULL = 450, 4, 450, 420  # from the top right corner down opens the Control Center
+OPENS = 1.2  # s until it is there
+ASKS = 3.0  # s in which the question must come
+ANSWERS = 0.15, 0.15, 0.15, 0.15, 0.3  # s after each question for the answers. In one Wi-Fi they took up to 0.11 s, and every third question got none
+STARTS, PICTURE = 12.0, 15.0  # s until the receiver hears from the iPhone, and until its first picture
+NEAR = 25  # units
+# The list as measured on an iPhone 14 Plus with iOS 26, in units: from the title to the first row, from row to row, and how much further down
+# each row is while nothing is mirrored. Below the rows there is «Stop Mirroring» then, and room for four of them even if there are fewer.
+FIRST, ROW, LOWER = 59.0, 57.5, 29.0
+LEAST, MOST = 4, 7  # rows that the list is high; what is beyond has to be scrolled
+SCALES = 0.95, 1.36  # how large everything is in units on an iPhone between 440 and 320 points wide, compared with that one
+OFF = 7.0  # units by which a row may be elsewhere
+SERVICE = [b"_airplay", b"_tcp", b"local"]
+ASKED = [[kind, *SERVICE[1:]] for kind in (b"_airplay", b"_raop", b"_airplay-bds")]  # by a list that opens. What it still knows, it leaves out
+QUESTION = question(SERVICE[0])
+LABEL = re.compile(r"screen mirroring|bildschirmsynchronisierung|recopie de l.écran|duplicazione schermo|duplicar pantalla", re.I)
+SYMBOL = "copy"  # two sheets, one over the other: so the recognition calls the two screens of this symbol
+log = logging.getLogger(__name__)
+
+
+def _name(content, at):
+    """(parts of the name that begins here, where it ends). Its end may be a reference to an earlier place in the packet."""
+    parts, end = [], 0
+    for _ in range(64):
+        length = content[at]
+        if length >= 0xC0:
+            end, at = end or at + 2, (length & 0x3F) << 8 | content[at + 1]
+        elif length:
+            parts.append(content[at + 1:at + 1 + length])
+            at += 1 + length
+        else:
+            return parts, end or at + 1
+    raise ValueError("a name that never ends")
+
+
+def _read(content):
+    """(whether it asks for AirPlay receivers, {name of a receiver: False if it says goodbye}) of a packet as in RFC 1035."""
+    flags, questions, *records = struct.unpack_from(">5H", content, 2)
+    at, asks, found = 12, False, {}
+    for _ in range(questions):
+        name, at = _name(content, at)
+        asks, at = asks or name in ASKED and not flags & 0x8000, at + 4
+    for _ in range(sum(records) if flags & 0x8000 else 0):  # in a question, these are the ones the asker knows already
+        name, at = _name(content, at)
+        kind, _, seconds, size = struct.unpack_from(">HHIH", content, at)
+        if kind == 12 and name == SERVICE:
+            found[_name(content, at + 10)[0][0]] = seconds > 0
+        at += 10 + size
+    return asks, found
+
+
+class Ear:
+    """Hears in the own network who looks for AirPlay receivers and who is one. They say that to everybody (mDNS, RFC 6762)."""
+
+    def __init__(self, address, group=MDNS):
+        self.address, self.group = address, group
+        self.socket, self.direct = (socket.socket(socket.AF_INET, socket.SOCK_DGRAM) for _ in range(2))
+        try:
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # Windows and the receiver listen here too
+            self.socket.bind(("", group[1]))
+            here = socket.inet_aton(address)
+            self.socket.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, socket.inet_aton(group[0]) + here)
+            # Who is asked from another port answers only there (RFC 6762, 6.7): at once, and with the Wi-Fi seeing to it that the answer arrives.
+            self.direct.bind((address, 0))
+            for s in self.socket, self.direct:
+                s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, here)
+        except OSError:
+            self.close()
+            raise
+
+    def close(self):
+        self.socket.close()
+        self.direct.close()
+
+    def _hear(self, seconds):
+        """(address, whether it asks, which receivers it names), one packet after the other."""
+        end = time.monotonic() + seconds
+        while (left := end - time.monotonic()) > 0:
+            for s in select.select([self.socket, self.direct], [], [], left)[0]:
+                content, (address, _) = s.recvfrom(9000)
+                with contextlib.suppress(struct.error, IndexError, ValueError):  # anybody can send anything here
+                    yield address, *_read(content)
+
+    def receivers(self):
+        """(whether the one of this PC is announced, the names of all others)"""
+        there = {}
+        for seconds in ANSWERS:
+            for s in self.socket, self.direct:
+                s.sendto(QUESTION, self.group)
+            for address, _, names in self._hear(seconds):
+                there.update({(name, address == self.address and name == RECEIVER.encode()): here for name, here in names.items()})
+        there = {who for who, here in there.items() if here}
+        return any(own for _, own in there), {name for name, own in there if not own}
+
+    def forget(self):
+        """What was asked until now."""
+        for _ in range(1000):
+            waiting = select.select([self.socket, self.direct], [], [], 0)[0]
+            if not waiting:
+                break
+            waiting[0].recv(9000)
+
+    def asks(self, address, seconds=ASKS):
+        return any(asks and who == address for who, asks, _ in self._hear(seconds))
+
+    def who_asks(self, seconds=ASKS):
+        return {who for who, asks, _ in self._hear(seconds) if asks and who != self.address}
+
+
+class Connector:
+    """phone(stop): gives an iPhone for a moment, such as Exchange.phone. ear: hears the network, for the tests.
+    greet: called once when the iPhone comes home and connect() would know the way."""
+
+    def __init__(self, phone, ear=None, greet=lambda: None):
+        self._phone, self._ear, self._greet = phone, ear or (lambda: Ear(share.own_address())), greet
+        self._frames, self._turn = Frames(), threading.Lock()  # one thread at a time may read the pictures
+        self._here = self._was_here = False
+        self._awake = self._came = -math.inf  # when the iPhone was last seen unlocked; what that was when it came back
+        self._count, self._last, self._began = 0, -math.inf, 0.0  # of the pictures: how many, when the last one, and since when without a gap
+        self._tries, self._next = 0, 0.0
+        self._left, self._greets = -math.inf, []  # when Bluetooth broke off; when to look whether there is something to say
+        self._was = ""  # what the picture did at the last look
+        self._looked = False  # whether this picture was used for a look at the Control Center, well or not
+        self._seen, self._moved = 0, 0.0  # number of the picture, and since when it is this one
+        self._closed = threading.Event()
+
+    def start(self):
+        threading.Thread(target=self._run, name="connect", daemon=True).start()
+
+    def close(self):
+        self._closed.set()
+
+    def near(self, here):
+        """Whether the iPhone is connected over Bluetooth. Any number of times."""
+        self._here = here
+
+    def ready(self, picture):
+        """Whether connect() knows a way. picture: the state of the receiver, because there is none to look for while it is not waiting."""
+        iphone = devices.active()
+        return bool(self._here and iphone and picture == "waiting" and any(_known(iphone["id"])["places"].values()))
+
+    def connect(self, stop):
+        """The person wants it now, and has unlocked the iPhone for it. Returns when the picture is there."""
+        with self._turn:
+            picture = self._state()
+            if picture == "live":
+                return
+            if not self.ready(picture):
+                raise PhoneError("CONNECT_FAILED", "the way is not known yet, or the iPhone is locked or not near")
+            for last in False, True:
+                why, again = self._go(devices.active()["id"], last, stop)
+                if not why:
+                    return
+                if not again:
+                    break
+            raise PhoneError("CONNECT_FAILED", why)
+
+    def _run(self):
+        said = ""
+        while not self._closed.wait(EVERY):
+            try:
+                with self._turn:
+                    self._look()
+            except Exception as e:
+                said, before = getattr(e, "code", type(e).__name__), said
+                if said != before:  # not twice a second
+                    log.warning("connecting: %s", said)  # no more than that: the rest may name the network or what is on the screen
+        with self._turn:
+            self._frames.close()
+
+    def _state(self):
+        return self._frames.info()["state"]
+
+    def _look(self):
+        now, info, here = time.monotonic(), self._frames.info(), self._here
+        picture = info["state"]
+        came, went, self._was_here = here and not self._was_here, self._was_here and not here, here
+        if came:
+            self._came, self._tries, self._next = self._awake, 2, now
+            self._greets = [now + after for after in GREETS] if now - self._left > AWAY else []
+        elif went:
+            self._left = now
+        elif picture == "waiting" and self._was == "lost" and here:  # the Wi-Fi, not the person: they end it without a gap in the pictures
+            self._came, self._tries, self._next = self._awake + LOST - FRESH, 2, now
+        self._was = picture
+        if picture == "live":
+            self._tries, self._greets = 0, []
+            if info["count"] != self._count:
+                self._began = now if now - self._last > RUNS else self._began
+                self._count, self._last = info["count"], now
+                self._awake = now if now - self._began >= RUNS else self._awake
+        elif picture == "asleep" or picture == "waiting" and here and now - self._awake > TOGETHER:
+            self._awake = -math.inf
+        if picture != "live":
+            self._looked = False
+        if store.load("settings.json", {}).get("auto_connect") is not True:
+            self._looked = False
+            if store.load(FILE, {}):  # switched on again, it looks anew
+                store.save(FILE, {})
+            return
+        iphone = devices.active()
+        if not here or not iphone:
+            return
+        if picture == "live" and not self._looked and self._is_still(now):
+            self._looked = True
+            self._learn(iphone["id"])
+        elif picture == "waiting" and self._tries and self._next <= now < self._came + FRESH:
+            again, self._tries = self._tries - 1, 0  # not after an error: the person may have touched something
+            if self._go(iphone["id"], last=not again)[1]:
+                self._tries, self._next = again, time.monotonic() + AGAIN
+        elif picture == "waiting" and self._greets and self._greets[0] <= now < self._greets[-1] + AGAIN:
+            self._welcome(iphone["id"], now)
+
+    def _welcome(self, id, now):
+        with contextlib.closing(self._ear()) as ear:
+            visible, others = ear.receivers()
+        known = visible and _known(id)["places"].get(_key(ear, others))
+        self._greets = [] if known else [at for at in self._greets if at > now]
+        if known:
+            self._greet()
+
+    def _is_still(self, now):
+        seen = self._frames.latest()[2]
+        if seen != self._seen:
+            self._seen, self._moved = seen, now
+        return now - self._moved >= STILL
+
+    # With a picture
+
+    def _learn(self, id):
+        """Opens the Control Center and the list once and notes where one has to touch."""
+        known = _known(id)
+        if known["missed"] >= LOOKS:
+            return
+        with contextlib.closing(self._ear()) as ear, self._phone() as phone:
+            if phone.link.who != NAME:  # an AI is at work: later
+                self._looked, self._moved = False, time.monotonic()
+                return
+            here, others = ear.receivers()
+            if not here or _key(ear, others) in known["places"]:
+                return
+            before, tile = phone.screen(), None
+            _note(id, missed=known["missed"] + 1)
+            try:
+                _do(phone, "swipe {} {} {} {}".format(*PULL))
+                screen = phone.screen()
+                tile = _tile(screen)
+                if not tile:
+                    raise PhoneError("NOT_FOUND", "no Screen Mirroring in the Control Center")
+                ear.forget()
+                _do(phone, f"tap {tile[0]} {tile[1]}")
+                asking, there = ear.who_asks(), ear.receivers()
+                screen = phone.screen()  # after the answers: the list grows with them
+                rows, lower = [e for e in screen.elements if e.text == RECEIVER], _lower(screen)
+                if len(rows) != 1 or lower is None or len(asking) != 1 or there != (True, others):
+                    raise PhoneError("NOT_FOUND", "no list of receivers, or it is changing, or the network does not carry its question")
+                _note(id, _key(ear, others), {"height": screen.height, "tile": tile, "row": [round(rows[0].x), round(rows[0].y + lower)],
+                                              "from": asking.pop()}, missed=0)
+            finally:
+                _close(phone, tile, before)
+
+    # Without one
+
+    def _go(self, id, last, stop=None):
+        """stop: if the person wants it, otherwise it makes way for an AI. -> (why there is no picture, whether a second try makes sense).
+        It does not once the list has opened: a touch in the same place would hit a row then."""
+        with contextlib.closing(self._ear()) as ear, self._phone(stop) as phone:
+            here, others = ear.receivers()
+            key = _key(ear, others)
+            places = _known(id)["places"].get(key)
+            if not here or not places:
+                return "MirrorHand is not visible in the network, or there are other AirPlay receivers than before", True
+            if not stop and phone.link.who != NAME:
+                return "an AI is at work", True
+
+            def at(x, y):
+                return [min(TOP, round(x / WIDTH * TOP)), min(TOP, round(y / places["height"] * TOP))]
+
+            def touch(x, y):
+                phone.meanwhile()
+                if self._closed.is_set() or self._state() != "waiting":  # the person was quicker
+                    raise PhoneError("STOPPED", "the iPhone is being connected already")
+                phone.link("touch", **dict(zip("xy", at(x, y), strict=True)))
+
+            phone.link("activity", step="tap", what="Screen Mirroring")  # the window shows it, and with the line it ends: the next try may start
+            phone.link("path", points=[at(*point) for point in glide(*PULL, 300)], pause=TICK, rest=STOP)
+            self._closed.wait(OPENS)
+            ear.forget()
+            touch(*places["tile"])
+            if not ear.asks(places["from"]):
+                if last:  # the Control Center looks different now, or the iPhone has another address. The next picture shows it
+                    _note(id, key)
+                return "the list of receivers has not opened", True
+            if ear.receivers() != (True, others):  # somebody has just come or gone, and the rows may have moved
+                return "the AirPlay receivers in the network are changing", False
+            touch(*places["row"])
+            if self._until(("connecting", "live"), STARTS, phone) and self._until(("live",), PICTURE, phone):
+                _close(phone, places["tile"])
+                return "", False
+            # The list looks different now, or the iPhone wants something from the person. Beside others, one such mistake is enough
+            _note(id, key, None if others else {})
+            return "the iPhone has not started the mirroring", False
+
+    def _until(self, states, seconds, phone):
+        end = time.monotonic() + seconds
+        while self._state() not in states:
+            phone.meanwhile()
+            if time.monotonic() > end or self._closed.wait(0.1):
+                return False
+        return True
+
+
+def _known(id):
+    found = store.load(FILE, {}).get(id, {})
+    return {"missed": 0, "places": {}, "version": VERSION, **(found if found.get("version") == VERSION else {})}
+
+
+def _note(id, key="", places=(), **more):
+    """places: None to stay away from this set of receivers, nothing to learn it once more."""
+    known = _known(id)
+    kept = {k: p for k, p in known["places"].items() if k != key}
+    if places or places is None:
+        kept[key] = places
+    store.save(FILE, {**store.load(FILE, {}), id: {**known, "places": dict([*kept.items()][-SETS:]), **more}})
+
+
+def _key(ear, others):
+    """This set of receivers in this network, without their names: they are nobody's business."""
+    content = b"\0".join([ear.address.rpartition(".")[0].encode(), *sorted(others)])
+    return hashlib.sha256(content).hexdigest()[:16]
+
+
+def _do(phone, spec):
+    for step in parse(spec):
+        phone.do(step)
+
+
+def _tile(screen):
+    """The place of «Screen Mirroring» in the Control Center: it has a name only if the person has made it larger."""
+    named = [e for e in screen.elements if LABEL.fullmatch(e.text)]
+    found = named or [e for e in screen.elements if e.kind == "icon" and e.text == SYMBOL]
+    return [round(found[0].x), round(found[0].y)] if len(found) == 1 else None
+
+
+def _lower(screen):
+    """How much further down the rows of the list are while nothing is mirrored. None if this does not look like the list that was measured:
+    then nobody knows what a blind touch would hit."""
+    titles = [e.y for e in screen.elements if LABEL.fullmatch(e.text)]
+    below = sorted(e.y for e in screen.elements if len(titles) == 1 and e.kind != "icon" and e.y > titles[0] + OFF)
+    if not below:
+        return None
+    scale = (below[0] - titles[0]) / FIRST
+    for _ in range(2):  # the second time with the row that is furthest away, which is more exact
+        number = [round(((y - titles[0]) / scale - FIRST) / ROW) for y in below]
+        scale = (below[-1] - titles[0]) / (FIRST + ROW * number[-1])
+    rows, last = {*number[:-1]}, number[-1]  # the last one is «Stop Mirroring»
+    if (not SCALES[0] <= scale <= SCALES[1] or not rows or rows != {*range(len(rows))} or last != min(max(len(rows), LEAST), MOST)
+            or any(abs(y - titles[0] - scale * (FIRST + ROW * n)) > OFF for y, n in zip(below, number, strict=True))):
+        return None
+    return scale * (LOWER + ROW / 2 * (last - len(rows)))
+
+
+def _close(phone, tile, before=None):
+    """First the list, then the Control Center. Only as long as one of them is there, because in an app the same swipe leads home."""
+    with contextlib.suppress(PhoneError):
+        for _ in range(3):
+            screen = phone.screen()
+            now = _tile(screen)
+            if before and share.alike(before, screen) or tile and RECEIVER not in screen.texts() and not (now and math.dist(now, tile) < NEAR):
+                return
+            _do(phone, f"swipe 250 {screen.height - 1:.0f} 250 {screen.height * 0.15:.0f} ms=120")
+
+
+def main():
+    """What a device has to show, and no name: python -m mirrorhand.connect"""
+    with contextlib.closing(Ear(share.own_address())) as ear:
+        here, others = ear.receivers()
+        print(f"MirrorHand is {'' if here else 'NOT '}visible in the network, beside {len(others)} other AirPlay receivers.")
+        print("Now open the list of receivers on the iPhone. Waiting 20 s for its question …", flush=True)
+        ear.forget()
+        print(f"Devices that have asked: {len(ear.who_asks(20.0))}")
+    return not here
+
+
+if __name__ == "__main__":
+    sys.exit(main())

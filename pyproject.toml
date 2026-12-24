@@ -1,0 +1,99 @@
+# Only tool settings. MirrorHand is not packaged for PyPI.
+[tool.ruff]
+line-length = 160
+target-version = "py313"
+
+[tool.ruff.lint]
+# E, F, W: errors and style. B: likely bugs. S: security. C90: complexity. I: import order. UP, SIM: simpler code.
+select = ["E", "F", "W", "B", "S", "C90", "I", "UP", "SIM"]
+ignore = [
+  "S603", # own programs with fixed arguments, never through a shell (S602 and S604 stay on)
+  "S311", # random numbers in tests only; secrets come from the secrets module
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E402", "C90"] # tests set the import path first and use assert
+"scripts/*" = ["S607"]           # git from PATH
+
+[tool.coverage.run]
+branch = true
+parallel = true
+patch = ["subprocess"] # the MCP server and the Bluetooth part run as real child processes
+source = ["."]
+omit = ["*/tests/*", "*/installer/*", "*/uxplay/*"] # building needs MSYS2 and Inno Setup, and not every PC has them
+
+[tool.coverage.report]
+skip_empty = true
+
+# Lowest coverage in percent, per file. The goal is 95. scripts/rules.py fails if a file drops below its value.
+# A value below 95 must follow upwards: the check also fails if the file is more than 2 points above it.
+[tool.mirrorhand.coverage]
+"mcp_server.py" = 95
+"scripts/rules.py" = 95
+"brand/draw.py" = 95
+"brand/pictures.py" = 95
+"mirrorhand/__init__.py" = 95
+"mirrorhand/airplay.py" = 95
+"mirrorhand/api.py" = 95
+"mirrorhand/ask.py" = 95
+"mirrorhand/chat.py" = 95
+"mirrorhand/bluetooth.py" = 95
+"mirrorhand/control.py" = 95
+"mirrorhand/devices.py" = 95
+"mirrorhand/doctor.py" = 95
+"mirrorhand/elements.py" = 95
+"mirrorhand/eyes.py" = 95
+"mirrorhand/find.py" = 95
+"mirrorhand/frames.py" = 95
+"mirrorhand/guard.py" = 95
+"mirrorhand/guide.py" = 100
+"mirrorhand/hands.py" = 95
+"mirrorhand/journal.py" = 95
+"mirrorhand/keymap.py" = 95
+"mirrorhand/link.py" = 95
+"mirrorhand/memory.py" = 95
+"mirrorhand/model.py" = 95
+"mirrorhand/session.py" = 95
+"mirrorhand/service.py" = 95
+"mirrorhand/mcp.py" = 95
+"mirrorhand/__main__.py" = 95
+"mirrorhand/site.py" = 95
+"mirrorhand/notices.py" = 95
+"mirrorhand/setup.py" = 95
+"mirrorhand/update.py" = 95
+"mirrorhand/ocr.py" = 95
+"mirrorhand/cards.py" = 95
+"mirrorhand/pages.py" = 95
+"mirrorhand/wheels.py" = 95
+"mirrorhand/phone.py" = 95
+"mirrorhand/record.py" = 95
+"mirrorhand/schedule.py" = 95
+"mirrorhand/share.py" = 95
+"mirrorhand/skills.py" = 95
+"mirrorhand/spotlight.py" = 95
+"mirrorhand/turning.py" = 95
+"mirrorhand/report.py" = 95
+"mirrorhand/privacy.py" = 95
+"mirrorhand/steps.py" = 95
+"mirrorhand/store.py" = 95
+"mirrorhand/studio.py" = 95
+"mirrorhand/settings.py" = 95
+"mirrorhand/backend.py" = 95
+"mirrorhand/symbols.py" = 95
+"mirrorhand/clients.py" = 95
+"mirrorhand/desktop.py" = 95
+"mirrorhand/cast.py" = 95
+"mirrorhand/extend.py" = 95
+"mirrorhand/qr.py" = 95
+"mirrorhand/bridge.py" = 95
+"mirrorhand/network.py" = 95
+"mirrorhand/clipboard.py" = 95
+"mirrorhand/connect.py" = 95
+"mirrorhand/exchange.py" = 95
+"mirrorhand/helper.py" = 95
+"mirrorhand/teach.py" = 95
+"mirrorhand/trial.py" = 95
+"mirrorhand/pin.py" = 95

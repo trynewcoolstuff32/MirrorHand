@@ -1,0 +1,9 @@
+{
+  "description": "Das eigene iPhone in der Seitenleiste: sehen, antippen, Skills ausführen und die eigene Website darauf testen.",
+  "trust": "Im eingeschränkten Modus liest «Auf meinem iPhone testen» das Projekt nicht, um den Entwicklungsserver zu finden.",
+  "pause": "KI anhalten",
+  "resume": "KI fortsetzen",
+  "testSite": "Auf meinem iPhone testen",
+  "runSkill": "Skill ausführen...",
+  "reportBug": "Fehler melden..."
+}
