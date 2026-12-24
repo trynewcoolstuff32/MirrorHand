@@ -113,6 +113,8 @@ Errors start with a code in German. `act` prefixes them with the failing step, f
 
 ## Development
 
+For desktop work, read the [design brief for Claude and other contributors](docs/desktop/FOR-CLAUDE.md). It links the approved mockups and Windows integration research.
+
 - Tests: `.\.venv\Scripts\python.exe -m unittest discover -s tests`. Tests whose dependencies are missing are skipped; `winrt` is needed for the peripheral and text recognition tests, `numpy` and `Pillow` for the screen tests.
 - Every new behavior gets a test. Keep the tool count at three: new abilities become `act` steps. List new steps in this file, in the README and in the `act` description in `mcp_server.py`.
 - Changing `REPORT_MAP` in `hid_peripheral.py` forces every user to forget and pair again. Say so in the change notes.
