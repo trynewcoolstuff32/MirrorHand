@@ -294,6 +294,7 @@ class Connector:
                 screen = phone.screen()
                 tile = _tile(screen)
                 if not tile:
+                    log.warning("the Control Center: %s", _seen_there(screen))
                     raise PhoneError("NOT_FOUND", "no Screen Mirroring in the Control Center")
                 ear.forget()
                 _do(phone, f"tap {tile[0]} {tile[1]}")
@@ -301,6 +302,8 @@ class Connector:
                 screen = phone.screen()  # after the answers: the list grows with them
                 rows, lower = [e for e in screen.elements if e.text == RECEIVER], _lower(screen)
                 if len(rows) != 1 or lower is None or len(asking) != 1 or there != (True, others):
+                    log.warning("the list: %d times this PC, %s, %d devices ask, %s", len(rows), "as measured" if lower is not None else "not as measured",
+                                len(asking), "the same receivers" if there == (True, others) else "other receivers than before")
                     raise PhoneError("NOT_FOUND", "no list of receivers, or it is changing, or the network does not carry its question")
                 _note(id, _key(ear, others), {"height": screen.height, "tile": tile, "row": [round(rows[0].x), round(rows[0].y + lower)],
                                               "from": asking.pop()}, missed=0)
@@ -388,6 +391,13 @@ def _tile(screen):
     named = [e for e in screen.elements if LABEL.fullmatch(e.text)]
     found = named or [e for e in screen.elements if e.kind == "icon" and e.text == SYMBOL]
     return [round(found[0].x), round(found[0].y)] if len(found) == 1 else None
+
+
+def _seen_there(screen):
+    """For the log, without a word from the screen."""
+    named, icons = (sum(1 for e in screen.elements if test(e)) for test in (lambda e: LABEL.fullmatch(e.text), lambda e: e.kind == "icon"))
+    copies = sum(1 for e in screen.elements if e.kind == "icon" and e.text == SYMBOL)
+    return f"{len(screen.elements)} things, {icons} symbols, {copies} of them like Screen Mirroring, {named} with its name"
 
 
 def _lower(screen):

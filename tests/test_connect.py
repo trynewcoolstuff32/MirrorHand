@@ -341,8 +341,9 @@ class Learning(Case):
                        mock.patch.object(Ear, "who_asks", who_asks)):
             with self.subTest(change.attribute), change:
                 self.connector._looked = False
-                with self.assertRaises(PhoneError):
+                with self.assertRaises(PhoneError), self.assertLogs("mirrorhand.connect") as logs:
                     self.look(5)
+                self.assertNotRegex(" ".join(logs.output), "Notes|Television|MirrorHand|192|10\\.", "how it looked, and no name")
                 self.assertEqual((self.known()["places"], self.iphone.page), ({}, "Notes"))
                 self.iphone.log.clear()
                 self.look(1)
