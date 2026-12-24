@@ -247,9 +247,9 @@ class Connector:
         elif picture == "asleep" or picture == "waiting" and here and now - self._awake > TOGETHER:
             self._awake = -math.inf
         if picture != "live":
-            self._looked, self._picture = False, None  # what it was like before the break says nothing about now
+            self._looked, self._seen, self._picture = False, None, None  # what it was like before the break says nothing about now
         if store.load("settings.json", {}).get("auto_connect") is not True:
-            self._looked, self._picture = False, None
+            self._looked, self._seen, self._picture = False, None, None
             if store.load(FILE, {}):  # switched on again, it looks anew
                 store.save(FILE, {})
             return

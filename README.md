@@ -31,7 +31,7 @@ Where it says «not yet tried on an iPhone», a part is tested only on the PC, w
 
 **By hand**
 
-- The [MirrorHand window](app/README.md#operate-the-iphone) shows the iPhone on your desktop: click to tap, drag to swipe, right-click for a long press, and type. As soon as you touch the iPhone there, the AI stops. For now you have to [build it separately](docs/SETUP.md#the-mirrorhand-window). Not yet tried on an iPhone.
+- The [MirrorHand window](app/README.md#operate-the-iphone) shows the iPhone on your desktop: click to tap, drag to swipe, right-click for a long press, and type. As soon as you touch the iPhone there, the AI stops. For now you have to [build it separately](docs/SETUP.md#the-mirrorhand-window). In use on the iPhone 14 Plus since 23 December 2026.
 - [VS Code](vscode/README.md) shows it in the side bar. Not yet tried on an iPhone, nor in a real VS Code window.
 - In PowerShell, `.\start.cmd look`, `act` and `zoom` do the same as the tools of an AI.
 - 32 [keyboard layouts](docs/adr/0026-keyboard-layouts.md), so that capital letters and symbols arrive as typed. Tried on the iPhone: Swiss German.
@@ -39,7 +39,7 @@ Where it says «not yet tried on an iPhone», a part is tested only on the PC, w
 **With an AI**
 
 - Three tools: `look` lists what is on the screen, `act` runs steps, `zoom` gives a picture.
-- 26 kinds of steps such as `open Notes`, `tap "New Note"`, `set "Low Power Mode" on` or `expect Delivered`. One call can hold several, and each one waits for its target.
+- 32 kinds of steps such as `open Notes`, `tap "New Note"`, `set "Low Power Mode" on` or `expect Delivered`. One call can hold several, and each one waits for its target.
 - One click connects Claude Code, Codex, Claude Desktop and 8 other [AI programs](docs/CLIENTS.md). **Codex works:** on 24 December 2026, Codex 0.172.0 used version 2 on a real iPhone. It opened the Calculator, typed the sums and read the results. Claude Code has used version 1 on a real iPhone and version 2 on the PC only. Claude Desktop and the 8 others have not been tried, their entries follow the documentation.
 
 **Skills**, called Automations in the studio, not yet tried on an iPhone
@@ -48,7 +48,7 @@ Where it says «not yet tried on an iPhone», a part is tested only on the PC, w
 - [27 skills](docs/SKILLS.md#skills-that-come-with-mirrorhand) come with MirrorHand. You add your own: do it once by hand, and MirrorHand records it.
 - An AI starts a skill with one step. You start it in the studio, or [at a time of day](docs/SKILLS.md#let-it-run-by-itself) while the iPhone is mirrored.
 
-**Files and clipboard**, not yet tried on an iPhone
+**Files and clipboard**. On an iPhone, only texts were tried, with an earlier build: 6 of 6 arrived
 
 - In both directions: drop files on the window, or press Ctrl+V there. They stay in your Wi-Fi and go through a [page in Safari](docs/SHARING.md) or a [shortcut](docs/SHORTCUT.md) that you set up once.
 
@@ -153,7 +153,7 @@ On an iPhone 14 Plus and a PC with nothing else to do, 64 of 64 touches hit thei
 ## In progress
 
 - [The iPhone as a screen of the PC](docs/EXTEND.md), off until it has worked on an iPhone.
-- [Mirroring that starts again by itself](docs/adr/0034-connect-again-by-itself.md) after a short break: «Connect Automatically» in the settings of the studio. Not yet tried on an iPhone.
+- [Mirroring that starts again by itself](docs/adr/0034-connect-again-by-itself.md) after a short break: «Connect Automatically» in the settings of the studio. MirrorHand has learned the way on an iPhone, but has not yet started the mirroring there by itself.
 - Updates at the press of a button.
 
 ## Good to know
@@ -169,7 +169,7 @@ On an iPhone 14 Plus and a PC with nothing else to do, 64 of 64 touches hit thei
 - You unlock the iPhone and type passwords and codes yourself.
 - iOS keeps protected content black in the picture, for example in banking and streaming apps.
 - Some apps, such as Reddit, send only their video while mirrored. An AI can touch nothing then. Use their website in Safari.
-- An AI can touch the iPhone only while it is upright.
+- In landscape, an AI needs [AssistiveTouch](docs/SETUP.md#wide-layout), and that has not been tried on an iPhone to its end.
 - MirrorHand can overlook a button that needs your approval: 3 of 60 on invented everyday screens, [more than half](docs/PRIVACY.md#how-well-approvals-work) on unusual ones. It can also overlook something private: [6 of 78](docs/PRIVACY.md#how-well-masking-works) pieces stayed readable in a test.
 - Many guest networks keep PC and iPhone apart.
 - An update of iOS can change what a Bluetooth touch screen may do.

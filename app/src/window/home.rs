@@ -596,9 +596,14 @@ impl Room {
     }
 
     fn press(&mut self, at: Point, held: Held, now: Time) {
+        self.home.press(at, held, now);
+        self.count(at, now);
+    }
+
+    /// The second press in the same place, soon after the first, opens a file.
+    fn count(&mut self, at: Point, now: Time) {
         let near = |old: Point| (old.x - at.x).abs().max((old.y - at.y).abs()) <= STILL * self.scale;
         let twice = self.pressed.is_some_and(|(then, old)| now - then <= Time::from(unsafe { GetDoubleClickTime() }) / 1000.0 && near(old));
-        self.home.press(at, held, now);
         if twice {
             self.home.double(at);
         }
@@ -635,6 +640,7 @@ impl Room {
             self.home.cancel();
         } else if !finger.rolls {
             self.home.release(at, now);
+            self.count(at, now);
         } else if now - finger.at < 0.08 && finger.speed.abs() > 100.0 {
             self.home.wheel(finger.speed * 0.25, true, now); // it goes on for a while, as on the iPhone
         }

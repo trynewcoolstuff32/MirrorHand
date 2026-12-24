@@ -394,15 +394,15 @@ class Learning(Case):
     def test_after_a_break_it_waits_anew(self):
         """The same page as before the break would otherwise count as still at its first picture, while the person is about to use the iPhone."""
         info = {"state": "live", "count": 1}
-        pixels, seen = np.zeros((1800, 832, 4), np.uint8), [1]
-        self.connector._frames = mock.Mock(info=lambda: info, latest=lambda: (0, 0.0, seen[0]), read=lambda: mock.Mock(pixels=pixels.copy()))
+        pixels = np.zeros((1800, 832, 4), np.uint8)
+        self.connector._frames = mock.Mock(info=lambda: info, latest=lambda: (0, 0.0, 1), read=lambda: mock.Mock(pixels=pixels.copy()))
         self.connector._seen, self.connector._picture = 0, None
         self.assertFalse(self.connector._is_still(1000.0))
         self.assertTrue(self.connector._is_still(1011.0))
         info["state"] = "waiting"
         self.connector._look()
-        seen[0] = 2
-        self.assertFalse(self.connector._is_still(1012.0))
+        self.assertFalse(self.connector._is_still(1012.0), "not one pixel is different")
+        self.assertTrue(self.connector._is_still(1023.0))
 
     def test_a_symbol_that_never_stands_is_not_touched(self):
         places = iter(range(100, 1000, 50))
