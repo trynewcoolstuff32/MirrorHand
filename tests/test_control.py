@@ -858,9 +858,17 @@ class Questions(Case):
                 self.assertEqual((await person("answer", id=n, **answer))["code"], "NOT_SHOWN")
             self.assertTrue((await person("answer", id=n, **answers[-1]))["ok"])
             self.assertEqual((await task)["answer"], word)
+        self.assertEqual((await ai("ask", text="short", body=long + "x", whole=True))["code"], "BAD_COMMAND")
+        for n, whole in enumerate((True, False), 3):
+            task = asyncio.ensure_future(ai("ask", text="Send it to Anna: Hi", to="Anna", body="Hi", whole=whole))
+            await self.until(lambda: self.control.question)
+            ask = (await person("status"))["ask"]
+            self.assertEqual((ask.get("whole"), ask.get("to"), ask.get("body")), (True, "Anna", "Hi") if whole else (None, None, None))
+            await person("answer", id=n, yes=False)
+            await task
         task = await self.ask(ai)
         self.assertNotIn("whole", (await person("status"))["ask"])
-        await person("answer", id=3, yes=True)
+        await person("answer", id=5, yes=True)
         self.assertEqual((await task)["answer"], "yes")
         self.hang_up(new, killed=False)
         await self.until(lambda: not any(c.whole for c in self.control.clients))

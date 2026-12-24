@@ -192,7 +192,7 @@ fn one_goes_after_the_other() {
 fn a_question_of_the_ai_comes_first() {
     let mut desk = Desk::ready(1.0);
     drop(&mut desk, &["a.txt"]);
-    let ask = Ask { id: json!(1), text: "Senden?".into(), yes: "Ja".into(), no: "Nein".into(), area: None };
+    let ask = Ask { id: json!(1), text: "Senden?".into(), yes: "Ja".into(), no: "Nein".into(), area: None, ..Default::default() };
     desk.state(State { who: "Claude".into(), ask: Some(ask), ..state(Mode::Approval) });
     assert!(desk.has(Control::Drawer(Press::Yes)) && !desk.has(Control::Drawer(Press::Stop)));
     desk.state(State { who: "Claude".into(), ..state(Mode::Ai) });

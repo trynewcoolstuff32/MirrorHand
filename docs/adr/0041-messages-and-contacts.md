@@ -32,7 +32,7 @@ Nothing on an iPhone is more private. MirrorHand lets AIs use the iPhone, so it 
 - After the yes, a text that could hold a code, a password or a sign-in link is hidden as a whole, by the same rule as for [notifications](0018-notifications-and-devices.md). Other texts go through the [masking](0013-privacy-and-approval.md), and numbers become placeholders. It can send to somebody by the id of a number without knowing the number.
 - Sending always needs a yes, also if the rule `send` is `allow`: that rule is for buttons on the screen, which the person can see.
 - The question shows every recipient and the whole text. The yes is bound to both and to the iPhone. If one of them is different afterwards, nothing goes out.
-- The person must be able to read all of it. The window of today cuts a question after three lines, so its yes does not count here. A window has to say that it shows such a question to its end. Until then an AI cannot send this way, and gets `NOT_SHOWN`.
+- The person must be able to read all of it. A window has to say that it shows such a question to its end. Without one, nobody is asked, and the AI gets `NOT_SHOWN`. The [drawer](0047-drawer-beside-the-phone.md) does that: «Send» is there only after the last line. The card above the clock is too small, so it leads to the drawer.
 - There is no new tool and no new step for AIs, see [decision 14](0014-three-tools.md). Only the local API has these requests.
 
 We compared:
@@ -46,7 +46,7 @@ We compared:
 
 ## Consequences
 
-- The window has to learn two things before an AI can send: to show a question to its end, and to say so. [API.md](../API.md#messages-and-contacts) has the two lines for that.
+- A window of somebody else has to do two things before an AI can send: show a question to its end, and say so. [API.md](../API.md#messages-and-contacts) has the two lines for that.
 - Requests carry `person`. A program that shows the answer to the person sets it. Whoever has the token can set it too, just as they can answer questions already, see the limits of [decision 17](0017-local-api.md).
 - An AI that reads three conversations asks three times.
 - An AI misses harmless texts, for example those with the word «code».

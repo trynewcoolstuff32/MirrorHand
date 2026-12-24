@@ -109,6 +109,10 @@ def _pieces(words):
     return out
 
 
+def line(words):
+    return Line(*_around(words), " ".join(w.text for w in words), tuple(words))
+
+
 def words(picture):
     """Every word by itself, in pixels of this picture, which is read as it is."""
     return [word for line in _recognise(picture.convert("L")) for word in line]
@@ -152,7 +156,7 @@ def read(picture, box=None):
     except OSError as e:
         raise PhoneError("OCR_FAILED", str(e)[:200]) from None
     out = []
-    for line in lines:
-        words = [Word((w.x + left) / k, (w.y + top) / k, w.w / k, w.h / k, w.text) for w in line]
-        out += [Line(*_around(piece), " ".join(w.text for w in piece), tuple(piece)) for piece in _pieces(words)]
+    for found in lines:
+        words = [Word((w.x + left) / k, (w.y + top) / k, w.w / k, w.h / k, w.text) for w in found]
+        out += [line(piece) for piece in _pieces(words)]
     return sorted(out, key=lambda line: (line.y, line.x))

@@ -504,7 +504,7 @@ fn the_waiting_screen_turns_into_the_picture_and_back() {
 // ---- What an AI does
 
 fn asks(id: &str) -> State {
-    let ask = Ask { id: json!(id), text: "Senden?".into(), yes: String::new(), no: String::new(), area: None };
+    let ask = Ask { id: json!(id), text: "Senden?".into(), yes: String::new(), no: String::new(), area: None, ..Default::default() };
     State { who: "Claude".into(), ask: Some(ask), ..state(Mode::Approval) }
 }
 
@@ -532,7 +532,7 @@ fn a_question_is_answered_once_and_goes_at_once() {
     desk.contact(Contact::Left, Phase::Up, no);
     assert!(desk.sent().is_empty(), "pressed one, let go on the other");
     desk.click(Contact::Left, yes);
-    assert_eq!(desk.sent(), [Command::Answer { id: json!("q1"), yes: true }]);
+    assert_eq!(desk.sent(), [Command::Answer { id: json!("q1"), yes: true, whole: false }]);
     assert!(!desk.has(press_yes));
     // The other side repeats the old question once more, then asks the next one.
     desk.state(asks("q1"));
@@ -540,7 +540,7 @@ fn a_question_is_answered_once_and_goes_at_once() {
     desk.state(asks("q2"));
     let at = desk.button(press_no);
     desk.click(Contact::Left, at);
-    assert_eq!(desk.sent(), [Command::Answer { id: json!("q2"), yes: false }]);
+    assert_eq!(desk.sent(), [Command::Answer { id: json!("q2"), yes: false, whole: false }]);
 }
 
 #[test]

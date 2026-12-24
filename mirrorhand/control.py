@@ -103,7 +103,7 @@ class Control:
     def state(self):
         at_work = self._ai_at_work()
         word = "offline" if not self.connected else "approval" if self.question else "human" if self.blocked else "ai" if at_work else "ready"
-        ask = {k: self.question[k] for k in ("id", "text", "yes", "no", "box", "whole") if k in self.question} if self.question else None
+        ask = {k: self.question[k] for k in ("id", "text", "yes", "no", "box", "whole", "to", "body") if k in self.question} if self.question else None
         who = self.ai if self.blocked or self.question or at_work else ""
         return {"state": word, "who": who, **(self.doing if at_work else QUIET), "ask": ask, "bluetooth": self.connected,
                 "touch": self.connected and self.touch(), "battery": self.battery, "paused": self.blocked}
@@ -330,21 +330,24 @@ class Control:
 
     async def _ask(self, client, who, msg):
         """Ask the person and wait for the answer. box: what it is about on the screen, as [left, top, right, bottom] from 0 to 1.
-        whole: the person has to be able to read all of it before they say yes. Without a window that shows it to its end, nobody is asked."""
+        whole: the person has to be able to read all of it before they say yes. Without a window that shows it to its end, nobody is asked.
+        to, body: the same once more in parts, for a message: who gets it, and what it says. A window may show these in place of the text."""
         box = [float(v) for v in msg.get("box") or ()]
         if box and not (len(box) == 4 and 0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1):
             raise ValueError("box must be left, top, right, bottom from 0 to 1")
         if self.question:
             raise PhoneError("BUSY", "the person is still being asked something else")
         text, whole = str(msg["text"]), msg.get("whole") is True
-        if whole and len(text) > WHOLE:
+        parts = {k: str(msg[k]) for k in ("to", "body") if whole and msg.get(k)}
+        if whole and max(map(len, (text, *parts.values()))) > WHOLE:
             raise ValueError(f"a question has at most {WHOLE} letters")
         if whole and not any(c.watching and c.whole and not c.gone() for c in self.clients):
             raise PhoneError("NOT_SHOWN", "no window of MirrorHand is open that shows a long question to its end, so nobody was asked")
         self.ai, self.ai_time = who, self.clock()
         answer = asyncio.get_running_loop().create_future()
         self.question = {"id": next(self.numbers), "text": text if whole else text[:SHORT], "yes": str(msg.get("yes", "Yes"))[:40],
-                         "no": str(msg.get("no", "No"))[:40], "box": box or None, "answer": answer, "client": client, **({"whole": True} if whole else {})}
+                         "no": str(msg.get("no", "No"))[:40], "box": box or None, "answer": answer, "client": client,
+                         **({"whole": True} if whole else {}), **parts}
         self.changed()
         try:
             return {"answer": "yes" if await asyncio.wait_for(answer, _number(msg, "seconds", 1, 600, 60)) else "no"}

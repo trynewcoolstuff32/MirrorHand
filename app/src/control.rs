@@ -60,6 +60,8 @@ pub enum Command {
     Answer {
         id: Value,
         yes: bool,
+        /// The person has seen the question to its end.
+        whole: bool,
     },
     /// Ends the mirroring. The iPhone stays paired.
     Disconnect,
@@ -105,7 +107,7 @@ impl Command {
             Command::Type(text) => json!({"cmd": "type", "text": text}),
             Command::Pause => json!({"cmd": "pause"}),
             Command::Resume => json!({"cmd": "resume"}),
-            Command::Answer { id, yes } => json!({"cmd": "answer", "id": id, "yes": yes}),
+            Command::Answer { id, yes, whole } => json!({"cmd": "answer", "id": id, "yes": yes, "whole": whole}),
             Command::Disconnect => json!({"cmd": "disconnect"}),
             Command::Quit => json!({"cmd": "quit"}),
             Command::Status => json!({"cmd": "status"}),
@@ -161,7 +163,7 @@ pub enum Mode {
     Offline,
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct Ask {
     pub id: Value,
     pub text: String,
@@ -172,6 +174,14 @@ pub struct Ask {
     /// What it is about: left, top, right and bottom on the screen, each from 0 to 1.
     #[serde(default, rename = "box")]
     pub area: Option<[f32; 4]>,
+    /// A yes counts only from somebody who has seen all of it.
+    #[serde(default)]
+    pub whole: bool,
+    /// Of a message: who gets it, and what it says.
+    #[serde(default)]
+    pub to: String,
+    #[serde(default)]
+    pub body: String,
 }
 
 /// What the Bluetooth part says about itself and about the AI that works with the iPhone.
@@ -340,7 +350,7 @@ impl Shared {
             }
             line.watch = Some(stream.clone());
         }
-        let mut request = json!({"cmd": "watch"});
+        let mut request = json!({"cmd": "watch", "whole": true});
         sign(&mut request, &token);
         writeln!(&*stream, "{request}")?;
         let mut lines = BufReader::new(&*stream);

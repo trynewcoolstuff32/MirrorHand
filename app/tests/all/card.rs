@@ -93,7 +93,7 @@ fn works() -> State {
 }
 
 fn question(id: u32) -> State {
-    let ask = Ask { id: json!(id), text: "Nachricht an Mia senden?".into(), yes: "Senden".into(), no: "No".into(), area: None };
+    let ask = Ask { id: json!(id), text: "Nachricht an Mia senden?".into(), yes: "Senden".into(), no: "No".into(), area: None, ..Default::default() };
     State { who: "Claude".into(), ask: Some(ask), ..state(Mode::Approval) }
 }
 
@@ -174,7 +174,7 @@ fn a_question_that_nobody_would_see_brings_it_and_the_answer_sends_it_away() {
     assert!(desk.app.card_is_open(), "it never had the keyboard");
     assert_eq!(presses(&desk)[2..], [(Press::Yes, "Senden".into()), (Press::No, "Ablehnen".into())]);
     press(&mut desk, Press::Yes);
-    assert_eq!(desk.sent(), [Command::Answer { id: json!(1), yes: true }]);
+    assert_eq!(desk.sent(), [Command::Answer { id: json!(1), yes: true, whole: false }]);
     desk.wait(0.5);
     assert!(!desk.app.card_is_open());
     // Whoever closes it does not want to see the same question again, but the next one.
@@ -186,7 +186,7 @@ fn a_question_that_nobody_would_see_brings_it_and_the_answer_sends_it_away() {
     desk.state(question(3));
     assert!(desk.app.card_is_open());
     press(&mut desk, Press::No);
-    assert_eq!(desk.sent(), [Command::Answer { id: json!(3), yes: false }]);
+    assert_eq!(desk.sent(), [Command::Answer { id: json!(3), yes: false, whole: false }]);
 }
 
 #[test]

@@ -67,7 +67,7 @@ impl Desk {
     }
 
     fn asks(&mut self, text: &str) {
-        let ask = Ask { id: json!(7), text: text.into(), yes: "Senden".into(), no: "Abbrechen".into(), area: None };
+        let ask = Ask { id: json!(7), text: text.into(), yes: "Senden".into(), no: "Abbrechen".into(), area: None, ..Default::default() };
         self.state(State { who: "Claude".into(), ask: Some(ask), ..state(Mode::Approval) });
         self.wait(1.0);
     }
@@ -364,7 +364,7 @@ fn the_keyboard_begins_with_no_and_never_says_yes_by_itself() {
     desk.strike(F9);
     desk.strike(ENTER);
     let said: Vec<_> = desk.sent().into_iter().filter(|c| matches!(c, Command::Answer { .. })).collect();
-    assert_eq!(said, [Command::Answer { id: json!(7), yes: false }]);
+    assert_eq!(said, [Command::Answer { id: json!(7), yes: false, whole: false }]);
 }
 
 #[test]
@@ -386,7 +386,70 @@ fn nobody_says_yes_to_a_text_that_they_have_not_seen_to_its_end() {
     let yes = desk.button(Control::Drawer(Press::Yes));
     desk.click(Contact::Left, yes);
     let said: Vec<_> = desk.sent().into_iter().filter(|c| matches!(c, Command::Answer { .. })).collect();
-    assert_eq!(said, [Command::Answer { id: json!(7), yes: true }], "and the wheel moved nothing on the iPhone");
+    assert_eq!(said, [Command::Answer { id: json!(7), yes: true, whole: false }], "and the wheel moved nothing on the iPhone");
+}
+
+/// As the control part sends it for a message to one person.
+fn message(body: &str) -> Ask {
+    let text = format!("Claude möchte diese Nachricht senden, an Mia:\n\n{body}");
+    let (yes, no) = ("Senden".into(), "Abbrechen".into());
+    Ask { id: json!(9), text, yes, no, whole: true, to: "Mia (079 000 00 00)".into(), body: body.into(), ..Default::default() }
+}
+
+fn wants(ask: Ask) -> State {
+    State { who: "Claude".into(), ask: Some(ask), ..state(Mode::Approval) }
+}
+
+const SAID: Command = Command::Answer { id: Value::Null, yes: true, whole: true };
+
+fn answer(desk: &mut Desk) -> Option<Command> {
+    let said = desk.sent().into_iter().find(|c| matches!(c, Command::Answer { .. }))?;
+    let Command::Answer { id, yes, whole } = said else { unreachable!() };
+    assert_eq!(id, json!(9));
+    Some(Command::Answer { id: Value::Null, yes, whole })
+}
+
+#[test]
+fn a_message_shows_who_gets_it_and_all_of_it() {
+    let mut desk = Desk::ready(1.0);
+    desk.state(wants(message("Bin in 10 Minuten da.")));
+    desk.wait(1.0);
+    let look = desk.look();
+    for part in ["Nachricht senden?", "Claude", "Mia (079 000 00 00)", "Bin in 10 Minuten da."] {
+        assert!(look.contains(part), "{part}: {look}");
+    }
+    desk.effects.clear();
+    desk.press_tool(Press::Yes);
+    assert_eq!(answer(&mut desk), Some(SAID));
+}
+
+#[test]
+fn a_message_is_asked_about_without_a_picture_too() {
+    let mut desk = Desk::ready(1.0);
+    desk.header(Status::Waiting);
+    desk.wait(1.0);
+    desk.state(wants(message("Bin gleich da.")));
+    desk.wait(1.0);
+    desk.effects.clear();
+    desk.press_tool(Press::Yes);
+    assert_eq!(answer(&mut desk), Some(SAID));
+}
+
+#[test]
+fn the_card_leads_to_a_message_and_never_says_yes_to_it() {
+    use mirrorhand::card::Press as Card;
+    let mut desk = Desk::ready(1.0);
+    desk.app.hide(desk.now);
+    desk.wait(1.0);
+    desk.state(wants(message("Bin gleich da.")));
+    desk.wait(1.0);
+    assert!(desk.has(Control::Card(Card::Open)) && desk.has(Control::Card(Card::No)) && !desk.has(Control::Card(Card::Yes)));
+    desk.effects.clear();
+    desk.app.press_card(Card::Yes, desk.now);
+    assert_eq!(answer(&mut desk), None, "a hand that meant the question before");
+    desk.app.press_card(Card::Open, desk.now);
+    desk.wait(1.0);
+    assert!(!desk.app.hidden() && desk.has(Control::Drawer(Press::Yes)));
 }
 
 // ---- Music and the battery

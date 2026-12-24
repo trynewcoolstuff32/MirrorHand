@@ -650,6 +650,7 @@ class FilesAndClipboard(Case):
         width = self.stand.iphone.size[0]
         self.assertEqual(self.call("POST /v1/clipboard/from-screen", {"region": [0, 0, 250, 100]}), {"width": width // 2, "height": width // 5, "ok": True})
         self.assertEqual(clipboard[-1][2].size, (width // 2, width // 5))
+        self.assertIn("text", self.call("POST /v1/clipboard/from-screen", {"region": [0, 0, 250, 100], "text": True}))
         self.assertEqual(self.refused("POST /v1/clipboard/from-screen", {"region": [0, 0, 1, 1]})[:2], (400, "BAD_REQUEST"))
 
     def test_cmd_c_on_the_iphone_is_enough(self):

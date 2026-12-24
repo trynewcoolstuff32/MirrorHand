@@ -90,6 +90,10 @@ On 367 earlier pictures of real and drawn pages without a marking, it found none
 
 `type` takes `together`: up to six new keys go down in one report. With six it needs 0.7 to 0.8 reports for each character and not 1.1 to 1.2, which is about 1.5 times as fast. The keys of a report go up in number. [The driver that Apple has published](https://github.com/apple-oss-distributions/IOHIDFamily/blob/main/IOHIDFamily/IOHIDEventDriver.cpp) walks through the keys it knows and not through the bytes of the report, so letters in any other order could arrive mixed up. Nobody has tried it on an iPhone, so MirrorHand does not use it.
 
+### Text on the picture
+
+The tool «Copy Text» lets the person draw a frame on the picture, for apps that let nothing be marked. `from-screen` with `text` reads what is in it. A word counts if its middle lies in the frame, so nobody has to aim. A line that ends where the next word would not have fitted goes on without a line break. It is read and not copied, and a sign may be wrong.
+
 ### Pictures and the history of Windows
 
 - `POST /v1/clipboard/from-screen` puts a part of the mirrored picture into the clipboard. It is as sharp as the mirroring and not the original.

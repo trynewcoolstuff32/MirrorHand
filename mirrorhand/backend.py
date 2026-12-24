@@ -591,8 +591,8 @@ class Backend(api.Services):
     def from_phone(self, quiet=False, *, stop):
         return self.exchange.from_phone(quiet, stop)
 
-    def from_screen(self, region):
-        return self.exchange.from_screen(self.picture()[1], region)
+    def from_screen(self, region, text=False):
+        return self.exchange.from_screen(self.picture()[1], region, text)
 
     def helper(self, prompt, seconds=60.0, *, stop):
         return self.exchange.ask(prompt, seconds, stop)

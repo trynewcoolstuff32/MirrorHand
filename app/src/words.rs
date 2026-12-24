@@ -191,6 +191,9 @@ pub struct Words {
     pub no_text: &'static str,
     /// Before the name of the person who gets a message.
     pub to: &'static str,
+    pub send_message: &'static str,
+    /// Shows all of a question that is too long for the card.
+    pub view: &'static str,
     /// The picture is there for the first time.
     pub picture_on: &'static str,
     pub use_mouse: &'static str,
@@ -343,6 +346,8 @@ static DEUTSCH: Words = Words {
     text_copied: "Text kopiert",
     no_text: "Hier ist kein Text",
     to: "An",
+    send_message: "Nachricht senden?",
+    view: "Ansehen",
     picture_on: "Bild verbunden",
     use_mouse: "Möchtest du dein iPhone mit der Maus bedienen?",
     set_up: "Einrichten",
@@ -493,6 +498,8 @@ static ENGLISH: Words = Words {
     text_copied: "Text copied",
     no_text: "There is no text here",
     to: "To",
+    send_message: "Send Message?",
+    view: "View",
     picture_on: "Picture Connected",
     use_mouse: "Would you like to use your iPhone with the mouse?",
     set_up: "Set Up",

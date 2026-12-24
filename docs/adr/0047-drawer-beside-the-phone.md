@@ -14,7 +14,7 @@ The pictures in [docs/desktop](../desktop/README.md) show the picture without a 
 - The drawer hangs at the phone without a gap, at half its height. Closed, only a handle is there. A click brings it out as far as the last time. A hand that pulls the handle gets symbols first and then their names.
 - It holds a screenshot, copying a text, files, skills and the settings. Above them stand what the iPhone plays and how full its battery is. If a value is not known, its line is not there. The title opens the menu with everything else.
 - What the island said, the drawer says: what an AI does, what is on its way, what is missing. It comes out for that by itself and goes in again.
-- A question stands alone in it, with its whole text. If the text is longer than the room, «yes» cannot be pressed before the person has scrolled to its end. The keyboard begins with «no».
+- A question stands alone in it, with its whole text, also without a picture of the iPhone. For a message to one person that is who gets it and what it says. If the text is longer than the room, «yes» cannot be pressed before the person has scrolled to its end. The keyboard begins with «no».
 - It never lies on the picture. If the right side has no room for a question, it hangs on the left. A phone on its side, or a narrow monitor, may have too little room on both. There the phone gets smaller or rests a little further to one side.
 - The bar above the phone lies directly on its edge. It has the symbol that opens the main window, Home, and the App Switcher at the left, and the three buttons of every window at the right.
 - The bar comes when the mouse goes to the upper edge, or after a tap there. A finger on the picture does not bring it any more.

@@ -121,6 +121,12 @@ const SCENES: &[Scene] = &[
     ("works", |p| p.state(Mode::Ai, "Safari", None)),
     ("human", |p| p.state(Mode::Human, "", None)),
     ("asks", |p| p.state(Mode::Approval, "", Some(p.question()))),
+    ("asks-message", |p| {
+        let body = p.either("Bin in 10 Minuten da. Soll ich noch etwas mitbringen?", "There in 10 minutes. Shall I bring something?");
+        let (yes, no) = (p.either("Senden", "Send"), p.either("Abbrechen", "Cancel"));
+        let ask = Ask { id: json!(1), text: body.into(), yes: yes.into(), no: no.into(), whole: true, to: "Mia".into(), body: body.into(), area: None };
+        p.state(Mode::Approval, "", Some(ask));
+    }),
     ("interrupted", |p| {
         p.connect();
         p.header(Status::Interrupted, "");
@@ -433,7 +439,7 @@ impl Play {
     fn question(&self) -> Ask {
         let text = self.either("«Bin in 10 Minuten da» an Mia senden?", "Send «There in 10 minutes» to Mia?");
         let yes = self.either("Senden", "Send");
-        Ask { id: json!(1), text: text.into(), yes: yes.into(), no: "No".into(), area: Some([0.088, 0.894, 0.228, 0.959]) }
+        Ask { id: json!(1), text: text.into(), yes: yes.into(), no: "No".into(), area: Some([0.088, 0.894, 0.228, 0.959]), ..Default::default() }
     }
 
     fn on(&self, x: f32, y: f32) -> Point {

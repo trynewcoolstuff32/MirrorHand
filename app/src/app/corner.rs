@@ -296,9 +296,10 @@ impl App {
         };
         let has_phone = matches!(self.header.status, Status::Running | Status::Interrupted | Status::Asleep);
         let state_of = self.state.as_ref().filter(|_| has_phone);
-        let ask = state_of.and_then(|s| self.question(s));
+        // A message goes out without a picture, so its question comes without one too.
+        let ask = self.state.as_ref().and_then(|s| self.question(s));
         let waits = self.ai_waits();
-        let ai = state_of.map(|s| if s.who.is_empty() { words.an_ai } else { &s.who }).unwrap_or_default();
+        let ai = self.state.as_ref().map(|s| if s.who.is_empty() { words.an_ai } else { &s.who }).unwrap_or_default();
         let (sign, who) = match state_of {
             _ if ask.is_some() => (Sign::Asks, words.asks.replace("{}", ai)),
             _ if waits => (Sign::Human, words.in_control.into()),
@@ -312,7 +313,9 @@ impl App {
         let buttons = match ask {
             Some(ask) => {
                 let (yes, no) = self.answers(ask);
-                vec![(Press::Yes, yes), (Press::No, no)]
+                // The card has no room for all that has to be read first. The drawer has.
+                let first = if ask.whole { (Press::Open, words.view.to_owned()) } else { (Press::Yes, yes) };
+                vec![first, (Press::No, no)]
             }
             None if !has_phone => {
                 let resume = waits.then(|| (Press::Resume, words.resume.to_owned()));
@@ -329,7 +332,7 @@ impl App {
             dot,
             sign,
             who,
-            question: ask.map(|a| a.text.clone()).unwrap_or_default(),
+            question: ask.map(|a| if a.whole { a.text.lines().next().unwrap_or_default().to_owned() } else { a.text.clone() }).unwrap_or_default(),
             buttons,
             bubble: words.write.into(),
             open: words.open_window.into(),
@@ -513,6 +516,8 @@ impl App {
             }
             Press::Pause => self.pressed(drawer::Press::Pause, now),
             Press::Resume => self.pressed(drawer::Press::Resume, now),
+            // This one came while the hand was on its way. It has to be read first.
+            Press::Yes if self.state.as_ref().and_then(|s| self.question(s)).is_some_and(|a| a.whole) => {}
             Press::Yes => self.pressed(drawer::Press::Yes, now),
             Press::No => self.pressed(drawer::Press::No, now),
             Press::Disconnect => self.send(Command::Disconnect),

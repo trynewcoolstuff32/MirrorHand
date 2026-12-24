@@ -327,7 +327,7 @@ fn files_have_no_place_and_a_question_no_frame() {
     let at = desk.on(0.3, 0.6);
     desk.app.dropped(Content::Files(vec![PathBuf::from("a.pdf")]), at, desk.now);
     assert_eq!(desk.errands(), [Errand::Share { files: vec!["a.pdf".into()], at: None }]);
-    let ask = Ask { id: json!(1), text: "?".into(), yes: String::new(), no: String::new(), area: Some([0.1, 0.8, 0.3, 0.9]) };
+    let ask = Ask { id: json!(1), text: "?".into(), yes: String::new(), no: String::new(), area: Some([0.1, 0.8, 0.3, 0.9]), ..Default::default() };
     let mut asks = state(Mode::Approval);
     asks.ask = Some(ask);
     desk.state(asks);

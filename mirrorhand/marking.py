@@ -27,6 +27,7 @@ SHARE = 0.06, 0.7  # of the colour of the handles that the marked ground has tak
 FULL = 0.7  # of the strongest colour of a handle that the other one has at least
 OFF = 24  # levels by which that may be missed: the picture is a compressed video
 PALE = 8  # levels between marked and unmarked ground; with less nobody can say where the marking ends
+AROUND = 80  # units: so much of a word may lie beside a frame that somebody has drawn
 ROW = 3  # units of marked ground in a row of pixels, else it does not belong to the marking
 HOLE = 1.7  # heights of a line without marked ground: a menu, a picture or a bar lies there
 INK = 70  # levels between writing and ground
@@ -215,6 +216,15 @@ def _flow(rows, edge):
             text += "\n" if last.x + last.w + 0.25 * last.h + word.w < edge - 0.5 * last.h else " "
         text += " ".join(word.text for word in row)
     return text
+
+
+def inside(picture, box, read=ocr.read):
+    """The text in a frame that somebody has drawn by hand: every word whose middle lies in it, also if the frame cuts it. In units, like the answer of read."""
+    left, top, right, bottom = box
+    around = left - AROUND, top - AROUND / 4, right + AROUND, bottom + AROUND / 4
+    words = [[w for w in line.words if left <= w.x + w.w / 2 <= right and top <= w.y + w.h / 2 <= bottom] for line in read(picture, around)]
+    rows = _rows([ocr.line(kept) for kept in words if kept])
+    return _flow(rows, max((word.x + word.w for row in rows for word in row), default=0))
 
 
 class _Reading:

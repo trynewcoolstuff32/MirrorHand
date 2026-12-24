@@ -528,7 +528,7 @@ A conversation:
 
 `to` takes phone numbers, the `id` of a number from `contacts`, or the `id` of one conversation, up to 10 people. Several people get one group message, and each of them sees the others. `text` has up to 1600 letters. The answer comes when the iPhone says that the message has gone out, or after 8 s with `taken`. A message goes out once. After `UNKNOWN_RESULT` nobody knows whether it did: never repeat it by yourself, let the person look at the iPhone.
 
-**If an AI wants to send**, the question shows all recipients and the whole text, up to 4000 letters, and `whole` is `true` in `ask`. A yes counts only from a window that shows all of it. Such a window says so at the control port: `{"cmd": "watch", "whole": true}` when it connects, and `{"cmd": "answer", "id": 7, "yes": true, "whole": true}` for the yes. Without one, the answer is `NOT_SHOWN`, and nothing is sent. The window of this version is not able to do that yet. If a recipient changes during the question, the yes no longer counts (`CHANGED`).
+**If an AI wants to send**, the question shows all recipients and the whole text, up to 4000 letters, and `whole` is `true` in `ask`. A yes counts only from a window that shows all of it. Such a window says so at the control port: `{"cmd": "watch", "whole": true}` when it connects, and `{"cmd": "answer", "id": 7, "yes": true, "whole": true}` for the yes. Without one, the answer is `NOT_SHOWN`, and nothing is sent. The window of MirrorHand does that. For a single recipient `ask` also has the parts: `to`, who gets it, and `body`, the message. If a recipient changes during the question, the yes no longer counts (`CHANGED`).
 
 In the state, `state` of `messages` and `contacts` is `off`, `away` without an iPhone, `connecting` or `ready`. `problem` is the code of the last failure, such as `NO_MESSAGES`, `NO_CONTACTS` or `PHONE_LINK`, until it works again. The [doctor](DOCTOR.md#phone-link) knows what to do about them.
 
@@ -544,7 +544,7 @@ In the state, `state` of `messages` and `contacts` is `off`, `away` without an i
 | `POST /v1/receive` | | `text`: what the person has to do now, `public` |
 | `POST /v1/clipboard/to-phone` | `text` or `files` | `how` they have arrived, `public` |
 | `POST /v1/clipboard/from-phone` | `quiet` | `text`, `files`, `read` and `public` |
-| `POST /v1/clipboard/from-screen` | `region`: left, top, right, bottom | `width` and `height` in pixels |
+| `POST /v1/clipboard/from-screen` | `region`: left, top, right, bottom, `text` | `width` and `height` in pixels, `text` |
 | `POST /v1/ask` | `question`, `region`: left, top, right, bottom | `text`: what the AI says about the screen |
 | `POST /v1/helper` | `prompt`, `seconds` (1 to 600, default 60) | `text`: the answer of [a model on the iPhone](SHORTCUT.md#a-model-on-the-iphone) |
 | `POST /v1/report` | `title`, `session`, `video` | `id`, `title`, `text`: a draft in Markdown, `files` |
@@ -583,7 +583,7 @@ With `quiet` as `true` nothing opens on the iPhone. Use it for a text that the p
 
 [ADR 38](adr/0038-copy-without-opening-anything.md) has the order of the ways and how sure each one is.
 
-`from-screen` puts a part of the mirrored picture into the clipboard of Windows. `region` is two opposite corners in units of the screen, which is 500 wide. The picture is as sharp as the mirroring, not as the original on the iPhone.
+`from-screen` puts a part of the mirrored picture into the clipboard of Windows. `region` is two opposite corners in units of the screen, which is 500 wide. The picture is as sharp as the mirroring, not as the original on the iPhone. With `text` as `true` not the picture goes there but the text on it, and it is in the answer as well. A word counts if its middle lies in the region. The text is read and not copied, so a sign may be wrong. Without any text, `text` is empty and the clipboard stays as it was.
 
 `public` is `true` if something has gone over a Wi-Fi that Windows treats as public or does not know. The way through the Wi-Fi [is not encrypted](SHARING.md#in-a-public-wi-fi), so others there could read it. A text that was typed went over Bluetooth, and `public` is `false`. Before the exchange, the event `message` tells the person, until they have seen it once in that network.
 

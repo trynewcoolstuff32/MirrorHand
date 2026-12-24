@@ -146,6 +146,11 @@ impl App {
 
     /// What it says about the picture, the person and the AI, if there is anything to say.
     fn notice(&self, now: Time) -> Option<Notice> {
+        // A question cannot wait, not even for a picture: a message goes out without one.
+        let ai = self.state.as_ref().and_then(|s| self.about_ai(s));
+        if let Some(notice) = ai.clone().filter(|n| matches!(n, Notice::Asks(_))) {
+            return Some(notice);
+        }
         let waits = || self.ai_waits().then_some(Notice::Human);
         if !self.is_live() {
             return self.just_said(now).or_else(waits); // the waiting screen says what is needed
@@ -155,11 +160,7 @@ impl App {
             Status::Asleep => return waits(), // the phone says the rest itself
             _ => {}
         }
-        // A question cannot wait, and what the person does goes before what an AI does.
-        let ai = self.state.as_ref().and_then(|s| self.about_ai(s));
-        if let Some(notice) = ai.clone().filter(|n| matches!(n, Notice::Asks(_))) {
-            return Some(notice);
-        }
+        // What the person does goes before what an AI does.
         if self.tools.pick.is_some() {
             return Some(Notice::Picks);
         }
@@ -189,7 +190,13 @@ impl App {
         let who = if state.who.is_empty() { words.an_ai.to_owned() } else { state.who.clone() };
         if let Some(ask) = self.question(state) {
             let (yes, no) = self.answers(ask);
-            return Some(Notice::Asks(Question { who, text: ask.text.clone(), yes, no, ..Default::default() }));
+            let whole = Question { who, text: ask.text.clone(), yes, no, ..Default::default() };
+            let message = !ask.to.is_empty() && !ask.body.is_empty();
+            return Some(Notice::Asks(if message {
+                Question { title: words.send_message.into(), to: ask.to.clone(), text: ask.body.clone(), ..whole }
+            } else {
+                whole
+            }));
         }
         match state.mode {
             Mode::Ai | Mode::Approval => {
@@ -232,7 +239,7 @@ impl App {
                 let Some(ask) = self.state.as_ref().and_then(|s| s.ask.as_ref()) else { return };
                 // The question goes at once, not only when the other side has confirmed the answer.
                 self.answered = Some(ask.id.clone());
-                Command::Answer { id: ask.id.clone(), yes: press == Press::Yes }
+                Command::Answer { id: ask.id.clone(), yes: press == Press::Yes, whole: ask.whole }
             }
         };
         self.send(command);

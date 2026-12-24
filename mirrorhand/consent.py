@@ -33,10 +33,10 @@ QUESTIONS = {  # question, yes, no
                  "de": ("{who} möchte alle deine Kontakte sehen.", "Erlauben", "Nicht erlauben")},
     "search": {"en": ("{who} wants to look for «{what}» in your contacts.", "Allow", "Don't allow"),
                "de": ("{who} möchte in deinen Kontakten nach «{what}» suchen.", "Erlauben", "Nicht erlauben")},
-    "one": {"en": ("{who} wants to send this message to {what}:", "Send", "Don't send"),
-            "de": ("{who} möchte diese Nachricht senden, an {what}:", "Senden", "Nicht senden")},
-    "group": {"en": ("{who} wants to send this message to {n} people. Each of them sees who else gets it: {what}:", "Send", "Don't send"),
-              "de": ("{who} möchte diese Nachricht an {n} Personen senden. Alle sehen, wer sie sonst noch erhält: {what}:", "Senden", "Nicht senden")},
+    "one": {"en": ("{who} wants to send this message to {what}:", "Send", "Cancel"),
+            "de": ("{who} möchte diese Nachricht senden, an {what}:", "Senden", "Abbrechen")},
+    "group": {"en": ("{who} wants to send this message to {n} people. Each of them sees who else gets it: {what}:", "Send", "Cancel"),
+              "de": ("{who} möchte diese Nachricht an {n} Personen senden. Alle sehen, wer sie sonst noch erhält: {what}:", "Senden", "Abbrechen")},
 }
 
 
@@ -104,7 +104,9 @@ class Consent:
             if settings.read()["approvals"]["send"] == "never":  # «allow» is for steps on the screen: a message is always shown first
                 raise PhoneError("FORBIDDEN", "the person never allows this (send); do not try it another way")
             all_of_them = "; ".join(_shown(name, number) for number, name in draft.to)
-            self._let_in(who, "one" if len(draft.to) == 1 else "group", stop, SENDING, draft.text, what=all_of_them, n=len(draft.to))
+            # That everybody in a group sees everybody else is only in the question as a whole.
+            kind, parts = ("one", {"to": all_of_them, "body": draft.text}) if len(draft.to) == 1 else ("group", {})
+            self._let_in(who, kind, stop, SENDING, draft.text, parts, what=all_of_them, n=len(draft.to))
             if not self._still(draft, to):
                 raise PhoneError("CHANGED", "the iPhone or a recipient is another one than in the question, so nothing was sent")
         id, state = self.messages.send(draft, stop)
@@ -137,8 +139,8 @@ class Consent:
             {"id": n.id, "number": veil.number(n.number) if veil else n.number, "kind": n.kind} for n in c.numbers]} for c in found]
         return {"contacts": told, **({"note": NOTE} if veil else {})}
 
-    def _let_in(self, who, kind, stop, seconds, text="", **what):
-        """Returns only if the person says yes. text: what they have to read to its end first."""
+    def _let_in(self, who, kind, stop, seconds, text="", parts=None, **what):
+        """Returns only if the person says yes. text: what they have to read to its end first. parts: see Control._ask()."""
         who = program(" ".join(_plain(" ".join(gatt.visible(who).split())).split())) or "API"
         if self._status()["paused"]:
             raise PhoneError("HUMAN_IN_CONTROL", "the person has paused you, or uses the iPhone; go on after they press Resume")
@@ -155,7 +157,7 @@ class Consent:
         threading.Thread(target=give_up, name="backend_question", daemon=True).start()
         with contextlib.closing(link):
             try:
-                said = link("ask", wait=seconds + 5, text=question, yes=yes, no=no, seconds=seconds, whole=bool(text))["answer"]
+                said = link("ask", wait=seconds + 5, text=question, yes=yes, no=no, seconds=seconds, whole=bool(text), **(parts or {}))["answer"]
             except PhoneError:
                 self._go_on(stop)
                 raise

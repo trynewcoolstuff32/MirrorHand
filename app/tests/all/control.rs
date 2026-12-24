@@ -68,7 +68,7 @@ fn commands_look_as_agreed() {
         (Command::Press(Button::Keyboard), json!({"cmd": "consumer", "usage": "keyboard"})),
         (Command::Type("ä\n«".into()), json!({"cmd": "type", "text": "ä\n«"})),
         (Command::Resume, json!({"cmd": "resume"})),
-        (Command::Answer { id: json!(7), yes: true }, json!({"cmd": "answer", "id": 7, "yes": true})),
+        (Command::Answer { id: json!(7), yes: true, whole: true }, json!({"cmd": "answer", "id": 7, "yes": true, "whole": true})),
     ];
     let expected: Vec<Value> = commands
         .iter()

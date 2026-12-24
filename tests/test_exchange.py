@@ -22,6 +22,7 @@ from bridge_double import Iphone, Item, Shortcut, note
 from drawn import marked_page, over_the_air
 from PIL import Image
 from test_bridge import HERE, PC, PNG, free_port, until
+from test_ocr import draw
 
 from mirrorhand import bridge, control, devices, exchange, network, pack, share, store
 from mirrorhand.exchange import Exchange
@@ -707,6 +708,18 @@ class FromTheScreen(Case):
             self.assertEqual((text, files, part.size, part.getcolors()), ("", (), (200, 200), [(40000, (255, 0, 0))]))
         self.assertEqual(self.exchange.from_screen(self.picture, [-20, 900, 600, 1100]), {"width": 1000, "height": 200})  # drawn beyond the edge
         self.assertEqual(self.events, [])  # the window knows what it has asked for
+
+    def test_the_text_on_a_part_of_it(self):
+        page = draw((40, 300, "The train to Bern leaves"), (40, 330, "at 9:41 from platform 7."), (40, 420, "Below the frame"))
+        asked = self.exchange.from_screen(page, [30, 290, 470, 365], True)
+        self.assertEqual(" ".join(asked["text"].split()), "The train to Bern leaves at 9:41 from platform 7.")
+        self.assertEqual(asked["width"], round(440 * page.width / 500))
+        self.assertEqual(self.clipboard, [(asked["text"], ())])
+        cut = self.exchange.from_screen(page, [48, 312, 235, 316], True)["text"]
+        self.assertEqual(cut, "The train to Bern leaves", "a word that the frame cuts is there as a whole")
+        self.clipboard.clear()
+        self.assertEqual(self.exchange.from_screen(page, [300, 700, 480, 800], True)["text"], "")
+        self.assertEqual(self.clipboard, [], "what was in the clipboard stays there")
 
     def test_what_is_no_part_of_it(self):
         for region in ([], [1, 2, 3], [50, 50, 52, 300], [50, 300, 400, 301], [510, 10, 600, 90], [0, 1001, 500, 1100]):

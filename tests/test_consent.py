@@ -36,7 +36,7 @@ PLAIN = ANNA.replace(" ", "")
 class Case(WithMessages):
     def setUp(self):
         super().setUp()
-        self.questions, self.says, self.states = [], lambda ask: {"yes": True, "whole": True}, []
+        self.asked, self.questions, self.says, self.states = [], [], lambda ask: {"yes": True, "whole": True}, []
         self.want(language="en")
         self.serve_control()
         self.addCleanup(self.close_control)
@@ -93,6 +93,7 @@ class Case(WithMessages):
                     if ask and ask["id"] != last[0]:
                         last[0] = ask["id"]
                         self.questions.append(ask["text"])
+                        self.asked.append(ask)
                         if said := self.says(ask):
                             with contextlib.suppress(PhoneError):
                                 self.order("answer", id=ask["id"], **said)
@@ -301,10 +302,12 @@ class Sending(Case):
         text = "Hello\nto you\n" + "x" * (messages.MOST - 14) + "."
         self.assertEqual(found.send([ANNA], text, "Claude", stop=NEVER)["state"], "sent")
         self.assertEqual(self.questions.pop(), f"Claude wants to send this message to «Anna Muster» ({PLAIN}):\n\n{text}")
+        self.assertEqual((self.asked[-1]["to"], self.asked[-1]["body"], self.asked[-1]["no"]), (f"«Anna Muster» ({PLAIN})", text, "Cancel"))
         everybody = [ANNA, *(f"+4179000010{n}" for n in range(9))]
         self.assertEqual(found.send(everybody, text, "Claude", stop=NEVER)["state"], "sent")
         question = self.questions.pop()
         self.assertTrue(question.endswith(text))
+        self.assertNotIn("to", self.asked[-1], "that each of them sees the others is only in the question as a whole")
         self.assertIn("to 10 people. Each of them sees who else gets it: «Anna Muster» (", question)
         for number in PLAIN, *everybody[1:]:
             self.assertIn(number, question)

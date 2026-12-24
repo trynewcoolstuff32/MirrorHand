@@ -178,9 +178,9 @@ class Double(api.Services):
             raise PhoneError("NOT_QUIET", "the person would see it")
         return {"text": "from the iPhone", "files": [], "read": False, "public": False}
 
-    def from_screen(self, region):
+    def from_screen(self, region, text=False):
         self.calls.append(("from screen", region))
-        return {"width": 100, "height": 50}
+        return {"width": 100, "height": 50, **({"text": "from the picture"} if text else {})}
 
     def ask(self, question, region=None, *, stop):
         return f"{question} {region}"

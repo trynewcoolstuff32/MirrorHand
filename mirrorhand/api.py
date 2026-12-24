@@ -204,8 +204,9 @@ class Services(Protocol):
         otherwise NOT_QUIET. read: the text was read from the picture and not copied, so a sign may be wrong. The person has to know that."""
 
     @_request("POST /v1/clipboard/from-screen")
-    def from_screen(self, region: list[float]) -> dict:
-        """Puts a part of the mirrored picture into the clipboard of Windows: {"width", "height"} in pixels. region: left, top, right, bottom."""
+    def from_screen(self, region: list[float], text: bool = False) -> dict:
+        """Puts a part of the mirrored picture into the clipboard of Windows: {"width", "height"} in pixels. region: left, top, right, bottom.
+        text: not the picture but the "text" on it, which is read. If there is none it is empty, and the clipboard stays as it was."""
 
     @_request("POST /v1/ask")
     def ask(self, question: str, region: list[float] | None = None, *, stop: threading.Event) -> str:

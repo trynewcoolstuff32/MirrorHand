@@ -317,8 +317,9 @@ class Exchange:
         if clip.files:
             self._ended("from_phone", clip.files[-1].name)
 
-    def from_screen(self, picture, region):
-        """A part of the mirrored picture goes into the clipboard of Windows. region: two opposite corners in units of the screen. -> its size in pixels"""
+    def from_screen(self, picture, region, text=False):
+        """A part of the mirrored picture goes into the clipboard of Windows, or the text on it. region: two opposite corners in units of the screen.
+        -> its size in pixels, and the text. Without any text the clipboard stays as it was."""
         k = picture.width / WIDTH
         if len(region) != 4:
             raise PhoneError("BAD_REQUEST", "«region» needs four numbers: left, top, right, bottom")
@@ -327,8 +328,14 @@ class Exchange:
         if x1 - x0 < SMALLEST or y1 - y0 < SMALLEST:
             raise PhoneError("BAD_REQUEST", "«region» is too small or lies beside the screen")
         part = picture.crop([round(v * k) for v in (x0, y0, x1, y1)])
-        self._put("", (), part)
-        return {"width": part.width, "height": part.height}
+        size = {"width": part.width, "height": part.height}
+        if not text:
+            self._put("", (), part)
+            return size
+        read = marking.inside(picture, (x0, y0, x1, y1))
+        if read:
+            self._put(read, ())
+        return {**size, "text": read}
 
     def _sent_from_there(self, clip):
         """The person has used the shortcut, for example in a share sheet."""

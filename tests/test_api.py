@@ -166,6 +166,7 @@ class Requests(Case):
         ("POST /v1/clipboard/to-phone", {"files": ["C:\\a.png"]}, {"how": "pasted", "public": False}),
         ("POST /v1/clipboard/from-phone", None, {"text": "from the iPhone", "files": [], "read": False, "public": False}),
         ("POST /v1/clipboard/from-screen", {"region": [10, 20, 300, 400]}, {"width": 100, "height": 50}),
+        ("POST /v1/clipboard/from-screen", {"region": [1, 2, 3, 4], "text": True}, {"width": 100, "height": 50, "text": "from the picture"}),
         ("GET /v1/chat", None, {"ai": ["claude"], "chosen": "claude", "messages": [], "now": None}),
         ("POST /v1/chat", {"text": "Hello"}, {}),
         ("POST /v1/chat/prepare", {"ai": "codex"}, {}),
@@ -207,7 +208,7 @@ class Requests(Case):
             ("Claude", "home"), ("Claude", "wait 0"), ("answer", 3, False), ("answer", "a", True), ("skill", "new-1", {"day": "today"}),
             ("skill", "broken", None), "start", "cancel", ("site", "http://localhost:5173/", ["layout"]), ("share", ["C:\\a.png"], [20, 30.5]),
             "expect", "connect", "receive", ("to phone", "x"), ("to phone", ["C:\\a.png"]),
-            ("from screen", [10, 20, 300, 400]), ("chat", "Hello", ""), ("prepare", "codex"), "stop chat", "new chat",
+            ("from screen", [10, 20, 300, 400]), ("from screen", [1, 2, 3, 4]), ("chat", "Hello", ""), ("prepare", "codex"), "stop chat", "new chat",
             ("message", ["n1", "117"], "Hello", "API", True), ("seen", "c1", True),
             "stop extend", ("report", "", True), ("show report", "r1"), ("share", ["C:\\b.png"], None, "told")])
 
