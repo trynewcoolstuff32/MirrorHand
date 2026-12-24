@@ -15,6 +15,7 @@ The pictures in [docs/desktop](../desktop/README.md) show one window for all of 
 - Its left part shows the blurred desktop, through the same `Windows.UI.Composition` as the bar and the card. Without transparency, or with high contrast, it has a solid colour.
 - `src/home` is the whole window without a window: places in, a picture and wishes out. Tests press its buttons without a monitor. `src/window/home.rs` is the part with Windows.
 - It has a thread of its own, with its own graphics device and its own connection to the service. Nothing it does can hold up a picture of the iPhone or a touch. While Windows moves the window or a dialog is open, a timer keeps it alive.
+- MirrorHand starts with the iPhone alone, because the mirror is the daily place of work. This window comes when somebody asks for it.
 - It opens and closes without the window of the iPhone. Closing it ends nothing. It remembers its place in `main-window.json`.
 - The small live picture is taken over at most 30 times a second, and only while its page is seen.
 - Files are shared with the share choice of Windows (`IDataTransferManagerInterop`). Windows never says whether a file has arrived, so the window does not either.

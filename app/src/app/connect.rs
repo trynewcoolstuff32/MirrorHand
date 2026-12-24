@@ -16,6 +16,8 @@ use crate::waiting::{Look, Page, Places, Press, Sign, WINDOW};
 
 /// Whoever has found MirrorHand in the list has tapped it by then.
 const HINTS_AFTER: Time = 15.0;
+/// So long the wheel turns on the same page. After that it goes, or it would cost a laptop 8 % of a core all day.
+const TURNS: Time = 60.0;
 
 pub(super) struct Connect {
     /// What the keyboard would press.
@@ -24,6 +26,8 @@ pub(super) struct Connect {
     page: (Sign, &'static str, bool),
     there: Fade,
     hint: Fade,
+    /// Until when the wheel turns, from the moment somebody can see this page.
+    turns: Option<Time>,
     /// Since when somebody could see that the picture does not come.
     waits: Option<Time>,
     /// They have waited for long.
@@ -41,7 +45,7 @@ pub(super) struct Connect {
 impl Default for Connect {
     fn default() -> Connect {
         let (page, there, hint) = ((Sign::Corner, "", false), Fade::at(1.0), Fade::at(0.0));
-        Connect { focus: None, page, there, hint, waits: None, waited: false, offered: false, begun: false, failed: None, told: false }
+        Connect { focus: None, page, there, hint, turns: None, waits: None, waited: false, offered: false, begun: false, failed: None, told: false }
     }
 }
 
@@ -82,11 +86,15 @@ impl App {
             large: self.is_large(),
             hint: self.connect.hint.value(now),
             there: self.connect.there.value(now),
-            turn: if self.env.motion { ui::turn(now) } else { 0.0 },
+            turn: self.wheel_turns(now).then(|| if self.env.motion { ui::turn(now) } else { 0.0 }),
             hover: self.pointer.hover().and_then(|c| if let super::Control::Waiting(press) = c { Some(press) } else { None }),
             pressed: self.pointer.waiting_pressed(),
             focus: self.connect.focus,
         }
+    }
+
+    fn wheel_turns(&self, now: Time) -> bool {
+        self.connect.turns.is_none_or(|until| now < until)
     }
 
     fn least_text(&self) -> f32 {
@@ -197,6 +205,7 @@ impl App {
 
     /// Somebody looks again: the time until the hint begins anew.
     pub(super) fn waits_anew(&mut self) {
+        self.connect.turns = None;
         self.connect.waits = None;
         self.connect.failed = None;
         self.connect.focus = None;
@@ -222,7 +231,9 @@ impl App {
                 self.connect.there = Fade::at(0.0);
             }
             self.connect.page = shows;
+            self.connect.turns = None;
         }
+        self.connect.turns = if self.hidden { None } else { self.connect.turns.or(Some(now + TURNS)) };
         self.connect.there.aim(1.0, now, turns);
     }
 
@@ -232,7 +243,7 @@ impl App {
 
     /// When the hint comes, and when the wheel goes on.
     pub(super) fn connect_next(&self, now: Time) -> [Option<Time>; 2] {
-        let turns = self.env.motion && !self.small && self.live.value(now) < 1.0 && self.page().state.is_some();
+        let turns = self.env.motion && !self.small && self.live.value(now) < 1.0 && self.page().state.is_some() && self.wheel_turns(now);
         [self.connect.waits.map(|since| since + HINTS_AFTER).filter(|t| *t > now), turns.then(|| ui::next_turn(now))]
     }
 }

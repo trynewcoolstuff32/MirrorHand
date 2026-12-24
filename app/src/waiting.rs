@@ -67,10 +67,10 @@ pub struct Look {
     /// The mini window has only room for a sign. A window as large as it can be has another button.
     pub small: bool,
     pub large: bool,
-    /// How much of the hint and of a page that has just changed is there, and how far the wheel has turned.
+    /// How much of the hint and of a page that has just changed is there, and how far the wheel has turned, if there still is one.
     pub hint: f32,
     pub there: f32,
-    pub turn: f32,
+    pub turn: Option<f32>,
     pub hover: Option<Press>,
     pub pressed: Option<Press>,
     pub focus: Option<Press>,
@@ -182,9 +182,12 @@ fn page(c: &Canvas, phone: &Phone, look: &Look, words: &Words) -> Result<()> {
         ui.button(places.button, Rank::Main, text, None, look.state(Press::Connect))?;
     } else if let Some(text) = page.state {
         let style = ui.faint(t::STATE);
-        let (wheel, wide) = ((t::WHEEL + t::WHEEL_AFTER) * k, c.letters.measure(text, &style, f32::MAX)?.x.ceil());
+        let wheel = if look.turn.is_some() { (t::WHEEL + t::WHEEL_AFTER) * k } else { 0.0 };
+        let wide = c.letters.measure(text, &style, f32::MAX)?.x.ceil();
         let left = places.state.center().x - (wheel + wide) / 2.0;
-        ui.wheel(point(left + t::WHEEL / 2.0 * k, places.state.center().y), t::WHEEL * k, look.turn)?;
+        if let Some(turn) = look.turn {
+            ui.wheel(point(left + t::WHEEL / 2.0 * k, places.state.center().y), t::WHEEL * k, turn)?;
+        }
         c.text(text, &style, rect(left + wheel, places.state.y, wide + 1.0, places.state.h))?;
     }
     if page.help { ui.button(places.help, Rank::Link, words.help, None, look.state(Press::Help)) } else { Ok(()) }

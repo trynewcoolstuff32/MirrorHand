@@ -148,15 +148,23 @@ fn without_the_service_there_is_only_its_error() {
 }
 
 #[test]
-fn the_wheel_turns_as_long_as_somebody_waits() {
+fn the_wheel_turns_for_a_minute_and_then_costs_nothing() {
     let mut desk = waiting(known());
     let turned = |desk: &mut Desk| {
         let before = desk.look();
         desk.wait(0.12);
         before != desk.look()
     };
-    desk.wait(300.0);
+    desk.wait(50.0);
     assert!(turned(&mut desk) && desk.app.next(desk.now).is_some_and(|t| t - desk.now < 0.2));
+    desk.wait(30.0); // the code came after 15 s, which is another page
+    assert!(!turned(&mut desk) && desk.says("Warte auf iPhone"), "the words stay");
+    assert!(desk.app.next(desk.now).is_none_or(|t| t - desk.now > 1.0), "a laptop may wait like this all day");
+    desk.header(Status::Connecting);
+    desk.wait(1.0);
+    assert!(turned(&mut desk), "something goes on");
+    desk.header(Status::Waiting);
+    desk.wait(1.0);
     desk.app.hide(desk.now);
     desk.wait(2.0);
     assert!(desk.app.next(desk.now).is_none_or(|t| t - desk.now > 1.0), "nobody sees it");

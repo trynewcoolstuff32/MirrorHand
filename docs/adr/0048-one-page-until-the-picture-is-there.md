@@ -24,7 +24,7 @@ The second picture in [docs/desktop](../desktop/README.md) shows one page: a dra
 ## Consequences
 
 - Who has paired the iPhone before but has Bluetooth turned off hears nothing about it here. Without Bluetooth, the service cannot start the mirroring, and the page shows the sentence for the iPhone.
-- The wheel turns as long as the page can be seen, 9 pictures per second. It stood still after a minute before.
+- The wheel turns for a minute, 9 pictures per second, and again when the page changes or somebody opens the window anew. Then it goes and the words stay: a wheel that stands still looks broken, and one that turns costs 8 % of a core, measured over 10 s with the release build. A page at rest costs 0.2 %.
 
 ## Limits
 

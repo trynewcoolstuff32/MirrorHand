@@ -31,7 +31,7 @@ use writer::{ASLEEP, CONNECTING, INTERRUPTED, RUNNING, WAITING, Writer};
 const FRAMES: &str = "Local\\MirrorHandPlay";
 const PAGES: usize = 60;
 const PHOTO: &str = "IMG_0815.png";
-const HELP: &str = "waiting pin connecting live moving lost asleep turned | ready ai thinks asks human offline | both one none | photo text notice | end";
+const HELP: &str = "waiting first pin connecting live moving lost asleep turned | ready ai thinks asks human offline | both one none | photo text notice | end";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let home = std::env::temp_dir().join("mirrorhand-play");
