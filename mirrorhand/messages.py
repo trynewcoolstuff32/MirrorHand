@@ -66,7 +66,8 @@ def when(text):
 def read_message(data):
     """(name, number, text) of a message in the format bMessage. Name and number are those of the sender."""
     head, _, body = data.decode("utf-8", "replace").partition("BEGIN:BENV")
-    card = dict(reversed([(key.partition(";")[0].lower(), value.strip()) for key, _, value in (line.partition(":") for line in head.splitlines())]))
+    lines = re.split("\r?\n", head)  # not splitlines(): a name could hold one of its other ends, and a number after it
+    card = dict(reversed([(key.partition(";")[0].lower(), value.strip()) for key, _, value in (line.partition(":") for line in lines)]))
     _, _, text = body.partition("BEGIN:MSG")
     text = text.rpartition("END:MSG")[0].removeprefix("\r").removeprefix("\n")  # what stands behind belongs to the envelope, however often the text says so
     text = re.sub("^/(/*END:MSG)", r"\1", visible(text).rstrip(), flags=re.M)

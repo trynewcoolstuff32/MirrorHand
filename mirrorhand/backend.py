@@ -43,7 +43,7 @@ from mirrorhand import (
 )
 from mirrorhand.chat import Chat
 from mirrorhand.connect import Connector
-from mirrorhand.consent import Consent
+from mirrorhand.consent import Consent, Veil
 from mirrorhand.exchange import Exchange
 from mirrorhand.extend import Extend
 from mirrorhand.eyes import Eyes
@@ -568,6 +568,12 @@ class Backend(api.Services):
     def connect(self, *, stop):
         with contextlib.suppress(PhoneError):  # then the person types the PIN
             self.expect()
+        self._mirror(stop)
+
+    def _mirror(self, stop):
+        """Without a picture no AI is at work. The one that has just asked for it would otherwise have to wait until the person presses Resume."""
+        if self.connector.ready("waiting") and (now := self._order("status"))["state"] == "ai":
+            self._order("resume", over=now["who"])
         self.connector.connect(stop)
 
     def open_app(self, app, *, stop):
@@ -575,7 +581,7 @@ class Backend(api.Services):
         if not 0 < len(app) <= LONGEST:
             raise PhoneError("BAD_REQUEST", f"«app» must have 1 to {LONGEST} characters")
         step = dataclasses.replace(parse(f"open {quote(app)}")[0], options={"app": True})
-        self.connector.connect(stop)
+        self._mirror(stop)
         with self.exchange.phone(stop) as phone:
             return {"text": phone.do(step).text}
 
@@ -713,9 +719,9 @@ class Backend(api.Services):
         return self._order("notice_apps", app=id, on=on)
 
     def calls(self):
-        found, privacy = self._order("calls"), Privacy()
+        found, veil = self._order("calls"), Veil()
         off = "" if settings.read()["notices"] else "NO_NOTICES the person has not switched on the notifications of the iPhone, and calls come with them"
-        return {"calls": [{**call, "name": privacy.text(call["name"])} for call in found["calls"]], "problem": found["problem"] or off, "note": STRANGERS}
+        return {"calls": [{**call, "name": veil(call["name"])} for call in found["calls"]], "problem": found["problem"] or off, "note": STRANGERS}
 
     def answer_call(self, id, do, who="API", *, stop):
         """Nobody can say whether a person or an AI is behind the API, so the person at the PC is asked. Their window has the buttons of the notification."""

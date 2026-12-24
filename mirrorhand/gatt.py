@@ -38,7 +38,10 @@ UNTRUSTED = 0x05, 0x08, 0x0F  # errors: it wants to know the PC better, or has n
 # Without dashes, because rules.py takes the last group for a network address.
 ANCS = uuid.UUID("7905F431B5CE4E99A40F4B1E122D00D0")  # the notifications, which only an iPhone offers
 # Control characters, and those that turn the writing direction: a sender could make a text look like another one.
-_INVISIBLE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u00ad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]")
+# And those that are drawn as nothing or as a blank, and with which an AI could hide a second text in a message that the person approves.
+_INVISIBLE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u200e\u200f\u2028-\u202e"
+                        "\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff0-\ufffb\U000e0000-\U000e0fff]")
+_JOINERS = re.compile("(?<!\\S)[\u200c\u200d\ufe00-\ufe0f]+|[\u200c\u200d\ufe00-\ufe0f]{3,}")  # an emoji and some scripts need one or two between their signs
 log = logging.getLogger(__name__)
 
 
@@ -424,7 +427,7 @@ def text(data):
 
 def visible(text):
     """Without the characters that nobody sees, and with every end of a line as \\n."""
-    return _INVISIBLE.sub("", "\n".join(text.splitlines()))
+    return _JOINERS.sub("", _INVISIBLE.sub("", "\n".join(text.splitlines())))
 
 
 # ---------- Trying it out ----------

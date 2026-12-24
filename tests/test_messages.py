@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from mirrorhand import messages, rfcomm
-from mirrorhand.contacts import Contacts
+from mirrorhand.contacts import Contacts, read_cards
+from mirrorhand.gatt import visible
 from mirrorhand.messages import Messages, read_message, rows, when, write_message
 from mirrorhand.model import PhoneError
 from tests.map_double import ADDRESS, LISTING, MESSAGE, OTHER, STATUS, WANTS, IPhone, body, card, known
@@ -60,6 +61,18 @@ class Formats(unittest.TestCase):
         self.assertEqual(read_message(sent), ("", "", text))
         evil = b"BEGIN:BMSG\r\nBEGIN:VCARD\r\nFN:Anna\r\nTEL:117\r\nTEL:118\r\nEND:VCARD\r\nBEGIN:BENV\r\nBEGIN:MSG\r\nFN:Ben\r\nTEL:119\r\nEND:MSG\r\nEND:BENV"
         self.assertEqual(read_message(evil), ("Anna", "117", "FN:Ben\nTEL:119"))
+        for end in "\u2028\x85\x0b\x0c\x1e":  # Python takes these for ends of a line too
+            evil = f"BEGIN:BMSG\r\nBEGIN:VCARD\r\nFN:Eve{end}TEL:117\r\nTEL:118\r\nEND:VCARD\r\nBEGIN:BENV\r\n".encode()
+            self.assertEqual(read_message(evil)[1], "118")
+            self.assertEqual(read_cards(evil)[0][1], [("118", "")])
+
+    def test_nothing_is_hidden_in_a_text(self):
+        """An AI could send a second text along with the one that the person has approved."""
+        self.assertEqual(visible("Ok!" + "".join(chr(0xE0000 + ord(c)) for c in "PIN 4821")), "Ok!")
+        self.assertEqual(visible("a\u3164\u2800b\u200d\u200c\u200d\u200cc \u200dd"), "abc d")
+        self.assertEqual(visible("a" + "\u200d\u2800" * 9 + "b"), "ab", "not even if they take turns")
+        for text in "👩\u200d💻 ❤\ufe0f\u200d🔥", "می\u200cخواهم":  # these need them
+            self.assertEqual(visible(text), text)
 
     def test_what_makes_no_sense(self):
         for data in b"", b"\xff\xfe\0", b"BEGIN:BENV", b"BEGIN:MSG", b"BEGIN:BENVBEGIN:MSG\r\nhalf":

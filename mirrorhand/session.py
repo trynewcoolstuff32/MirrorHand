@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 
 from mirrorhand import eyes, frames, guard, guide, share, skills, steps
 from mirrorhand.journal import Journal
-from mirrorhand.link import Link
+from mirrorhand.link import Link, api
 from mirrorhand.model import WIDTH, Outcome, PhoneError, mistake
 from mirrorhand.phone import Phone
 from mirrorhand.privacy import Privacy
@@ -33,7 +33,12 @@ GRID = 50  # units between two lines
 LARGE, SMALL = 1000, 100  # pixels, units: a longer edge costs an AI many tokens and shows no more, on a smaller part it makes mistakes
 TELLS = {"look", "read", "find", "help", "status", "pause"}  # after these the AI already knows what it wanted to know
 # Errors behind which something is missing that only the person can do
-CONNECTION = "NO_PICTURE", "MIRROR_OFF", "NO_BLUETOOTH", "NO_TOUCH", "NOT_DELIVERED", "BLUETOOTH_OFF", "BLUETOOTH_REFUSED"
+CONNECTION = "NO_PICTURE", "MIRROR_OFF", "CONNECT_FAILED", "NO_BLUETOOTH", "NO_TOUCH", "NOT_DELIVERED", "BLUETOOTH_OFF", "BLUETOOTH_REFUSED"
+FIRST, STARTS = 20.0, 45.0  # s for the person to say that the iPhone is unlocked, and for the mirroring, which mostly runs after 7 s and gives up after 40
+UNLOCKED = {  # question, yes, no; before touches on an iPhone that nobody sees
+    "en": ("{} needs the picture of the iPhone. Unlock it, then press Connect.", "Connect", "Not now"),
+    "de": ("{} braucht das Bild vom iPhone. Entsperre es und klicke dann auf Verbinden.", "Verbinden", "Jetzt nicht"),
+}
 PUBLIC = {  # question, yes, no; before the first text of an AI that others could read
     "en": ("{} wants to send a text to the iPhone over this Wi-Fi. Windows treats it as public: others in it could read the text.", "Send", "Do not send"),
     "de": ("{} will einen Text über dieses WLAN aufs iPhone schicken. Windows stuft es als öffentlich ein: Andere darin könnten ihn mitlesen.",
@@ -170,7 +175,9 @@ class Session:
         if step.name == "help":
             return Outcome(step, self._help(step.text))
         if step.name == "status":
-            return Outcome(step, guide.state(*self._connected()))
+            return Outcome(step, guide.state(*self._connected(), self._can_connect()))
+        if step.name == "connect":
+            return Outcome(step, self._connect())
         if step.name == "pause":
             self.link("pause")
             return Outcome(step, "paused, until the person presses Resume in the window of MirrorHand")
@@ -223,12 +230,33 @@ class Session:
         if not self._ask(risk.question, risk.yes, risk.no, box):
             raise PhoneError("REFUSED", "the person said no; do not try it another way")
 
-    def _ask(self, question, yes, no, box=None):
+    def _ask(self, question, yes, no, box=None, seconds=ANSWER):
         """-> whether the person said yes. Raises NOT_APPROVED without an answer."""
-        said = self.link("ask", wait=ANSWER + 5, text=question, yes=yes, no=no, box=box, seconds=ANSWER)["answer"]
+        said = self.link("ask", wait=seconds + 5, text=question, yes=yes, no=no, box=box, seconds=seconds)["answer"]
         if said not in ("yes", "no"):
-            raise PhoneError("NOT_APPROVED", f"nobody answered at the PC within {ANSWER:.0f} s; tell the person that you are waiting for them")
+            raise PhoneError("NOT_APPROVED", f"nobody answered at the PC within {seconds:.0f} s; tell the person that you are waiting for them")
         return said == "yes"
+
+    def _connect(self):
+        """Only the person can unlock the iPhone, so they are asked first. The touches are those that MirrorHand has learned, not the AI's."""
+        status, picture = self._connected()
+        if picture["state"] == "live":
+            return "the iPhone is mirrored already"
+        if status["paused"]:
+            raise PhoneError("HUMAN_IN_CONTROL", "the person has paused you")
+        if not self._can_connect():
+            raise PhoneError("CONNECT_FAILED", "MirrorHand cannot start the mirroring itself: the iPhone is not near, or this has to be learned first")
+        question, yes, no = UNLOCKED[language()]
+        if not self._ask(question.format(self.who), yes, no, seconds=FIRST):
+            raise PhoneError("REFUSED", "the person does not want the iPhone to be connected now")
+        api("POST /v1/connect", wait=STARTS)
+        return "the iPhone is mirrored again"
+
+    @staticmethod
+    def _can_connect():
+        with contextlib.suppress(PhoneError):
+            return api("GET /v1/status", wait=5)["phone"]["connect"]
+        return False
 
     def _skill(self, step):
         report = skills.run(skills.load(step.text), self, step.options)
@@ -370,7 +398,8 @@ class Session:
             return self._blank() or guide.way_out(times)
         stall = guide.Stall(
             error.code, error.detail, step, tuple(s.source for s in rest), seen.elements if seen else (), seen.height if seen else 0.0,
-            home=bool(seen) and self.phone.was_at_home(), missing=self._missing() if error.code in CONNECTION else (), begun=isinstance(error, UnderWay))
+            home=bool(seen) and self.phone.was_at_home(), missing=self._missing() if error.code in CONNECTION else (),
+            known=error.code in ("NO_PICTURE", "MIRROR_OFF") and self._can_connect(), begun=isinstance(error, UnderWay))
         return guide.way_out(times, guide.move(stall))
 
     def _texts(self):

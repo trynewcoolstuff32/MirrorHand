@@ -171,6 +171,28 @@ class Reading(Case):
         found.read(id, "Claude", stop=NEVER)
         self.assertEqual(len(self.questions), 2)  # each time
 
+    def test_a_lone_message_that_turns_out_to_belong_to_a_conversation(self):
+        """The yes was for one message of «Anna». While the person read the question, her number came, and with it everything she has ever written."""
+        self.window()
+        for n in range(4):
+            self.iphone.put("Anna", ANNA, f"Hello {n}", ago=9 - n)
+        found = self.begin()
+        alone = messages.Message(time.time(), "Hi", "Anna", (), whole=False)
+        found.messages._all.append(alone)
+        id = next(t.id for t in found.messages.talks() if not t.key or t.key != (PLAIN,))
+        self.says = lambda ask: found.messages._move(alone, (PLAIN,)) or {"yes": True, "whole": True}
+        self.refused("CHANGED", lambda: found.read(id, "Claude", stop=NEVER))
+        self.says = lambda ask: {"yes": True, "whole": True}
+        self.assertEqual(len(found.read(id, "Claude", stop=NEVER)["conversations"][0]["messages"]), 5)
+        self.assertEqual(self.questions[-1], f"Claude wants to read your messages with «Anna» ({PLAIN}).")
+
+    def test_a_large_group_is_counted(self):
+        found = Consent.__new__(Consent)
+        found.messages = mock.Mock(names=lambda talk: [f"A rather long name of person number {n}" for n in range(10)])
+        said = found._called(mock.Mock(key=tuple(f"+4179000000{n}" for n in range(10))))
+        self.assertRegex(said, r"^«A rather long name of person number 0» \(\+41790000000\); .*; \+7$")
+        self.assertLess(len(said), 230)
+
     def test_contacts(self):
         self.window()
         found = self.begin(card("Anna Muster", (ANNA, "CELL"), ("117", "WORK")), card("Ben", (BEN, "HOME")))
@@ -182,13 +204,13 @@ class Reading(Case):
         self.assertEqual(self.questions, ["Claude wants to look for «anna» in your contacts.", "API wants to see all your contacts."])
 
     def test_no_number_gets_through_however_it_is_written(self):
-        veil = consent._Veil()
+        veil = consent.Veil()
         for number in ANNA, "0790000001", "079 000 00 01", "0041790000001", "+1 555 010 0001", "044 000 00 01", "1234567", "+9 000 000 000 000 0":
             with self.subTest(number):
                 self.assertRegex(veil.number(number), r"^\[phone( \d+)?\]$")
         self.assertEqual((veil.number("117"), veil.number("Post")), ("117", "Post"))
         store.save("privacy.json", {"phone": "show"})
-        self.assertEqual(consent._Veil().number(ANNA), ANNA)  # the person has chosen that
+        self.assertEqual(consent.Veil().number(ANNA), ANNA)  # the person has chosen that
 
     def test_a_number_in_place_of_a_name(self):
         self.window()

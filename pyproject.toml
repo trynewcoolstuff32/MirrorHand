@@ -74,6 +74,7 @@ skip_empty = true
 "mirrorhand/update.py" = 95
 "mirrorhand/ocr.py" = 95
 "mirrorhand/cards.py" = 95
+"mirrorhand/pack.py" = 95
 "mirrorhand/pages.py" = 95
 "mirrorhand/wheels.py" = 95
 "mirrorhand/phone.py" = 95

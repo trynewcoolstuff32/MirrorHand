@@ -52,7 +52,8 @@ STEPS = {
         "look": "Look at the screen", "read": "Read the screen",
         "read all": "Read the whole page", "read all back": "Read the whole page and scroll back",
         "find": "Find {what}", "name": "Name {what} {more}", "skill": "Run the skill {what}",
-        "help": "Read the help", "status": "See what is connected", "pause": "Pause until the person goes on", "characters": "{} characters"},
+        "help": "Read the help", "status": "See what is connected", "connect": "Connect the iPhone",
+        "pause": "Pause until the person goes on", "characters": "{} characters"},
     "de": {
         "open": "Öffne {what}", "home": "Geh zum Home-Bildschirm", "back": "Geh zurück", "apps": "Öffne den App-Umschalter",
         "close": "Schliesse {what}", "close ": "Schliesse die App, die vorne ist",
@@ -69,7 +70,8 @@ STEPS = {
         "read all": "Lies die ganze Seite", "read all back": "Lies die ganze Seite und geh zurück",
         "find": "Suche {what}", "name": "Nenne {what} {more}",
         "skill": "Starte den Skill {what}", "help": "Lies die Hilfe",
-        "status": "Schau nach, was verbunden ist", "pause": "Mach Pause, bis der Mensch weiterschaltet", "characters": "{} Zeichen"},
+        "status": "Schau nach, was verbunden ist", "connect": "Verbinde das iPhone",
+        "pause": "Mach Pause, bis der Mensch weiterschaltet", "characters": "{} Zeichen"},
 }
 # What is different between two screens.
 CHANGES = {

@@ -11,8 +11,10 @@ After otp.py of https://github.com/312arjun/iphone-companion, Copyright (c) 2026
 """
 
 import re
+from itertools import islice
 
 FAR = 44  # characters between the digits and a word that speaks of them; more would be another sentence
+MANY, LONG = 100, 40  # so many numbers of a text are looked at, or a stranger could keep the program busy with one message; no word is longer
 BEFORE = 16  # characters before the digits in which a word says that they are something else
 SURE, LIKELY = 100, 45  # what the two kinds of words weigh; each character between them and the digits takes one away
 
@@ -49,7 +51,7 @@ def find(*texts):
     """The code in one of these texts, only its digits, or "". A word in one of them may speak of the digits in another, such as in the title."""
     text = "\n".join(texts)
     best, code = 0, ""
-    for m in _DIGITS.finditer(text):
+    for m in islice(_DIGITS.finditer(text), MANY):
         sure, likely = _weight(_SURE, SURE, text, m), _weight(_LIKELY, LIKELY, text, m)
         if _OTHER.search(text, max(0, m.start() - BEFORE), m.start()):
             likely = 0  # «OTP to confirm your order 8821» is still a code, «Coupon code 8821» is none
@@ -60,7 +62,8 @@ def find(*texts):
 
 def _weight(words, most, text, digits):
     """The nearer, the more: in «OTP 1234 for order 998877» both are digits near a sure word."""
-    gaps = ((max(digits.start() - word.end(), word.start() - digits.end(), 0), word) for word in words.finditer(text))
+    near = words.finditer(text, max(0, digits.start() - FAR - LONG), digits.end() + FAR + LONG)
+    gaps = ((max(digits.start() - word.end(), word.start() - digits.end(), 0), word) for word in near)
     return max((most - gap for gap, word in gaps if gap <= FAR and not _elsewhere(text, word, digits)), default=0)
 
 

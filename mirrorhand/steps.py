@@ -82,6 +82,7 @@ STEPS = {
     "name": ("name", (), "teach an icon its name for good: name 12 Cart"),
     "skill": ("skill", None, "run a saved skill: skill name input=value"),
     "status": ("none", (), "what is connected, and what is missing"),
+    "connect": ("none", (), "bring the picture of the iPhone back; MirrorHand asks the person first"),
     "pause": ("none", (), "stop using the iPhone until the person presses Resume"),
     "help": ("text?", (), "how to do something: help settings, help web, help write, help read, help find, help skills"),
 }

@@ -43,6 +43,7 @@ def digits(number):
     """«+41 79 000 00 01» and «0041790000001» -> «+41790000001». Empty if it is no phone number."""
     if not PHONE.fullmatch(number.strip()):
         return ""
+    number = re.sub(r"^(\s*(?:\+|00)[\d\s]{1,5})\(0\)", r"\1", number)  # «+41 (0)79 …»: from abroad nobody dials that 0
     plain = ("+" if number.strip().startswith("+") else "") + "".join(str(int(c)) for c in number if c.isdecimal())
     plain = "+" + plain[2:] if plain.startswith("00") else plain
     return plain if 3 <= len(plain.lstrip("+")) <= 15 else ""
@@ -79,7 +80,7 @@ def read_cards(data):
     """[(name, [(number, kind)])] of a file with vCards. Whoever has no number is left out."""
     text = re.sub(r"\r?\n[ \t]", "", data.decode("utf-8", "replace"))  # a line that begins with a space belongs to the one before
     found, name, parts, numbers = [], "", "", []
-    for line in text.splitlines():
+    for line in re.split("\r?\n", text):  # not splitlines(): a name could hold one of its other ends, and a number after it
         head, _, value = line.partition(":")
         key, *more = head.upper().split(";")
         key = key.rpartition(".")[2]  # «item1.TEL»
@@ -194,6 +195,8 @@ class Duty:
             self._tidy()
             with self._lock:
                 address = self._wanted()
+                if address and self._whose and address != self._whose:
+                    self._forget()  # another iPhone since _tidy()
                 self._whose = address or self._whose
             if address:
                 self._ready = math.inf

@@ -147,6 +147,7 @@ class Process(Case):
             waits = threading.Thread(target=touch)
             waits.start()
             time.sleep(1)
+            self.service.person("touch", x=1000, y=1000, wait=PATIENCE)  # on a busy PC the moment would be over before the change is noticed
         waits.join(PATIENCE)
         self.until(lambda: self.uses()[-1] == "other")
         self.assertEqual((answers, self.service.radio("other.txt")), (["CHANGED"], before))

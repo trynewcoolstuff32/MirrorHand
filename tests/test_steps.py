@@ -292,7 +292,7 @@ class Others(unittest.TestCase):
         for step in [*EXAMPLES.values(), *(step.format("Wi-Fi") for step in UNCLEAR.values()), *WHOLE]:
             with self.subTest(step):
                 self.assertEqual(one(step).source, step)
-        alone = {"home", "back", "apps", "clear", "look", "read", "skill", "status", "pause"}
+        alone = {"home", "back", "apps", "clear", "look", "read", "skill", "status", "connect", "pause"}
         self.assertEqual({one(step).name for step in EXAMPLES.values()} | alone, set(STEPS))
 
     def test_nothing_follows_a_pause(self):

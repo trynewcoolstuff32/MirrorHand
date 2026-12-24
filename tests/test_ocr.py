@@ -73,6 +73,9 @@ class Reading(unittest.TestCase):
                 self.assertEqual(line.text, text)
         empty = Image.new("L", (90, 30), 255)
         self.assertEqual(ocr._thousands(empty, ocr.Word(5, 5, 60, 20, "11311")).text, "11311", "nothing to be seen there")
+        wide = draw((5, 5, "1'311"), size=(90, 40), points=24).convert("L")
+        wide.paste(0, (30, 14, 56, 28))  # two digits that touch
+        self.assertEqual(ocr._thousands(wide, ocr.Word(5, 8, 62, 26, "11311")).text, "11311", "it cannot be told what is what")
         four = draw((5, 5, "1'31"), size=(90, 40)).convert("L")
         self.assertEqual(ocr._thousands(four, ocr.Word(5, 8, 45, 22, "1131")).text, "1131", "no thousands")
 
@@ -85,6 +88,11 @@ class Reading(unittest.TestCase):
         self.assertEqual(joined("4'", "711"), ["4'711"])
         self.assertEqual(joined("1", "'234'567"), ["1'234'567"])
         self.assertEqual(joined("11", "'111", gap=30), ["11", "'111"], "two things side by side")
+        for text in ("5' 300 m", "Bus 7' 450 m", "12' 350 m"):  # minutes, and then a distance
+            for points in (17, 28):
+                with self.subTest(text, points=points):
+                    line, = ocr.read(draw((60, 300, text), k=1.664, points=points))
+                    self.assertNotRegex(line.text, r"'\d")
         self.assertEqual(joined("5", "111"), ["5", "111"], "no mark, no number with thousands")
         self.assertEqual(joined("5'", "11"), ["5'", "11"], "a height in feet")
         self.assertEqual([ocr._word(t) for t in ("1'250.OO", "12,oo", "3.O", "FOO")], ["1'250.00", "12,00", "3.O", "FOO"])

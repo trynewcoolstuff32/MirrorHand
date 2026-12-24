@@ -15,10 +15,13 @@ Before the mirroring runs, there is no picture. MirrorHand can touch, but it doe
 Learning:
 
 - While the iPhone is mirrored and nothing has moved for 3 s, MirrorHand opens the Control Center and the list, notes both places and closes them again. It chooses nothing in the list.
+- A home screen with a moving widget is never still. So it also counts if for 10 s only the same few places have moved, at most 2 % of the picture.
+- The Control Center slides in. One time in five it was read before it stood, and then its symbols lie elsewhere. MirrorHand reads until the symbol has been in the same place twice.
+- A row counts with a name or with its symbol, because the text recognition misses some names. Where the next row would be, the picture has to be empty: a row that was not recognised at all would move the others.
 - The row that is noted is the one without a picture, because the list stands elsewhere then. See «Where the row is».
 - The places count for one set of AirPlay receivers. MirrorHand asks the network who is there (mDNS) and keeps a hash of the names, for up to 10 sets per iPhone. With and without the television there is one look each.
 - It asks five times within 0.9 s, and also from a port of its own, because devices answer such a question directly and at once (RFC 6762, 6.7). In one Wi-Fi a television missed 6 of 20 single questions and none of 20 times three. Two questions to everybody, 1 s apart, had missed it 2 of 12 times, and then the set of receivers looked like another one.
-- After three looks without success it stops, until the person turns the switch off and on.
+- After three looks without success it stops, until the person turns the switch off and on. The log says at which point each look has ended, without any name.
 
 ### Where the row is
 
@@ -26,13 +29,15 @@ The list is a box in the middle of the screen. Measured on an iPhone 14 Plus wit
 
 | | with a picture | without one |
 | --- | --- | --- |
-| Rows that the box is high | 4 to 7 | 1 to 7 |
+| Rows that the box is high | 4 to 7 | 4 to 7 |
 | Below the rows | «Stop Mirroring», 60 high | nothing |
 | First row, from the top of the box | 140 | 140 |
 | From row to row | 57.5 | 57.5 |
 | Height of the box | 171 + 57.5 for each row | 113 + 57.5 for each row |
 
-So each row is 29 units further down without a picture, and another 28.75 for each receiver missing to four. An iPhone of another width has the same list in points. MirrorHand gets the scale from the distance between the title and the rows. If the rows do not have these distances, nothing is noted: a list that looks different may also move in another way.
+So each row is 29 units further down without a picture. An iPhone of another width has the same list in points. MirrorHand gets the scale from the distance between the title and the rows. If the rows do not have these distances, nothing is noted: a list that looks different may also move in another way.
+
+That a list with fewer than four receivers is as high as one with four was measured with a picture only. Without one it still has to be confirmed on an iPhone.
 
 Checked without a picture: with five receivers, a touch at 481 hit the first row and one at 510 the second, as calculated. With seven, a touch at 509 hit the third.
 
@@ -41,6 +46,7 @@ Repeating starts in one of three ways:
 - By itself, only after Bluetooth has come back, and only with a sign that the iPhone is unlocked. The only sign so far is a picture that ran until less than 20 s ago and broke off together with Bluetooth. Only pictures that arrive count, not the word «live»: a PC that wakes up still has that from before. An iPhone locks itself after 30 s at the earliest.
 - By itself, when the pictures stop because of the Wi-Fi and Bluetooth stays. The receiver says `lost` then, for 15 s, before it gives up. If the person ends the mirroring, it does not. The last picture must be less than 28 s ago.
 - With `POST /v1/connect`, when the person presses a button. Then they are the ones who say that the iPhone is unlocked.
+- With the step `connect` of an AI. MirrorHand asks the person first, and «Connect» is the same button. An AI that has lost the picture gets this step as its next move, instead of asking for a hand on the iPhone. Without a known way nobody is asked.
 
 When the iPhone comes home after more than 10 min, it was in a pocket and is locked. Then MirrorHand touches nothing. It sends the event `message`, and the window shows «Your iPhone is here» with a button for `POST /v1/connect`:
 

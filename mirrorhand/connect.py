@@ -23,6 +23,8 @@ import sys
 import threading
 import time
 
+import numpy as np
+
 from mirrorhand import devices, share, store
 from mirrorhand.airplay import MDNS, question
 from mirrorhand.airplay import NAME as RECEIVER
@@ -34,7 +36,7 @@ from mirrorhand.steps import parse
 
 # {id of an iPhone: {"missed": looks without success, "places": {set of receivers: where to touch, null for never again}, "version": VERSION}}
 FILE = "connect.json"
-VERSION = 2  # of what it says: the first one had the rows as they stand with a picture, and so the wrong ones to touch
+VERSION = 3  # of what it says: the first one had the rows as they stand with a picture, the second one stood too low with fewer than four
 SETS = 10  # of receivers, for each iPhone: at home with and without the television, at a friend's, …
 EVERY = 0.5  # s between two looks at what the picture does
 RUNS = 3.0  # s in which pictures must have come. A PC that wakes up still says «live», and one from before may be on its way
@@ -46,18 +48,22 @@ AWAY = 600.0  # s without Bluetooth, then the iPhone was really away and the per
 GREETS = 0.0, 10.0, 30.0, 60.0  # s after its return at which the way may be open: the Wi-Fi needs longer than Bluetooth
 LOOKS = 3  # without success, then it stays quiet: the Control Center must not jump up every time
 STILL = 3.0  # s without a movement before the Control Center opens for the first look: the person may be doing something there
+CALM, SPOT, CELL = 10.0, 0.02, 20  # s in which only so much of the screen has moved, always in the same place, count as well: a widget may never stand still
 PULL = 450, 4, 450, 420  # from the top right corner down opens the Control Center
 OPENS = 1.2  # s until it is there
+SLIDES = 6  # looks at it, with a picture, until it stands still
 ASKS = 3.0  # s in which the question must come
 ANSWERS = 0.15, 0.15, 0.15, 0.15, 0.3  # s after each question for the answers. In one Wi-Fi they took up to 0.11 s, and every third question got none
 STARTS, PICTURE = 12.0, 15.0  # s until the receiver hears from the iPhone, and until its first picture
 NEAR = 25  # units
 # The list as measured on an iPhone 14 Plus with iOS 26, in units: from the title to the first row, from row to row, and how much further down
-# each row is while nothing is mirrored. Below the rows there is «Stop Mirroring» then, and room for four of them even if there are fewer.
+# each row is while nothing is mirrored. With a picture there is «Stop Mirroring» below the rows. There is room for four of them even if there are
+# fewer, with a picture and without one: with two receivers a touch 58 units further down missed the first row.
 FIRST, ROW, LOWER = 59.0, 57.5, 29.0
 LEAST, MOST = 4, 7  # rows that the list is high; what is beyond has to be scrolled
 SCALES = 0.95, 1.36  # how large everything is in units on an iPhone between 440 and 320 points wide, compared with that one
 OFF = 7.0  # units by which a row may be elsewhere
+EMPTY = 120  # grey levels between the darkest and the brightest: the glass of the list had up to 42, a row 440
 SERVICE = [b"_airplay", b"_tcp", b"local"]
 ASKED = [[kind, *SERVICE[1:]] for kind in (b"_airplay", b"_raop", b"_airplay-bds")]  # by a list that opens. What it still knows, it leaves out
 QUESTION = question(SERVICE[0])
@@ -170,6 +176,7 @@ class Connector:
         self._was = ""  # what the picture did at the last look
         self._looked = False  # whether this picture was used for a look at the Control Center, well or not
         self._seen, self._moved = 0, 0.0  # number of the picture, and since when it is this one
+        self._picture, self._spot, self._calm = None, None, 0.0  # that picture, the cells that have moved, and since when they are few
         self._closed = threading.Event()
 
     def start(self):
@@ -270,8 +277,17 @@ class Connector:
     def _is_still(self, now):
         seen = self._frames.latest()[2]
         if seen != self._seen:
-            self._seen, self._moved = seen, now
-        return now - self._moved >= STILL
+            green = self._frames.read().pixels[..., 1].astype(np.int16)
+            green = green[:green.shape[0] // CELL * CELL, :green.shape[1] // CELL * CELL]
+            before, self._picture, self._seen, self._moved = self._picture, green, seen, now
+            if before is None or before.shape != green.shape:
+                self._spot, self._calm = None, now
+            else:
+                cells = (np.abs(green - before) > 24).reshape(green.shape[0] // CELL, CELL, -1, CELL).any(axis=(1, 3))
+                self._spot = cells if self._spot is None else self._spot | cells
+                if self._spot.mean() > SPOT:
+                    self._spot, self._calm = None, now
+        return now - self._moved >= STILL or now - self._calm >= CALM
 
     # With a picture
 
@@ -283,6 +299,7 @@ class Connector:
         with contextlib.closing(self._ear()) as ear, self._phone() as phone:
             if phone.link.who != NAME:  # an AI is at work: later
                 self._looked, self._moved = False, time.monotonic()
+                self._calm = self._moved
                 return
             here, others = ear.receivers()
             if not here or _key(ear, others) in known["places"]:
@@ -291,8 +308,7 @@ class Connector:
             _note(id, missed=known["missed"] + 1)
             try:
                 _do(phone, "swipe {} {} {} {}".format(*PULL))
-                screen = phone.screen()
-                tile = _tile(screen)
+                screen, tile = self._opened(phone)
                 if not tile:
                     log.warning("the Control Center: %s", _seen_there(screen))
                     raise PhoneError("NOT_FOUND", "no Screen Mirroring in the Control Center")
@@ -301,6 +317,8 @@ class Connector:
                 asking, there = ear.who_asks(), ear.receivers()
                 screen = phone.screen()  # after the answers: the list grows with them
                 rows, lower = [e for e in screen.elements if e.text == RECEIVER], _lower(screen)
+                if lower is not None and not _is_empty(phone.eyes.picture(), screen):
+                    lower = None
                 if len(rows) != 1 or lower is None or len(asking) != 1 or there != (True, others):
                     log.warning("the list: %d times this PC, %s, %d devices ask, %s", len(rows), "as measured" if lower is not None else "not as measured",
                                 len(asking), "the same receivers" if there == (True, others) else "other receivers than before")
@@ -309,6 +327,18 @@ class Connector:
                                               "from": asking.pop()}, missed=0)
             finally:
                 _close(phone, tile, before)
+
+    def _opened(self, phone):
+        """-> (the screen, the place of Screen Mirroring), once it has stood in the same place twice. One time in five the Control Center was read
+        while it still slid in, and then its symbols are others and lie elsewhere."""
+        tile = None
+        for _ in range(SLIDES):
+            before, screen = tile, phone.screen()
+            tile = _tile(screen)
+            if tile and before and math.dist(tile, before) < 4:
+                break
+            self._closed.wait(0.3)
+        return screen, tile
 
     # Without one
 
@@ -400,11 +430,11 @@ def _seen_there(screen):
     return f"{len(screen.elements)} things, {icons} symbols, {copies} of them like Screen Mirroring, {named} with its name"
 
 
-def _lower(screen):
-    """How much further down the rows of the list are while nothing is mirrored. None if this does not look like the list that was measured:
-    then nobody knows what a blind touch would hit."""
-    titles = [e.y for e in screen.elements if LABEL.fullmatch(e.text)]
-    below = sorted(e.y for e in screen.elements if len(titles) == 1 and e.kind != "icon" and e.y > titles[0] + OFF)
+def _rows(screen):
+    """(the title, the scale, how many rows) of the list, or None if this does not look like the one that was measured. The recognition may miss the
+    name of a row and see its symbol, so both count. The symbol above the title is read as another title."""
+    titles = [e.y for e in screen.elements if LABEL.fullmatch(e.text) and e.kind != "icon"]
+    below = sorted(e.y for e in screen.elements if len(titles) == 1 and e.y > titles[0] + OFF)
     if not below:
         return None
     scale = (below[0] - titles[0]) / FIRST
@@ -415,7 +445,24 @@ def _lower(screen):
     if (not SCALES[0] <= scale <= SCALES[1] or not rows or rows != {*range(len(rows))} or last != min(max(len(rows), LEAST), MOST)
             or any(abs(y - titles[0] - scale * (FIRST + ROW * n)) > OFF for y, n in zip(below, number, strict=True))):
         return None
-    return scale * (LOWER + ROW / 2 * (last - len(rows)))
+    return titles[0], scale, len(rows)
+
+
+def _lower(screen):
+    """How much further down the rows of the list are while nothing is mirrored: the button below them is gone, and the list stands in the middle.
+    None if this is not the list that was measured: then nobody knows what a blind touch would hit."""
+    found = _rows(screen)
+    return found and found[1] * LOWER
+
+
+def _is_empty(picture, screen):
+    """Whether really nothing stands where one more row would be. One that is overlooked would lead a blind touch astray."""
+    title, scale, rows = _rows(screen)
+    if rows >= LEAST:
+        return True  # then the button below comes at once, and a row that is overlooked leaves a gap
+    k, y = picture.width / WIDTH, title + scale * (FIRST + ROW * rows)
+    part = np.asarray(picture.convert("L").crop([round(v * k) for v in (WIDTH * 0.15, y - 12 * scale, WIDTH * 0.85, y + 12 * scale)]), np.float32)
+    return float(np.ptp(part - np.median(part, axis=0, keepdims=True))) < EMPTY
 
 
 def _close(phone, tile, before=None):

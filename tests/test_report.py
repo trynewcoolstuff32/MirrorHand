@@ -310,7 +310,7 @@ class Sentences(Recorded):
             "swipe": "swipe 1 2 3 4.5", "drag": "drag 1 2 to Trash", "expect": 'expect "My {what}" t=5', "gone": "gone Mail", "wait": "wait 1.5",
             "paste": "paste hi 🙂", "pinch": "pinch out Map", "rotate": "rotate upright",
             "look": "look", "read": "read", "find": "find Mail", "name": "name 12 Cart", "skill": "skill login user=anna", "help": "help skills",
-            "status": "status", "pause": "pause"}
+            "status": "status", "connect": "connect", "pause": "pause"}
         self.assertEqual(set(examples), set(STEPS))
         s = self.session(*((spec, None, None) for spec in examples.values()))
         en, de = ({x["name"]: report._say(x, language) for x in s.steps} for language in ("en", "de"))

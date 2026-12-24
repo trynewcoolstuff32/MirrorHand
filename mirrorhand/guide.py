@@ -57,6 +57,7 @@ class Stall:
     height: float = 0.0
     home: bool = False  # the home screen is in front
     missing: tuple[str, ...] = ()  # what the person has to do before there is a connection, from connection()
+    known: bool = False  # MirrorHand can start the mirroring from the PC
     begun: bool = False  # the step had already touched something
 
     def again(self, *before):
@@ -71,7 +72,7 @@ def written(source):
 
 
 SEEN = "no change: the last answer has shown everything, go on with act or answer the person"
-LOOK, PICTURE = Move(tool="look with full: true"), Move(tool="zoom")
+LOOK, PICTURE, CONNECT = Move(tool="look with full: true"), Move(tool="zoom"), Move(steps="connect")
 
 
 # ---------- What is missing for a connection ----------
@@ -103,11 +104,13 @@ def connection(status, picture):
     return tuple(out)
 
 
-def state(status, picture):
-    """The answer to the step «status»: how things are, and the one move if something is missing."""
-    missing = connection(status, picture)
+def state(status, picture, known=False):
+    """The answer to the step «status»: how things are, and the one move if something is missing. known: as in Stall."""
+    missing = () if known else connection(status, picture)
     who = "the person has paused you" if status.get("paused") else "you may go on"
     said = f"Bluetooth: {'connected' if status.get('bluetooth') else 'not connected'} | picture: {picture.get('state')} | {who}"
+    if known and not status.get("paused"):
+        return f"{said}\n{CONNECT}"
     if missing or status.get("paused"):
         return f"{said}\n{Move(' '.join(missing) or RESUME, tool='look')}"
     return said
@@ -129,6 +132,8 @@ def _own(s):
 
 
 def _connect(s):
+    if s.known:
+        return CONNECT
     return Move(" ".join(s.missing) or MIRROR, tool="look")
 
 
@@ -258,7 +263,7 @@ MOVES = {
     "VIDEO_ONLY": Move(steps="home", after="This app sends only its video to the PC, so I cannot operate it. May I use its website in Safari?"),
     # The connection
     "NO_PICTURE": _no_picture, "MIRROR_OFF": _connect, "NO_BLUETOOTH": _connect, "NO_TOUCH": _connect, "NOT_DELIVERED": _connect,
-    "BLUETOOTH_OFF": _connect, "BLUETOOTH_REFUSED": _connect,
+    "BLUETOOTH_OFF": _connect, "BLUETOOTH_REFUSED": _connect, "CONNECT_FAILED": _connect,
     "NOT_RUNNING": Move(START, tool="look"), "NO_ANSWER": Move(RESTART, tool="look"),
     "OCR_FAILED": LOOK,
     "NOT_AVAILABLE": _missing_part,

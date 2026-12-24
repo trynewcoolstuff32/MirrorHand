@@ -692,6 +692,53 @@ class FilesAndClipboard(Case):
         connect._note(met("bluetooth", "a")["id"], "somewhere", {"tile": [1, 1]})
         self.status(lambda s: s["phone"]["connect"])
 
+    def test_an_ai_gets_the_picture_back_with_one_click_of_the_person(self):
+        self.begin()
+        iphone, by, answers = self.stand.iphone, [], []
+        self.assertIn("mirrored already", self.call("POST /v1/act", {"steps": "connect", "who": "Claude"})["text"])
+
+        def go(id, last, stop):
+            with self.backend.connector._phone(stop) as phone:
+                by.append(phone.link.who)
+            iphone.locked = False
+            self.status(lambda s: s["phone"]["picture"])
+            return "", False
+
+        def act(steps):
+            answers.append(self.refused("POST /v1/act", {"steps": steps, "who": "Claude"}))
+
+        def answered(yes):
+            thread = threading.Thread(target=act, args=["connect"])
+            thread.start()
+            question = self.status(lambda s: s["ask"])["ask"]
+            self.call("POST /v1/answer", {"id": question["id"], "yes": yes})
+            thread.join(PATIENCE)
+            return question
+
+        self.call("POST /v1/act", {"steps": "home", "who": "Claude"})  # it has just been at work, so the iPhone still counts as taken
+        iphone.locked = True
+        time.sleep(0.2)
+        iphone.publisher.tell(state=WAITING)
+        status, code, detail = self.refused("POST /v1/act", {"steps": "connect", "who": "Claude"})
+        self.assertEqual((status, code), (422, "CONNECT_FAILED"), "nothing has been learned, so nobody is asked")
+        store.save("settings.json", {"auto_connect": True, "language": "en"})
+        connect._note(met("bluetooth", "a")["id"], "somewhere", {"tile": [1, 1]})
+        self.status(lambda s: s["phone"]["connect"])
+        self.call("POST /v1/pause")
+        text = self.call("POST /v1/act", {"steps": "status", "who": "Claude"})["text"]
+        self.assertIn("Resume", text)
+        self.assertNotIn("with: connect", text, "whoever has paused the AI is not asked")
+        self.call("POST /v1/resume")
+        with mock.patch.object(self.backend.connector, "_go", side_effect=go):
+            self.assertIn("next: call act with: connect", self.call("POST /v1/act", {"steps": "status", "who": "Claude"})["text"])
+            self.assertEqual(answered(False)["yes"], "Connect")
+            self.assertEqual((answers.pop()[1], by), ("REFUSED", []))
+            self.assertIn("Claude needs the picture", answered(True)["text"])
+        self.assertEqual((answers.pop()[0], by), (200, ["MirrorHand"]))
+        self.assertIsNone(self.call("GET /v1/status")["ask"])
+        act("home")
+        self.assertEqual(answers.pop()[0], 200, "nobody has to press Resume after that")
+
     def test_a_click_on_a_notification_opens_its_app(self):
         self.begin()
         news = self.listen()

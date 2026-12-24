@@ -138,6 +138,10 @@ class OneMove(unittest.TestCase):
                 self.assertIn(part, self.right(said)[0])
         self.assertIn("Resume", self.right(guide.state(good | {"paused": True}, {"state": "live"}))[0])
         self.assertEqual(moves(guide.state(good, {"state": "live"})), [], "if all is well there is nothing to do")
+        self.assertEqual(self.right(guide.state(good, {"state": "waiting"}, True))[1], "connect", "that costs the person one click")
+        self.assertIn("Resume", self.right(guide.state(good | {"paused": True}, {"state": "waiting"}, True))[0])
+        self.assertEqual(self.right(str(guide.move(Stall("NO_PICTURE", known=True))))[1], "connect")
+        self.assertIn("Screen Mirroring", self.right(str(guide.move(Stall("CONNECT_FAILED"))))[0])
         self.assertEqual({*frames.NAMES.values()}, {"waiting", "live", "lost", "connecting", "asleep"}, "a new state of the picture needs a sentence")
 
     def test_what_to_copy_from_the_help_is_understood(self):

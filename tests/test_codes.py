@@ -101,7 +101,7 @@ class Codes(unittest.TestCase):
         self.assertEqual(find("My code is 482", "913"), "")  # digits of two texts are never one number
 
     def test_a_long_message_does_not_hold_anything_up(self):
-        for text in "code 1234 " * 100, "1 " * 500, "code " * 200, "12-34-" * 160:
+        for text in "code 1234 " * 100, "1 " * 500, "code " * 200, "12-34-" * 160, "4821, " * 3400, "code 4821. balance " * 1000:
             began = time.perf_counter()
             find(text, text)
             self.assertLess(time.perf_counter() - began, 1.0)

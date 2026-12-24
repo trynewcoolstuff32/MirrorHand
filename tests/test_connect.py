@@ -20,6 +20,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import numpy as np
+from PIL import Image, ImageDraw
+
 from mirrorhand import connect, exchange, eyes, frames, store
 from mirrorhand.connect import Connector, Ear
 from mirrorhand.exchange import Exchange
@@ -134,7 +137,7 @@ class Mirrored(IPhone):
     def _receivers(self):
         """[(height, name)] of the rows."""
         names = sorted(self.network.names.values())
-        first = self.h / 2 + (54.5 - NEXT / 2 * max(4, len(names)) if self.mirrored else 83.5 - NEXT / 2 * len(names))
+        first = self.h / 2 + (54.5 if self.mirrored else 83.5) - NEXT / 2 * max(4, len(names))
         return [(first + i * NEXT, name) for i, name in enumerate(names)]
 
     def _spots(self):
@@ -276,7 +279,7 @@ class Learning(Case):
         self.network.names = OURS  # the television is off: another list, another place
         self.connector._looked = False
         self.look(4)
-        self.assertLess(abs(self.places()["row"][1] - 595.6), 12)
+        self.assertLess(abs(self.places()["row"][1] - 509.4), 12)
         self.network.names = HOME
         self.assertEqual(self.places(), places)
         self.assertEqual(self.known()["missed"], 0)
@@ -354,11 +357,11 @@ class Learning(Case):
         510 the second one, with 7 receivers 509 hit the third one."""
         def list_of(rows, title, stop, k=1.0, label="Bildschirmsynchronisierung"):
             places = [(title, label), *((y, "a receiver") for y in rows), (stop, "stop")]
-            icons = [Element("icon", 60, y * k, text="tv") for y in (*rows, 100)]
+            icons = [Element("icon", 60, y * k, text="tv") for y in (*rows, 100)] + [Element("icon", 252, (title - 42) * k, text=label)]
             return Screen((*icons, *(Element("text", 250, y * k, text=name) for y, name in places)), 1082)
 
         eight, two = [395, 452, 509, 568, 625, 683, 740], [480, 538]
-        for rows, title, stop, number, first in (eight, 336, 800, 7, 424), (two, 421, 713, 2, 567), ([452, 509, 568, 625, 683], 393, 741, 5, 481):
+        for rows, title, stop, number, first in (eight, 336, 800, 7, 424), (two, 421, 713, 2, 509), ([452, 509, 568, 625, 683], 393, 741, 5, 481):
             for k in 1.0, 428 / 375, 428 / 440:  # the same list on a narrow and on a wide iPhone
                 with self.subTest(number=number, k=k):
                     self.assertAlmostEqual(rows[0] * k + connect._lower(list_of(rows, title, stop, k)), first * k, delta=2)
@@ -367,6 +370,55 @@ class Learning(Case):
                              "another list": list_of([480, 525], 421, 713), "too large": list_of(two, 421, 713, 1.5)}.items():
             with self.subTest(what):
                 self.assertIsNone(connect._lower(screen))
+
+    def test_a_row_whose_name_is_not_read_still_counts(self):
+        """So it was on an iPhone 14 Plus with a television in the second row: only its symbol was found.."""
+        def seen(*rows):
+            things = [("text", 422.2, "Bildschirmsynchronisierung"), ("text", 480.5, "MirrorHand"), *rows, ("text", 713.3, "stop")]
+            return Screen(tuple(Element(kind, 250, y, text=name) for kind, y, name in things), 1082)
+
+        def picture(*rows):
+            drawn = Image.new("RGB", (832, 1800), "#3a3a44")
+            for y in rows:
+                ImageDraw.Draw(drawn).text((200, y * 1.664), "Television", "white", font(30), "lm")
+            return drawn
+
+        only_symbol, nothing = seen(("icon", 538.0, "")), seen()
+        self.assertEqual(connect._rows(only_symbol)[2], 2)
+        self.assertTrue(connect._is_empty(picture(480.5, 538, 713.3), only_symbol))
+        self.assertTrue(connect._is_empty(picture(480.5, 713.3), nothing))
+        self.assertFalse(connect._is_empty(picture(480.5, 538, 713.3), nothing), "there is one that was overlooked")
+        four = seen(*(("text", 480.5 + 57.5 * i, "a receiver") for i in (1, 2, 3)))
+        self.assertTrue(connect._is_empty(picture(), four), "the button follows at once")
+
+    def test_a_widget_that_never_stands_still(self):
+        """On a home screen with a clock whose hand turns, it waited for hours for a moment without a movement. Whoever scrolls is not disturbed."""
+        def waited(change, seconds=30):
+            pixels, seen = np.zeros((1800, 832, 4), np.uint8), 0
+            self.connector._frames = mock.Mock(latest=lambda: (seen, 0.0, seen), read=lambda: mock.Mock(pixels=pixels.copy()))
+            self.connector._seen, self.connector._picture = 0, None
+            for i in range(round(seconds / connect.EVERY)):
+                seen, now = seen + 1, 1000.0 + i * connect.EVERY
+                change(pixels, i)
+                if self.connector._is_still(now):
+                    return now - 1000
+            return None
+
+        def widget(pixels, i):
+            pixels[300:340, 100:160] = 255 * (i % 2)
+
+        def scrolls(pixels, i):
+            pixels[:] = 0
+            pixels[i * 40 % 1700:][:60] = 255
+
+        def writes(pixels, i):
+            pixels[1200:1240, i * 40 % 800:][:, :40] = 200
+            pixels[600 + 40 * (i // 20):][:30, i % 20 * 40:][:, :30] = 255
+
+        with mock.patch.object(connect, "STILL", 3.0):
+            self.assertAlmostEqual(waited(widget), connect.CALM, delta=1)
+            self.assertIsNone(waited(scrolls))
+            self.assertIsNone(waited(writes))
 
     def test_two_that_look_like_it(self):
         both = [Element("icon", x, 100, text="copy") for x in (100, 200)]
@@ -394,7 +446,7 @@ class Knowing(Case):
         super().setUp()
         self.teach()
 
-    def teach(self, row=(SIDE, 624.4)):  # below the television
+    def teach(self, row=(SIDE, 566.9)):  # below the television
         with contextlib.closing(Ear(PC, self.group)) as ear:
             key = connect._key(ear, {name.encode() for address, name in self.network.names.items() if address != PC})
         connect._note(self.phone_id, key, {"height": self.iphone.h, "tile": TILE, "row": row, "from": PHONE})
@@ -554,7 +606,7 @@ class Returning(Knowing):
                 self.mirrored(True)
                 self.iphone.log.clear()
                 self.iphone.comes = comes
-                self.teach((SIDE, 900 if comes else 624.4 if names is HOME else 595.7))
+                self.teach((SIDE, 900 if comes else 566.9 if names is HOME else 509.4))
                 self.returns()
                 self.look(3)
                 self.assertEqual(len(self.chosen()), 2)  # one try only: the list was open

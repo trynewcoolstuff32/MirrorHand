@@ -17,6 +17,9 @@ from PIL import Image
 
 from mirrorhand.model import WIDTH, PhoneError
 
+# Heights of a digit between two parts of the same number at most, after a mark and before one, in five fonts. In a number that Windows has torn there
+# were 0.06 to 0.12 after a mark. A space there, as in «5' 300 m», had 0.33 and more. Before a mark there never is one, and a narrow 1 leaves up to 0.39.
+AFTER, AHEAD = 0.2, 0.45
 GAP = 1.2  # heights of a line; words further apart belong to different things, such as the labels of a tab bar
 TIMEOUT = 20  # s
 FINE = 1.33  # pixels for each unit of WIDTH
@@ -85,6 +88,8 @@ def _signs(grey):
     rows = [np.flatnonzero(ink[:, a:b].any(axis=1)) for a, b in zip(steps[::2], steps[1::2], strict=True)]
     top, bottom = min(r[0] for r in rows), max(r[-1] for r in rows)
     tall = max(len(r) for r in rows)
+    if max(steps[1::2] - steps[::2]) > tall:
+        return ""  # two digits that touch: no digit is wider than it is high
     return "".join("d" if len(r) > 0.7 * tall else "'" if r[0] - top < 0.2 * tall and r[-1] < (top + bottom) / 2 else "." for r in rows)
 
 
@@ -115,7 +120,8 @@ def _numbers(grey, words):
     out = []
     for word in words:
         before = out[-1] if out else None
-        if before and (before.text[-1:] in _MARKS or word.text[:1] in _MARKS) and word.x - before.x - before.w < word.h / 2:
+        room = AFTER if before and before.text[-1:] in _MARKS else AHEAD if word.text[:1] in _MARKS else 0
+        if before and word.x - before.x - before.w < room * word.h:
             whole = _thousands(grey, Word(*_around([before, word]), before.text + word.text))
             number = _LONG.fullmatch(whole.text)
             if number and _GROUPS.fullmatch(number[2]):

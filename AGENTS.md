@@ -96,6 +96,7 @@ A number belongs to one thing for the whole session. `[on]` and `[off]` are swit
 | `skill new-note title="Milk and bread"` | run a [saved skill](docs/SKILLS.md), in the studio an «Automation»; `start_at=3` goes on after a stop |
 | `help steps`, `help skills`, `help new-note` | all steps, all skills, the inputs of one skill |
 | `status` | whether Bluetooth, picture and person are ready, and what is missing |
+| `connect` | bring the picture back without a hand on Screen Mirroring; the person unlocks the iPhone and presses Connect on the PC |
 | `pause` | stop using the iPhone; only the person can end this |
 
 Write a semicolon inside a text as `\;`, or put the text in quotes. All steps are checked before the first one runs.
@@ -157,7 +158,7 @@ The last line starts with `next:` and names one move. It is a call to copy, or a
 | `BUSY` | another question, recording, skill or prompt is still open, or an AI is at work | wait for it |
 | `UNKNOWN_RESULT` | the connection broke in the middle: done or not done | `look` before you repeat anything |
 | `STOPPED`, `TIME_IS_UP` | the call was cancelled, or took over 50 s | `look`, then go on with a new call |
-| `NO_PICTURE`, `MIRROR_OFF` | the iPhone is not mirrored or is locked, or the receiver does not run | `status` says what is missing; ask the person to unlock it or to start Screen Mirroring |
+| `NO_PICTURE`, `MIRROR_OFF` | the iPhone is not mirrored or is locked, or the receiver does not run | `act` with `connect`; if that fails, `status` says what is missing, and only then ask the person |
 | `NOT_RUNNING`, `NO_ANSWER` | MirrorHand does not run or does not answer; the MCP server has tried to start it | the [doctor](docs/DOCTOR.md) |
 | `NO_BLUETOOTH`, `NO_TOUCH`, `NOT_DELIVERED` | the iPhone is not connected, or does not know the touch screen yet | ask the person to turn Bluetooth on the iPhone off and on, then the doctor |
 | `BLUETOOTH_OFF`, `BLUETOOTH_REFUSED` | this PC has no Bluetooth, or its adapter cannot be a keyboard | the doctor with `--hardware` |
@@ -180,7 +181,7 @@ These come only to programs that use the [local API](docs/API.md) or the Python 
 | `NOT_WRITTEN`, `FILE_NOT_READABLE`, `TOO_LARGE` | a file cannot be written or read, a text has over 16 MB, or a folder over 16 GB | check path and disk; send a file instead |
 | `SETTINGS_BUSY`, `SETTINGS_DAMAGED`, `NAME_TAKEN` | the settings of an AI program are locked, unreadable, or have another `mirrorhand`; nothing has changed | close that program, or enter it [by hand](docs/CLIENTS.md#by-hand) |
 | `BAD_SCHEDULE`, `NO_SCHEDULE` | a [planned skill](docs/SKILLS.md#let-it-run-by-itself) has a wrong time or needs a password; or none has this id | fix what the detail names, or list them again |
-| `CONNECT_FAILED` | the mirroring could not be started from the PC, for the reason in the detail | ask the person: on the iPhone, Control Center > Screen Mirroring > MirrorHand |
+| `CONNECT_FAILED` | the mirroring could not be started from the PC, for the reason in the detail | do not repeat `connect`; ask the person: on the iPhone, Control Center > Screen Mirroring > MirrorHand |
 | `MISSED`, `RUNNING` | only in the history of planned skills: it did not begin, for the reason given there, or has not ended | nothing; ask the person before you run it yourself |
 | `SOURCE_GONE`, `CAST_FAILED`, `EXTEND_OFF` | [extra screen](docs/EXTEND.md#if-it-does-not-work): the window has gone, Edge could not send it, or nothing runs | choose again; is Microsoft Edge installed? |
 | `NO_NOTICES` | iPhone or Windows gives no notifications | `python -m mirrorhand.notices --check` |
