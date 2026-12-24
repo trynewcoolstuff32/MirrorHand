@@ -253,16 +253,6 @@ pub fn keyboard(canvas: &Canvas, center: Point, size: f32, color: Color) -> Resu
     canvas.stroke(&at.path(Path::from(0.31, 0.665).to(0.69, 0.665)), size * LINE, color)
 }
 
-/// Two switches one above the other: how the iPhone draws its Control Center.
-pub fn switches(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<()> {
-    let at = Place::new(center, size);
-    for (y, knob) in [(0.06, 0.73), (0.55, 0.27)] {
-        canvas.stroke(&at.path(rounded(rect(0.04, y, 0.92, 0.39), 0.195)), size * 0.09, color)?;
-        canvas.dot(at.corner + point(knob, y + 0.195) * size, size * 0.115, color)?;
-    }
-    Ok(())
-}
-
 /// Two screens, as on the button for screen mirroring in the Control Center.
 pub fn mirroring(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<()> {
     let at = Place::new(center, size);
@@ -271,6 +261,47 @@ pub fn mirroring(canvas: &Canvas, center: Point, size: f32, color: Color) -> Res
         Path::from(0.20, 0.63).arc(point(0.14, 0.53), 0.10, 90.0, 180.0).arc(point(0.14, 0.26), 0.10, 180.0, 270.0).arc(point(0.60, 0.26), 0.10, 270.0, 360.0);
     canvas.stroke(&at.path(back), size * 0.09, color)?;
     canvas.fill(&at.path(front), color)
+}
+
+/// Brightness.
+pub fn sun(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<()> {
+    canvas.dot(center, size * 0.21, color)?;
+    for i in 0..8 {
+        let (sin, cos) = (i as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
+        let [from, to] = [0.34, 0.44].map(|r| center + point(cos, sin) * (r * size));
+        canvas.stroke(&Path::from(from.x, from.y).to(to.x, to.y), size * LINE, color)?;
+    }
+    Ok(())
+}
+
+/// Volume.
+pub fn speaker(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<()> {
+    let at = Place::new(center, size);
+    let body = Path::from(0.06, 0.38).to(0.20, 0.38).to(0.42, 0.20).to(0.42, 0.80).to(0.20, 0.62).to(0.06, 0.62).close();
+    canvas.fill(&at.path(body.clone()), color)?;
+    canvas.stroke(&at.path(body), size * 0.05, color)?;
+    for radius in [0.13, 0.27, 0.41] {
+        let from = point(0.50, 0.5) + point(45f32.to_radians().cos(), -45f32.to_radians().sin()) * radius;
+        canvas.stroke(&at.path(Path::from(from.x, from.y).arc(point(0.50, 0.5), radius, -45.0, 45.0)), size * LINE, color)?;
+    }
+    Ok(())
+}
+
+/// Four bars, each higher than the one before.
+pub fn signal(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<()> {
+    let at = Place::new(center, size);
+    (0..4).try_for_each(|i| {
+        let high = 0.20 + 0.135 * i as f32;
+        canvas.fill(&at.path(rounded(rect(0.06 + 0.235 * i as f32, 0.80 - high, 0.17, high), 0.05)), color)
+    })
+}
+
+/// A full battery.
+pub fn battery(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<()> {
+    let at = Place::new(center, size);
+    canvas.stroke(&at.path(rounded(rect(-0.08, 0.24, 1.04, 0.52), 0.17)), size * 0.05, color.alpha(0.6))?;
+    canvas.fill(&at.path(rounded(rect(-0.01, 0.31, 0.90, 0.38), 0.11)), color)?;
+    canvas.fill(&at.path(rounded(rect(1.01, 0.41, 0.06, 0.18), 0.03)), color.alpha(0.6))
 }
 
 /// Keeps what the phone shows.

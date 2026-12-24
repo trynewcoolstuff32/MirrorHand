@@ -6,7 +6,7 @@ use windows::core::Result;
 
 use super::exchange::Flying;
 use super::{App, Choice, Env};
-use crate::anim::{Fade, Time, step};
+use crate::anim::{Fade, Time};
 use crate::arrival;
 use crate::bar::{self, BUTTONS, Bar, Button};
 use crate::canvas::{Canvas, Group};
@@ -222,27 +222,17 @@ impl App {
 
     /// Everything that can be pressed now, with its name and its place on the desktop.
     pub fn buttons(&self, now: Time) -> Vec<(Control, String, Rect)> {
-        let words = self.words();
         let mut all = Vec::new();
         if self.menu_is_open() {
             all.extend(self.menu.iter().flat_map(Menu::choices).map(|(choice, name, place)| (Control::Menu(choice), name.to_owned(), place)));
         }
-        if !self.small && !self.hidden {
+        if self.is_live() && !self.small && !self.hidden {
             let bar = self.bar_out(now);
             all.extend(BUTTONS.into_iter().map(|b| (Control::Bar(b), self.name(b).to_owned(), bar.area(b))));
         }
         let body = self.drawer_body(now);
         all.extend(self.drawer.buttons().into_iter().map(|(press, name, place)| (Control::Drawer(press), name, place.moved(point(body.x, body.y)))));
-        all.extend(self.waiting_buttons(now).into_iter().map(|(press, place)| {
-            let offers = press == waiting::Press::Picture && self.offers_to_connect();
-            let of = |(what, through)| format!("{what} · {through}: {}", if offers { words.connect } else { words.waits });
-            let name = match press {
-                waiting::Press::Control => of(words.connections[0]),
-                waiting::Press::Picture => of(words.connections[1]),
-                waiting::Press::Help => words.not_listed.to_owned(),
-            };
-            (Control::Waiting(press), name, place)
-        }));
+        all.extend(self.waiting_buttons(now).into_iter().map(|(press, name, place)| (Control::Waiting(press), name, place)));
         all.extend(self.corner_buttons(now).into_iter().map(|(press, name, place)| (Control::Card(press), name, place)));
         all.extend(self.arrival_buttons(now).into_iter().map(|(press, name, place)| (Control::Arrival(press), name.to_owned(), place)));
         all
@@ -288,15 +278,6 @@ impl App {
             dots: [dot(&self.dots[0]), dot(&self.dots[1])],
             stage: stage.then(|| self.seen.value(now)),
         }
-    }
-
-    /// How bright the dot on the waiting screen is just now.
-    pub(super) fn pulse(&self, now: Time) -> f32 {
-        if !self.env.motion || !self.breathes(now) {
-            return 1.0;
-        }
-        let wave = (step(now - self.turned_at) / motion::BREATH * std::f64::consts::TAU).cos() as f32;
-        motion::BREATH_BRIGHT + motion::BREATH_CHANGES * wave
     }
 
     fn shadow_look(&self, origin: Point, now: Time) -> ShadowLook {
@@ -384,7 +365,7 @@ fn draw_phone(canvas: &Canvas, look: &PhoneLook, picture: &Picture) -> Result<()
         }
         phone::ground(c, &look.phone)?;
         if let Some(waiting) = &look.waiting {
-            waiting::draw(c, &look.phone, waiting, look.language.words(), 1.0)?;
+            waiting::draw(c, &look.phone, waiting, look.language.words())?;
         }
         picture.draw(c, &look.phone, look.live, look.film)?;
         if look.dim > 0.0 {

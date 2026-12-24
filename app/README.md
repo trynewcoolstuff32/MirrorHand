@@ -24,7 +24,7 @@ This opens the real window and plays the other parts of MirrorHand, with a port,
 
 | Word | What the window gets |
 | --- | --- |
-| `waiting`, `pin`, `connecting` | no picture yet, with or without a PIN |
+| `waiting`, `first`, `pin`, `connecting` | no picture yet: an iPhone that was here before, the first one ever, one that asks for the code, one that connects |
 | `live`, `moving`, `turned` | a drawn home screen: still, 60 times per second, in landscape |
 | `video` | only a video, in the shape of a television |
 | `lost`, `asleep` | the connection breaks, the iPhone locks itself |

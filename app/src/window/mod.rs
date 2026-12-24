@@ -272,7 +272,6 @@ impl Program {
         let monitors = desk.map_or_else(desktop::monitors, |d| vec![d]);
         let known = (monitors.clone(), background, false);
         let mut app = App::new(settings, desktop::env(layers.glass), monitors, letters.clone(), clock::now());
-        app.named(desktop::pc());
         let mut shared = Watch::new(home.join("settings.json"));
         app.share(shared.look(clock::now()).unwrap_or_default(), clock::now());
         let (tell, news) = mpsc::channel();

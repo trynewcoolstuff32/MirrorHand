@@ -27,6 +27,7 @@ HEADER, SLOTS = 4096, 3
 SLOT_SIZE = 16_800_000  # 1400 x 3000 px with 4 bytes each: more than any iPhone sends
 # For an iPhone; it is there, though a still screen may send no pictures; it does not answer; one has chosen us; it is locked.
 WAITING, LIVE, LOST, CONNECTING, ASLEEP = range(5)
+NOBODY, SOON, NOW = range(3)  # who wants the PIN: the iPhones that were let in do not; the first one will; one asks at this moment
 NAMES = {WAITING: "waiting", LIVE: "live", LOST: "lost", CONNECTING: "connecting", ASLEEP: "asleep"}
 WRONG = {LOST: "the iPhone does not answer: check its Wi-Fi", ASLEEP: "the iPhone is locked: unlock it by hand"}
 DEAD = 3.0  # s without a heartbeat
@@ -39,7 +40,7 @@ class _Header(ctypes.Structure):
         ("slot", ctypes.c_uint32), ("width", ctypes.c_uint32), ("height", ctypes.c_uint32), ("stride", ctypes.c_uint32),
         ("time", ctypes.c_uint64), ("alive", ctypes.c_uint64), ("pid", ctypes.c_uint32), ("sequence", ctypes.c_uint32),
         ("name", ctypes.c_char * 64), ("model", ctypes.c_char * 32), ("pin", ctypes.c_char * 8),
-        ("changed", ctypes.c_uint32), ("reserved", ctypes.c_uint8 * 28),
+        ("changed", ctypes.c_uint32), ("wants_pin", ctypes.c_uint32), ("reserved", ctypes.c_uint8 * 24),
         ("slot_count", ctypes.c_uint64 * SLOTS),
     ]
 
@@ -144,7 +145,7 @@ class Publisher:
         h.sequence = h.sequence & ~1  # a writer that died in the middle left it odd
         for i in range(SLOTS):
             h.slot_count[i] = 0
-        self.update(state=WAITING, count=0, name=b"", model=b"", pin=b"")
+        self.update(state=WAITING, count=0, name=b"", model=b"", pin=b"", wants_pin=NOBODY)
         self.beat()
 
     def update(self, **fields):
@@ -173,15 +174,18 @@ class Publisher:
         """For readers there is nobody until the next beat."""
         self._memory.header.alive = 0
 
-    def tell(self, state=None, name=None, model=None, pin=None):
+    def tell(self, state=None, name=None, model=None, pin=None, wants_pin=None):
         values = {"state": state, "name": name if name is None else _short(name, 64), "model": model if model is None else _short(model, 32),
                   "pin": pin if pin is None else _short(pin, 8)}
         with self.lock:
+            if wants_pin is not None and wants_pin != self._memory.header.wants_pin:
+                self.update(wants_pin=wants_pin)
             if state == WAITING:
                 self._ended = time.monotonic()
             if state in (WAITING, CONNECTING):
                 self._held = None  # it was from the one before
-            self.update(**{k: v for k, v in values.items() if v is not None})
+            if said := {k: v for k, v in values.items() if v is not None}:
+                self.update(**said)
 
     @property
     def state(self):
@@ -218,7 +222,7 @@ class Publisher:
 
     def close(self):
         if self._memory.address:
-            self.update(state=WAITING, count=0, pin=b"")
+            self.update(state=WAITING, count=0, pin=b"", wants_pin=NOBODY)
             self._memory.header.alive = 0
             self._memory.close()
 

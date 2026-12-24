@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 import numpy as np
 
 from mirrorhand import airplay, frames, store
-from mirrorhand.frames import LOST, SLOT_SIZE, Frames, Publisher
+from mirrorhand.frames import LOST, NOBODY, NOW, SLOT_SIZE, SOON, Frames, Publisher
 from mirrorhand.model import PhoneError
 
 PYTHON = getattr(sys, "_base_executable", sys.executable)  # a venv would start the real Python as a child of a child
@@ -833,6 +833,29 @@ class Heard(Case):
                 self.assertIsNone(self.r.asks_pin)
                 self.assertNotIn("4071", " ".join(logs.output))
         self.assertTrue(len(told) == 4 and all(told))
+
+    def test_the_window_hears_whether_an_iphone_wants_the_pin(self):
+        """It asks before it connects, so until one has been let in the window has to show the PIN without being asked."""
+
+        def wants():
+            return self.reader._header().wants_pin
+
+        register = store.home() / ".uxplay.register"
+        self.r.heard("raop_rtp_mirror stopping")
+        self.assertEqual(wants(), SOON)
+        for line in "Accepted IPv4 client on socket 8, port 30501", self.ASKS:
+            self.r.heard(line)
+        self.assertEqual(wants(), NOW)
+        register.write_text("a key, an id, a name\n")
+        self.r.heard("connection request from Zoe's iPhone  (iPhone14,8) with deviceID = 00:15:5D:00:00:01")
+        self.assertEqual(wants(), NOBODY)
+        self.r.heard(self.ASKS)
+        self.assertEqual(wants(), NOW)
+        self.r.heard("Connection closed on socket 8")
+        self.assertEqual(wants(), NOBODY)
+        register.write_text("")
+        self.r.heard("raop_rtp_mirror stopping")
+        self.assertEqual(wants(), SOON)
 
     def test_an_iphone_with_two_connections_asks_for_the_pin(self):
         for line in "Accepted IPv4 client on socket 8, port 30501", "Accepted IPv6 client on socket 12, port 30501", self.ASKS, "Connection closed on socket 8":

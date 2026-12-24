@@ -191,6 +191,11 @@ impl Desk {
         self.wait(0.8);
     }
 
+    /// Whether anything that is there says this.
+    pub fn says(&self, words: &str) -> bool {
+        self.look().contains(words)
+    }
+
     pub fn has(&self, control: Control) -> bool {
         self.app.buttons(self.now).iter().any(|b| b.0 == control)
     }

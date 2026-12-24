@@ -34,10 +34,6 @@ impl Desk {
         self.collect();
     }
 
-    fn says(&self, text: &str) -> bool {
-        self.look().contains(text)
-    }
-
     fn name(&mut self, status: Status, name: &str) {
         self.app.header(&Header { status, count: 1, name: name.into(), ..Default::default() }, self.now);
     }

@@ -5,7 +5,7 @@ use std::convert::Infallible;
 
 use crate::writer::{ASLEEP, CONNECTING, INTERRUPTED, RUNNING, WAITING, Writer};
 use mirrorhand::clock;
-use mirrorhand::frames::{Frames, Status};
+use mirrorhand::frames::{Frames, Status, Wanted};
 use windows::Win32::Foundation::WAIT_OBJECT_0;
 use windows::Win32::System::Threading::WaitForSingleObject;
 
@@ -208,6 +208,19 @@ fn nonsense_in_the_memory_is_never_followed() {
     assert_eq!(frames.header().pin, "");
     assert_eq!(frames.header().name.chars().count(), 64);
     assert!(take(&mut frames).is_some());
+}
+
+#[test]
+fn it_says_whether_an_iphone_wants_the_code() {
+    let name = name("code");
+    let writer = Writer::create(&name, SLOT, true);
+    let mut frames = Frames::new(&name);
+    for (value, wanted) in [(0u32, Wanted::No), (1, Wanted::Soon), (2, Wanted::Now), (3, Wanted::No), (u32::MAX, Wanted::No)] {
+        writer.put(172, value);
+        writer.state(WAITING);
+        frames.poll(1.0);
+        assert_eq!(frames.header().wants_pin, wanted, "{value}");
+    }
 }
 
 #[test]

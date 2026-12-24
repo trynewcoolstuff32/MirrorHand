@@ -1084,14 +1084,14 @@ fn a_service_that_does_not_start_is_no_secret() {
         desk.wait(0.1);
     };
     ended(&mut desk, 2);
-    assert!(card(&desk, "Empfänger startet") && !desk.look().contains("No module"), "the first failures are normal");
+    assert!(card(&desk, "MirrorHand startet …") && !desk.look().contains("No module"), "the first failures are normal");
     ended(&mut desk, 3);
-    assert!(card(&desk, "Der Dienst startet nicht") && desk.look().contains("No module named 'mirrorhand'"));
+    assert!(card(&desk, "MirrorHand startet nicht") && desk.look().contains("No module named 'mirrorhand'"));
     desk.app.service(service::News::Started);
     desk.wait(0.1);
-    assert!(card(&desk, "Der Dienst startet nicht"), "it may well end again");
+    assert!(card(&desk, "MirrorHand startet nicht"), "it may well end again");
     desk.state(state(Mode::Ready));
-    assert!(card(&desk, "Empfänger startet") && !desk.look().contains("No module"));
+    assert!(card(&desk, "MirrorHand startet …") && !desk.look().contains("No module"));
 }
 
 fn told(desk: &mut Desk) -> Vec<String> {

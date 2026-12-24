@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-//! Two connections: Bluetooth carries the touches, the Wi-Fi carries the picture. The person sees which one is missing.
+//! The page that stands in place of the iPhone while there is no picture: what it says, what can be pressed, and that a
+//! picture without Bluetooth is no riddle either.
 
 use crate::desk::{A, Desk, env, monitor, state};
 use mirrorhand::api::{Errand, Word};
 use mirrorhand::app::{App, Contact, Control, Effect, Env, Message, Wheel};
+use mirrorhand::bar::Button;
 use mirrorhand::control::{Command, Mode, News, Phase, Refusal, State};
-use mirrorhand::frames::{Header, Status};
+use mirrorhand::frames::{Header, Status, Wanted};
 use mirrorhand::geometry::{Rect, point};
 use mirrorhand::settings::Settings;
 use mirrorhand::text::Lettering;
@@ -13,15 +15,17 @@ use mirrorhand::waiting::Press;
 use mirrorhand::words::Language;
 use serde_json::json;
 
-const PAIR: &str = "koppeln: Tippe am iPhone in Einstellungen > Bluetooth auf «Kitchen PC»";
-const COME_NEAR: &str = "Schalte am iPhone Bluetooth ein";
-const SAME_WIFI: &str = "ins gleiche WLAN";
+const BY_HAND: &str = "Öffne das Kontrollzentrum auf deinem iPhone";
+const SAME_WIFI: &str = "im selben WLAN";
 const NO_TOUCH: &str = "Steuerung fehlt: Bluetooth am iPhone einschalten";
+const TAB: (u16, u16) = (0x0F, 0x09);
+const ENTER: (u16, u16) = (0x1C, 0x0D);
+const ESCAPE: (u16, u16) = (0x01, 0x1B);
+const UP: (u16, u16) = (0x148, 0x26);
 
-/// Shown, waiting for an iPhone, and the receiver has written the code as it always does.
+/// Shown, waiting for an iPhone that was let in before. The receiver has written the code as it always does.
 fn waiting(settings: Settings) -> Desk {
     let mut desk = Desk::with(settings, vec![monitor(0.0, 3840.0, 2160.0, 1.0)]);
-    desk.app.named("Kitchen PC".into());
     desk.app.show(desk.now);
     desk.waits();
     desk.wait(1.0);
@@ -35,17 +39,16 @@ fn known() -> Settings {
 
 impl Desk {
     fn waits(&mut self) {
-        self.app.header(&Header { status: Status::Waiting, count: 1, pin: "4812".into(), ..Default::default() }, self.now);
+        self.wants(Wanted::No);
+    }
+
+    fn wants(&mut self, wants_pin: Wanted) {
+        self.app.header(&Header { status: Status::Waiting, count: 1, pin: "4812".into(), wants_pin, ..Default::default() }, self.now);
+        self.wait(1.0);
     }
 
     fn bluetooth(&mut self, there: bool) {
         self.state(State { bluetooth: there, ..state(if there { Mode::Ready } else { Mode::Offline }) });
-    }
-
-    /// How far touches and picture are.
-    fn steps(&self) -> Vec<String> {
-        let look = self.look();
-        look.split("step: ").skip(1).map(|part| part.split(',').next().unwrap().to_owned()).filter(|s| !s.starts_with('"')).collect()
     }
 
     fn press(&mut self, press: Press) {
@@ -54,86 +57,84 @@ impl Desk {
         self.wait(0.4);
     }
 
-    /// How far the lines of touches and picture are open.
-    fn open(&self) -> Vec<f32> {
-        self.look().split("open: ").skip(1).filter_map(|part| part.split(',').next().unwrap().parse().ok()).collect()
+    /// What the page has of these, in their order: the code instead of the drawing, the code below the text, and how much
+    /// of the hint can be seen.
+    fn page(&self) -> (bool, bool, f32) {
+        let look = self.look();
+        let page = &look[look.find("waiting: Some").expect("no page")..];
+        let hint = page.split("hint: ").filter_map(|part| part.split(',').next().unwrap().parse().ok()).next().unwrap();
+        (page.contains("sign: Code"), page.contains("code: true"), hint)
+    }
+
+    fn hits(&mut self, (scan, code): (u16, u16)) {
+        self.key(scan, code, true);
+        self.key(scan, code, false);
+        self.wait(0.1);
     }
 }
 
-// ---- The two lines
+// ---- What it says
 
 #[test]
-fn each_line_says_how_far_its_connection_is() {
+fn it_says_one_thing_at_a_time_whatever_bluetooth_does() {
     let mut desk = waiting(known());
-    assert_eq!(desk.steps(), ["Starts", "Waits"], "nobody has said anything about Bluetooth yet");
-    desk.bluetooth(false);
-    assert_eq!(desk.steps(), ["Waits", "Waits"]);
-    desk.bluetooth(true);
-    assert_eq!(desk.steps(), ["Done", "Waits"]);
-    for (status, step) in [(Status::Connecting, "Connects"), (Status::Asleep, "Locked"), (Status::Missing, "Starts")] {
+    for there in [false, true, false] {
+        desk.bluetooth(there);
+        assert!(desk.says(BY_HAND) && desk.says("Warte auf iPhone") && !desk.says("Bluetooth"));
+    }
+    for (status, words) in
+        [(Status::Connecting, "Dein iPhone erscheint gleich hier"), (Status::Asleep, "Entsperre es"), (Status::Missing, "MirrorHand startet …")]
+    {
         desk.header(status);
-        desk.collect();
-        assert_eq!(desk.steps(), ["Done", step]);
-        assert!(!desk.has(Control::Waiting(Press::Picture)), "there is nothing to do for the person");
+        desk.wait(0.5);
+        assert!(desk.says(words), "{status:?}");
+        assert_eq!(desk.has(Control::Waiting(Press::Help)), status != Status::Missing, "without the service nobody could answer");
+        assert!(!desk.has(Control::Waiting(Press::Connect)));
     }
-    desk.app.news(News::Lost, desk.now);
-    desk.collect();
-    assert_eq!(desk.steps()[0], "Starts");
 }
 
 #[test]
-fn a_line_that_waits_says_what_to_do_and_a_second_click_closes_it() {
-    let mut desk = waiting(known());
-    desk.bluetooth(false);
-    assert_eq!(desk.open(), [0.0, 0.0]);
-    desk.press(Press::Control);
-    assert_eq!(desk.open(), [1.0, 0.0]);
-    assert!(desk.look().contains(COME_NEAR));
-    desk.press(Press::Picture);
-    assert_eq!(desk.open(), [0.0, 1.0], "one at a time");
-    assert!(desk.look().contains(SAME_WIFI));
-    desk.press(Press::Picture);
-    assert_eq!(desk.open(), [0.0, 0.0]);
-    let at = desk.button(Control::Waiting(Press::Control));
-    desk.click(Contact::Touch(1), at);
-    desk.wait(0.4);
-    assert_eq!(desk.open(), [1.0, 0.0], "a finger can do it as well");
-    desk.click(Contact::Right, at);
-    desk.wait(0.4);
-    assert_eq!(desk.open(), [1.0, 0.0]);
-    desk.bluetooth(true);
-    assert_eq!(desk.open(), [0.0, 0.0], "it has helped");
-    assert!(!desk.has(Control::Waiting(Press::Control)) && desk.has(Control::Waiting(Press::Picture)));
-    assert!(desk.sent().is_empty());
-}
-
-#[test]
-fn the_first_time_it_says_how_to_pair_and_under_which_name() {
+fn the_code_is_there_before_the_first_iphone_asks_for_it() {
     let mut desk = waiting(Settings::default());
-    desk.bluetooth(false);
-    desk.press(Press::Control);
-    assert!(desk.look().contains(PAIR) && !desk.look().contains(COME_NEAR));
-    desk.app.named(String::new());
-    assert!(desk.look().contains("Bluetooth auf diesen PC"), "without a name there are no empty quotation marks");
-    desk.effects.clear();
-    desk.bluetooth(true);
-    desk.bluetooth(false);
-    assert!(desk.look().contains(COME_NEAR) && !desk.look().contains("koppeln"));
-    let saved: Vec<_> = desk.effects.iter().filter_map(|e| if let Effect::Save(s) = e { Some(s.paired) } else { None }).collect();
-    assert_eq!(saved, [true], "it still knows that tomorrow, and writes it once");
+    assert_eq!(desk.page(), (false, false, 0.0), "this iPhone does not ask again, so there is no code to wonder about");
+    desk.wants(Wanted::Soon);
+    assert_eq!(desk.page(), (false, true, 0.0));
+    assert!(desk.says("4812") && desk.says(BY_HAND));
+    desk.wants(Wanted::Now);
+    assert!(desk.page().0 && desk.says("Tippe diesen Code auf deinem iPhone ein"));
+    // The receiver of an old service writes no code.
+    desk.app.header(&Header { status: Status::Waiting, wants_pin: Wanted::Now, ..Default::default() }, desk.now);
+    desk.wait(1.0);
+    assert_eq!(desk.page(), (false, false, 0.0));
 }
 
 #[test]
-fn a_line_that_is_dragged_takes_the_window_along() {
-    for contact in [Contact::Left, Contact::Touch(1)] {
-        let mut desk = waiting(known());
-        let (at, before) = (desk.button(Control::Waiting(Press::Picture)), desk.scene().phone);
-        desk.swipe(contact, at, at + point(-160.0, 40.0));
-        desk.wait(1.0);
-        let after = desk.scene().phone;
-        assert!((after.x - before.x + 160.0).abs() < 2.0 && (after.y - before.y - 40.0).abs() < 2.0, "{before:?} {after:?}");
-        assert_eq!(desk.open(), [0.0, 0.0]);
-    }
+fn after_a_while_it_says_what_else_may_be_the_matter() {
+    let mut desk = waiting(known());
+    desk.wait(12.0);
+    assert_eq!(desk.page(), (false, false, 0.0));
+    desk.wait(5.0);
+    assert_eq!(desk.page(), (false, true, 1.0), "another iPhone may ask for the code, or this one has forgotten it");
+    assert!(desk.says(SAME_WIFI));
+    // Whoever comes back later begins to look for it only then.
+    desk.app.hide(desk.now);
+    desk.wait(100.0);
+    desk.app.show(desk.now);
+    desk.wait(5.0);
+    assert_eq!(desk.page(), (false, false, 0.0));
+    desk.wait(12.0);
+    assert_eq!(desk.page(), (false, true, 1.0));
+}
+
+#[test]
+fn help_opens_the_page_that_looks_for_the_reason() {
+    let mut desk = waiting(known());
+    desk.press(Press::Help);
+    assert_eq!(desk.errands(), [Errand::Studio("doctor")]);
+    let refused = Err(Refusal::new("NO_ANSWER", ""));
+    desk.app.word(Word::Done(1, Errand::Studio("doctor"), refused), 0, desk.now);
+    desk.wait(0.5);
+    assert!(desk.says("Es kam keine Antwort"), "a click that does nothing would be one more riddle");
 }
 
 #[test]
@@ -142,46 +143,114 @@ fn without_the_service_there_is_only_its_error() {
     desk.header(Status::Missing);
     desk.app.service(mirrorhand::service::News::Ended(3, "No module named 'winrt'".into()));
     desk.wait(40.0);
-    assert!(desk.look().contains("winrt"));
-    for press in [Press::Control, Press::Picture, Press::Help] {
-        assert!(!desk.has(Control::Waiting(press)));
+    assert!(desk.says("winrt") && desk.says("MirrorHand startet nicht"));
+    assert!(!desk.has(Control::Waiting(Press::Help)) && !desk.has(Control::Waiting(Press::Connect)));
+}
+
+#[test]
+fn the_wheel_turns_as_long_as_somebody_waits() {
+    let mut desk = waiting(known());
+    let turned = |desk: &mut Desk| {
+        let before = desk.look();
+        desk.wait(0.12);
+        before != desk.look()
+    };
+    desk.wait(300.0);
+    assert!(turned(&mut desk) && desk.app.next(desk.now).is_some_and(|t| t - desk.now < 0.2));
+    desk.app.hide(desk.now);
+    desk.wait(2.0);
+    assert!(desk.app.next(desk.now).is_none_or(|t| t - desk.now > 1.0), "nobody sees it");
+    // Whoever does not want things to move has a wheel that stands still.
+    let mut desk = waiting(known());
+    desk.app.environment(Env { motion: false, ..env() }, vec![monitor(0.0, 3840.0, 2160.0, 1.0)], desk.now);
+    desk.wait(1.0);
+    assert!(!turned(&mut desk));
+}
+
+// ---- What can be pressed
+
+#[test]
+fn it_is_a_window_with_the_three_buttons_of_every_window() {
+    let mut desk = waiting(known());
+    let bar = desk.scene().bar;
+    desk.app.hover(Some(bar.center()), desk.now);
+    desk.wait(1.0);
+    assert_eq!(desk.scene().bar_seen, 0.0, "the bar would have the same buttons once more");
+    assert!(!desk.has(Control::Bar(Button::Close)));
+    let large = Control::Waiting(Press::Window(Button::Large));
+    let (at, size) = (desk.button(large), desk.picture().h);
+    desk.app.hover(Some(at), desk.now);
+    desk.wait(1.0);
+    assert_eq!(desk.app.tip(desk.now).map(|t| t.0), Some("Maximieren"));
+    desk.press(Press::Window(Button::Large));
+    desk.wait(1.0);
+    assert!(desk.picture().h > size && desk.app.buttons(desk.now).iter().any(|b| b.0 == large && b.1 == "Wiederherstellen"));
+    desk.press(Press::Window(Button::Large));
+    desk.wait(1.0);
+    assert_eq!(desk.picture().h, size);
+    desk.press(Press::Window(Button::Minimize));
+    assert!(desk.app.hidden());
+    desk.app.show(desk.now);
+    desk.wait(1.0);
+    desk.press(Press::Window(Button::Close));
+    desk.wait(1.0);
+    assert!(desk.effects.contains(&Effect::Quit));
+}
+
+#[test]
+fn a_button_that_is_dragged_takes_the_window_along() {
+    for contact in [Contact::Left, Contact::Touch(1)] {
+        let mut desk = waiting(known());
+        let (at, before) = (desk.button(Control::Waiting(Press::Help)), desk.scene().phone);
+        desk.swipe(contact, at, at + point(-160.0, 40.0));
+        desk.wait(1.0);
+        let after = desk.scene().phone;
+        assert!((after.x - before.x + 160.0).abs() < 2.0 && (after.y - before.y - 40.0).abs() < 2.0, "{before:?} {after:?}");
+        assert_eq!(desk.errands(), []);
     }
 }
 
-// ---- The link
-
 #[test]
-fn who_does_not_find_mirrorhand_in_the_list_gets_help_after_a_while() {
-    let help = Control::Waiting(Press::Help);
+fn a_right_click_opens_the_menu_as_everywhere_in_windows() {
     let mut desk = waiting(known());
-    desk.wait(28.0);
-    assert!(!desk.has(help));
-    desk.wait(2.0);
-    assert!(desk.has(help));
-    desk.press(Press::Help);
-    assert_eq!(desk.errands(), [Errand::Studio("doctor")]);
-    let refused = Err(Refusal::new("NO_ANSWER", ""));
-    desk.app.word(Word::Done(1, Errand::Studio("doctor"), refused), 0, desk.now);
-    desk.wait(0.5);
-    assert!(desk.look().contains("Es kam keine Antwort"), "a click that does nothing would be one more riddle");
-    // Whoever comes back later begins to look for it only then.
-    desk.app.hide(desk.now);
-    desk.wait(100.0);
-    desk.app.show(desk.now);
-    desk.wait(5.0);
-    assert!(!desk.has(help));
-    desk.wait(26.0);
-    assert!(desk.has(help));
-    desk.header(Status::Connecting);
-    desk.wait(1.0);
-    assert!(!desk.has(help));
+    let at = desk.on(0.5, 0.4);
+    desk.click(Contact::Right, at);
+    desk.wait(0.3);
+    let menu = desk.scene().menu.expect("no menu");
+    assert!(menu.contains(at + point(20.0, 20.0)), "{menu:?} {at:?}");
 }
 
-// ---- The button
+#[test]
+fn the_keyboard_reaches_everything() {
+    let mut desk = waiting(known());
+    let focus = |desk: &Desk| desk.look().split("focus: ").nth(1).unwrap().split([',', '}']).next().unwrap().trim().to_owned();
+    desk.hits(ENTER);
+    assert_eq!((focus(&desk).as_str(), desk.errands()), ("None", vec![]), "there is no main thing yet");
+    desk.hits(TAB);
+    assert_eq!(focus(&desk), "Some(Help)");
+    desk.hits(UP);
+    assert_eq!(focus(&desk), "Some(Window(Close))");
+    desk.hits(TAB);
+    desk.hits(ENTER);
+    assert_eq!(desk.errands(), [Errand::Studio("doctor")]);
+    desk.hits(ESCAPE);
+    assert_eq!(focus(&desk), "None");
+    desk.offers(true);
+    desk.hits(UP);
+    assert_eq!(focus(&desk), "Some(Window(Close))");
+    desk.hits(ESCAPE);
+    desk.hits(ENTER);
+    assert_eq!(desk.errands(), [Errand::Connect], "the blue button is the one for Enter");
+    desk.sent();
+    desk.key(A.0, A.1, true);
+    assert_eq!(desk.sent(), [], "nothing goes to an iPhone that nobody sees");
+}
 
-const UNLOCK: &str = "Entsperre zuerst dein iPhone";
-const STAYS: &str = "Lass das iPhone entsperrt";
-const IN_VAIN: &str = "Das iPhone ist gesperrt oder nicht in der Nähe. Starte es am iPhone.";
+// ---- The button that connects
+
+const UNLOCK: &str = "Entsperre dein iPhone";
+const STAYS: &str = "Lass dein iPhone entsperrt";
+const IN_VAIN: &str = "Das iPhone ist gesperrt oder nicht in der Nähe.";
 const LOCKED: &str = "the way is not known yet, or the iPhone is locked or not near";
 
 impl Desk {
@@ -198,33 +267,28 @@ impl Desk {
 
 #[test]
 fn a_button_starts_the_mirroring_only_while_the_service_knows_how() {
+    let connect = Control::Waiting(Press::Connect);
     let mut desk = waiting(known());
     desk.bluetooth(true);
     desk.offers(false);
     desk.errands();
-    assert_eq!(desk.steps(), ["Done", "Waits"]);
-    desk.press(Press::Picture);
-    desk.press(Press::Picture);
-    assert_eq!(desk.errands(), [], "without a way it only says what to do");
+    assert!(!desk.has(connect) && desk.says(BY_HAND));
     desk.offers(true);
-    assert_eq!((desk.steps(), desk.open()), (vec!["Done".to_owned(), "Offers".to_owned()], vec![0.0, 1.0]));
-    assert!(desk.look().contains(UNLOCK), "that has to be read before the button is pressed");
-    assert_eq!(desk.name_of(Press::Picture), "Bild · WLAN: Verbinden");
-    desk.press(Press::Picture);
+    assert!(desk.says(UNLOCK) && !desk.says(BY_HAND), "that has to be read before the button is pressed");
+    assert_eq!(desk.name_of(Press::Connect), "Verbinden");
+    desk.press(Press::Connect);
     assert_eq!(desk.errands(), [Errand::Connect]);
-    assert_eq!(desk.steps()[1], "Connects");
-    assert!(desk.look().contains(STAYS) && !desk.has(Control::Waiting(Press::Picture)), "once is enough");
+    assert!(desk.says(STAYS) && !desk.has(connect), "once is enough");
     desk.wait(38.0);
-    assert!(!desk.has(Control::Waiting(Press::Help)), "it is on its way");
+    assert_eq!(desk.page().2, 0.0, "it is on its way");
     desk.header(Status::Running);
     desk.app.picture((1284, 2778), desk.now);
     desk.app.word(Word::Done(1, Errand::Connect, Ok(json!({}))), 0, desk.now);
     desk.wait(1.0);
-    assert!(desk.look().contains("waiting: None"));
+    assert!(desk.says("waiting: None"));
     desk.waits();
     desk.offers(false);
-    desk.wait(1.0);
-    assert_eq!((desk.steps()[1].as_str(), desk.open()), ("Waits", vec![0.0, 0.0]), "nothing of it is left");
+    assert!(desk.says(BY_HAND) && !desk.has(connect), "nothing of it is left");
 }
 
 #[test]
@@ -232,19 +296,17 @@ fn a_mirroring_that_did_not_start_is_said_and_the_person_does_it_on_the_iphone()
     let mut desk = waiting(known());
     desk.bluetooth(true);
     let fails = |desk: &mut Desk| {
-        desk.press(Press::Picture);
+        desk.press(Press::Connect);
         desk.app.word(Word::Done(1, Errand::Connect, Err(Refusal::new("CONNECT_FAILED", LOCKED))), 0, desk.now);
-        desk.wait(0.5);
-        assert!(desk.look().contains(IN_VAIN) && !desk.look().contains(LOCKED));
+        desk.wait(1.0);
+        assert!(desk.says(IN_VAIN) && desk.says(BY_HAND) && !desk.says(LOCKED) && desk.page().2 == 1.0);
     };
     desk.offers(true);
     fails(&mut desk);
-    assert_eq!(desk.steps()[1], "Offers", "it can be tried again");
+    assert_eq!(desk.name_of(Press::Connect), "Nochmals versuchen");
     fails(&mut desk);
     desk.offers(false);
-    assert!(desk.look().contains(IN_VAIN), "the service has forgotten the way, but the person still needs to know");
-    desk.press(Press::Picture);
-    assert!(!desk.look().contains(IN_VAIN) && desk.open() == [0.0, 0.0]);
+    assert!(desk.says(IN_VAIN), "the service has forgotten the way, but the person still needs to know");
     // The person was quicker.
     desk.offers(true);
     fails(&mut desk);
@@ -252,12 +314,12 @@ fn a_mirroring_that_did_not_start_is_said_and_the_person_does_it_on_the_iphone()
     desk.wait(0.5);
     desk.waits();
     desk.offers(false);
-    assert!(!desk.look().contains(IN_VAIN));
+    assert!(!desk.says(IN_VAIN));
     // A service that is gone offers nothing.
     desk.offers(true);
     desk.app.news(News::Lost, desk.now);
     desk.wait(0.5);
-    assert_eq!(desk.steps(), ["Starts", "Waits"]);
+    assert!(!desk.has(Control::Waiting(Press::Connect)));
 }
 
 #[test]
@@ -268,59 +330,27 @@ fn a_reason_nobody_has_translated_is_said_as_it_came() {
         desk.wait(0.5);
         desk.look()
     };
-    assert!(fails("CONNECT_FAILED", "the moon is in the way.").contains("The moon is in the way. Starte es am iPhone"));
-    assert!(fails("CONNECT_FAILED", "").contains("Das hat nicht geklappt. Starte es am iPhone"));
-    assert!(fails("BUSY", "Claude is at work").contains("Claude is at work. Starte es am iPhone"));
+    assert!(fails("CONNECT_FAILED", "the moon is in the way.").contains("\"The moon is in the way.\""));
+    assert!(fails("CONNECT_FAILED", "").contains("\"Das hat nicht geklappt.\""));
+    assert!(fails("BUSY", "Claude is at work").contains("\"Claude is at work.\""));
 }
 
 #[test]
-fn the_code_stays_visible_when_the_person_has_to_do_it_by_hand() {
-    for language in [Language::German, Language::English] {
-        for (english, own) in language.words().reasons {
-            let mut desk = waiting(known());
-            desk.app.environment(Env { language, ..env() }, vec![monitor(0.0, 3840.0, 2160.0, 1.0)], desk.now);
-            desk.bluetooth(true);
-            desk.app.word(Word::Done(1, Errand::Connect, Err(Refusal::new("CONNECT_FAILED", english))), 0, desk.now);
-            desk.wait(1.0);
-            assert!(desk.look().contains(own));
-            assert!(desk.app.waiting_rest(desk.now).1.is_some(), "{own}");
-        }
-    }
-}
-
-#[test]
-fn why_bluetooth_is_of_no_use_is_said_wherever_it_is_missing() {
+fn why_bluetooth_is_of_no_use_is_said_once_the_picture_is_there() {
     const REASONS: [(&str, &str); 2] = [("another", "Verbunden ist ein anderes iPhone."), ("unclear", "Mehrere iPhones sind verbunden. Schalte Bluetooth")];
     for (code, words) in REASONS {
-        let mut desk = waiting(known());
-        let why = |desk: &mut Desk, code: &str| {
-            desk.app.news(News::WhyNot(code.into()), desk.now);
-            desk.wait(0.5);
-        };
-        why(&mut desk, code);
-        assert!(!desk.look().contains(words), "without the other part nobody can know");
-        desk.bluetooth(false);
-        for passing in ["", "unwanted", "something new"] {
-            why(&mut desk, passing);
-            assert!(!desk.look().contains(words) && desk.open() == [0.0, 0.0], "{passing}");
-        }
-        why(&mut desk, code);
-        assert!(desk.look().contains(words) && desk.open() == [1.0, 0.0], "nobody has to ask for it");
-        desk.app.word(Word::Done(1, Errand::Connect, Err(Refusal::new("CONNECT_FAILED", LOCKED))), 0, desk.now);
-        desk.wait(0.5);
-        assert_eq!(desk.open(), [0.0, 1.0], "one at a time");
-        desk.bluetooth(true);
-        desk.bluetooth(false);
-        desk.wait(0.5);
-        assert!(!desk.look().contains(words), "next time the reason may be another one");
-        // With the picture there, the drawer says it at the first touch.
         let mut desk = Desk::ready(1.0);
         desk.bluetooth(false);
-        why(&mut desk, code);
+        for passing in ["", "unwanted", "something new"] {
+            desk.app.news(News::WhyNot(passing.into()), desk.now);
+            desk.wait(0.5);
+            assert!(!desk.says(words), "{passing}");
+        }
+        desk.app.news(News::WhyNot(code.into()), desk.now);
         desk.wait(9.0);
         desk.app.news(News::Refused("NO_BLUETOOTH".into()), desk.now);
         desk.wait(0.5);
-        assert!(desk.look().contains(words));
+        assert!(desk.says(words));
     }
 }
 
@@ -409,41 +439,36 @@ fn nothing_offers_a_picture_that_is_there_already() {
 #[test]
 fn nothing_covers_anything_else_on_the_waiting_screen() {
     let letters = Lettering::new().unwrap();
-    for (language, name) in [(Language::German, "DESKTOP-ABCDEFG"), (Language::English, "Kitchen PC of a large family with a long name")] {
+    for language in [Language::German, Language::English] {
         for (scale, size) in [(1.0, 0.4), (1.0, 1.0), (1.5, 0.6), (1.5, 1.3), (2.0, 0.8), (3.0, 1.0)] {
             for picture in [(1284, 2778), (1206, 2622), (750, 1334), (2778, 1284)] {
-                for (press, offers) in [(None, false), (Some(Press::Control), false), (Some(Press::Picture), false), (None, true)] {
-                    let (settings, monitors) = (Settings { size, ..Default::default() }, vec![monitor(0.0, 7680.0, 4320.0, scale)]);
-                    let mut desk = Desk::with(settings.clone(), monitors.clone());
-                    desk.app = App::new(settings, Env { language, ..env() }, monitors, letters.clone(), desk.now);
-                    desk.app.named(name.into());
-                    desk.connect(picture);
-                    desk.waits();
-                    desk.bluetooth(false);
-                    desk.now += 31.0;
-                    desk.wait(1.0);
-                    if let Some(press) = press {
-                        desk.press(press);
-                    }
-                    if offers {
-                        desk.offers(true);
-                        // The longest of the sentences, with the button back again.
-                        let why = "MirrorHand is not visible in the network, or there are other AirPlay receivers than before";
+                let (settings, monitors) = (Settings { size, ..Default::default() }, vec![monitor(0.0, 7680.0, 4320.0, scale)]);
+                let mut desk = Desk::with(settings.clone(), monitors.clone());
+                desk.app = App::new(settings, Env { language, ..env() }, monitors, letters.clone(), desk.now);
+                desk.connect(picture);
+                desk.wants(Wanted::Soon);
+                desk.wait(16.0);
+                let mut hints: Vec<_> = language.words().reasons.iter().map(|r| Some(r.0)).collect();
+                hints.push(None);
+                for hint in hints {
+                    if let Some(why) = hint {
                         desk.app.word(Word::Done(1, Errand::Connect, Err(Refusal::new("CONNECT_FAILED", why))), 0, desk.now);
-                        desk.wait(0.5);
+                        desk.offers(true);
+                    } else {
+                        desk.waits();
                     }
-                    let of = |p| desk.app.buttons(desk.now).into_iter().find(|b| b.0 == Control::Waiting(p)).unwrap().2;
-                    let [control, shown, help] = [Press::Control, Press::Picture, Press::Help].map(of);
-                    let (steps, pin) = desk.app.waiting_rest(desk.now);
-                    let case = format!("{language:?} {scale} {size} {picture:?} {press:?} {offers} {steps:?} {pin:?} {control:?} {shown:?} {help:?}");
+                    let all = desk.app.buttons(desk.now);
+                    let of = |p| all.iter().find(|b| b.0 == Control::Waiting(p)).map(|b| b.2);
+                    let [mut art, text, code, said, state] = desk.app.waiting_rest(desk.now);
+                    let (help, close) = (of(Press::Help).unwrap(), of(Press::Window(Button::Close)).unwrap());
                     let screen = desk.picture().inset(-1.0);
-                    let mut above = steps;
-                    for next in pin.into_iter().chain([control, shown, help]) {
-                        assert!(above.bottom() <= next.y + 0.5, "{case}");
-                        above = next;
+                    let case = format!("{language:?} {scale} {size} {picture:?} {hint:?} {art:?} {text:?} {code:?} {said:?} {state:?} {help:?} {screen:?}");
+                    assert!(art.h > 0.25 * art.w, "the drawing can be recognised: {case}");
+                    assert!(close.bottom() <= art.y + 0.15 * art.h && inside(screen, close), "{case}");
+                    for next in [text, code, said, of(Press::Connect).unwrap_or(state), help] {
+                        assert!(art.bottom() <= next.y + 0.5 && inside(screen, next), "{case}");
+                        art = next;
                     }
-                    assert!(inside(screen, steps) && inside(screen, control) && inside(screen, help), "{case}");
-                    assert!(press.is_some() || offers || pin.is_some(), "the code can always be read until somebody wants to know more: {case}");
                 }
             }
         }

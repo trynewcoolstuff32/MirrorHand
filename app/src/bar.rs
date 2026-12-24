@@ -87,18 +87,20 @@ pub struct Lit {
 pub fn draw(canvas: &Canvas, bar: &Bar, surface: &Surface, glass: bool, lit: Lit) -> Result<()> {
     let k = bar.k;
     Ui { canvas, colors: surface, k }.pane(bar.whole(), bar.corners(), glass)?;
-    for button in BUTTONS {
-        let (glow, area) = (lit.glow[button as usize], bar.area(button));
-        let [hover, pressed] = if button == Button::Close { surface.close } else { [surface.hover, surface.pressed] };
-        let color = if lit.pressed == Some(button) { pressed } else { hover.alpha(glow) };
-        if color.a > 0.0 {
-            canvas.fill(&rounded(Rect::around(area.center(), t::LIGHT * k, t::LIGHT * k), t::LIGHT_CORNER * k), color)?;
-        }
-        let on_red = if lit.pressed == Some(button) { 1.0 } else { glow };
-        let ink = if button == Button::Close { surface.ink.mix(surface.on_close, on_red) } else { surface.ink };
-        icon(canvas, button, lit.large, area.center(), k, ink, surface)?;
+    BUTTONS.into_iter().try_for_each(|b| button(canvas, b, lit.large, bar.area(b), k, surface, lit.glow[b as usize], lit.pressed == Some(b)))
+}
+
+/// One of them, wherever it is. `glow`: how strongly it is highlighted, from 0 to 1.
+#[allow(clippy::too_many_arguments)]
+pub fn button(canvas: &Canvas, button: Button, large: bool, area: Rect, k: f32, surface: &Surface, glow: f32, held: bool) -> Result<()> {
+    let [hover, pressed] = if button == Button::Close { surface.close } else { [surface.hover, surface.pressed] };
+    let color = if held { pressed } else { hover.alpha(glow) };
+    if color.a > 0.0 {
+        canvas.fill(&rounded(Rect::around(area.center(), t::LIGHT * k, t::LIGHT * k), t::LIGHT_CORNER * k), color)?;
     }
-    Ok(())
+    let on_red = if held { 1.0 } else { glow };
+    let ink = if button == Button::Close { surface.ink.mix(surface.on_close, on_red) } else { surface.ink };
+    icon(canvas, button, large, area.center(), k, ink, surface)
 }
 
 fn icon(canvas: &Canvas, button: Button, large: bool, at: Point, k: f32, ink: Color, surface: &Surface) -> Result<()> {

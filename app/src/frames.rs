@@ -38,6 +38,7 @@ const DEVICE_NAME: std::ops::Range<usize> = 64..128;
 const MODEL: std::ops::Range<usize> = 128..160;
 const PIN: std::ops::Range<usize> = 160..168;
 const CHANGED: usize = 168;
+const WANTS_PIN: usize = 172;
 const SLOT_COUNTS: usize = 200;
 
 const DEAD_AFTER: f64 = 3.0;
@@ -60,6 +61,17 @@ pub enum Status {
     Asleep,
 }
 
+/// Whether an iPhone wants the code.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Wanted {
+    /// Those that were let in before do not ask again.
+    #[default]
+    No,
+    /// None was let in yet, so the first one will ask, before it connects.
+    Soon,
+    Now,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Header {
     pub status: Status,
@@ -72,6 +84,7 @@ pub struct Header {
     /// Which kind of iPhone, for example `iPhone14,8`.
     pub model: String,
     pub pin: String,
+    pub wants_pin: Wanted,
     /// The process that writes.
     pub writer: u32,
 }
@@ -103,6 +116,7 @@ pub fn parse(bytes: &[u8; USED], slot_size: usize) -> Option<Header> {
         name: text(DEVICE_NAME),
         model: text(MODEL),
         writer: number(WRITER),
+        wants_pin: [Wanted::No, Wanted::Soon, Wanted::Now].get(number(WANTS_PIN) as usize).copied().unwrap_or_default(),
         pin: if pin.bytes().all(|b| b.is_ascii_digit()) { pin } else { String::new() },
     };
     let (width, height) = header.size;

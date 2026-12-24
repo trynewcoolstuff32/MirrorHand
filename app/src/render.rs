@@ -19,7 +19,7 @@ use crate::canvas::{Canvas, Group, rgb};
 use crate::card::Press;
 use crate::content::Content;
 use crate::control::{Ask, Mode, News, Phase, Refusal, State};
-use crate::frames::{Header, Status};
+use crate::frames::{Header, Status, Wanted};
 use crate::geometry::{Point, corners, point, rect, rounded};
 use crate::gpu::{Gpu, OffScreen};
 use crate::keys::Shortcut;
@@ -159,14 +159,9 @@ const SCENES: &[Scene] = &[
         p.app.service(service::News::Ended(3, "ModuleNotFoundError: No module named 'winrt'".into()));
     }),
     ("connect", |p| p.comes(true)),
-    ("connect-pair", |p| {
-        p.comes(false);
-        p.press(Control::Waiting(waiting::Press::Control));
-    }),
-    ("connect-help", |p| {
+    ("connect-hint", |p| {
         p.comes(true);
-        p.press(Control::Waiting(waiting::Press::Picture));
-        p.wait(31.0);
+        p.wait(32.0);
     }),
     ("connect-offer", |p| {
         p.comes(true);
@@ -175,21 +170,11 @@ const SCENES: &[Scene] = &[
     ("connect-runs", |p| {
         p.comes(true);
         p.event("state", json!({"phone": {"connect": true}}));
-        p.press(Control::Waiting(waiting::Press::Picture));
+        p.press(Control::Waiting(waiting::Press::Connect));
     }),
     ("connect-failed", |p| {
         p.comes(true);
         p.app.word(Word::Done(1, Errand::Connect, Err(Refusal::new("CONNECT_FAILED", "the list of receivers has not opened"))), 0, p.now);
-    }),
-    ("connect-another", |p| {
-        p.comes(false);
-        p.app.news(News::WhyNot("another".into()), p.now);
-        p.wait(1.0);
-    }),
-    ("connect-unclear", |p| {
-        p.comes(false);
-        p.app.news(News::WhyNot("unclear".into()), p.now);
-        p.wait(1.0);
     }),
     ("unclear", |p| {
         p.state(Mode::Offline, "", None);
@@ -198,7 +183,15 @@ const SCENES: &[Scene] = &[
         p.app.news(News::Refused("NO_BLUETOOTH".into()), p.now);
         p.wait(1.0);
     }),
-    ("pin", |p| p.header(Status::Waiting, "4812")),
+    ("connect-first", |p| {
+        p.app.header(&Header { status: Status::Waiting, pin: "4812".into(), wants_pin: Wanted::Soon, ..Default::default() }, p.now);
+        p.wait(1.0);
+    }),
+    ("pin", |p| {
+        p.header(Status::Waiting, "4812");
+        p.app.header(&Header { status: Status::Waiting, pin: "4812".into(), wants_pin: Wanted::Now, ..Default::default() }, p.now);
+        p.wait(1.0);
+    }),
     ("arrives", |p| {
         p.header(Status::Waiting, "4812");
         p.wait(1.0);
@@ -362,8 +355,7 @@ impl Play {
         let env = Env { surface, dark: options.dark, motion: true, glass: true, language: options.language };
         let place = Some((bounds.w / 2.0, bounds.h / 2.0 + 24.0 * s));
         let settings = Settings { size: options.size, place, ..Default::default() };
-        let mut app = App::new(settings, env, vec![monitor], letters, 1.0);
-        app.named("Laptop".into());
+        let app = App::new(settings, env, vec![monitor], letters, 1.0);
         let mut play = Play { app, now: 1.0, size, german: options.language == Language::German };
         play.app.show(play.now);
         play.wait(1.0);

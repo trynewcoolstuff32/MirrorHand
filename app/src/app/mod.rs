@@ -56,8 +56,6 @@ const HINT_FOR: f64 = 4.0;
 const UNKNOWN_FOR: f64 = 3.0;
 /// The picture ends a little after the lock button was pressed. What is typed until then would land on the lock screen.
 const LOCKS_FOR: f64 = 2.5;
-/// So long the dot on the waiting screen breathes. Somebody who comes back later finds it still, and it costs nothing.
-const BREATHES_FOR: f64 = 60.0;
 /// When a monitor goes, Windows minimizes what stood on it, a little before or after it says so.
 const SWEPT_WITHIN: f64 = 5.0;
 
@@ -228,8 +226,6 @@ pub struct App {
     exchange: exchange::Exchange,
     film: film::Film,
     connect: connect::Connect,
-    /// The name of this PC.
-    pc: String,
     arrival: arrival::Arrival,
     /// Bright for a moment, as when a photo is taken.
     flash: Fade,
@@ -303,7 +299,6 @@ impl App {
             exchange: exchange::Exchange::default(),
             film: film::Film::default(),
             connect: connect::Connect::default(),
-            pc: String::new(),
             arrival: arrival::Arrival::new(first),
             flash: Fade::at(0.0),
             ticket: 0,
@@ -939,7 +934,8 @@ impl App {
             self.stage = Rect::default();
         }
         let used = self.at_top || self.menu_is_open() || self.pointer.holds_window();
-        let wanted = !self.hidden && !self.small && !staged && (used || now < self.bar_until);
+        // The page without a picture has these buttons on itself.
+        let wanted = self.is_live() && !self.hidden && !self.small && !staged && (used || now < self.bar_until);
         let seconds = self.seconds(if wanted { motion::BAR_IN } else { motion::BAR_OUT });
         self.bar.aim(if wanted { 1.0 } else { 0.0 }, now, seconds);
         if self.menu.is_some() && self.menu_seen.target() == 0.0 && self.menu_seen.rests(now) {
@@ -1002,17 +998,10 @@ impl App {
             times.extend([missing.and_then(later), missing.map(|t| t + HINT_FOR).and_then(later)]);
             times.push(self.pointer.tip_at().and_then(later));
             times.extend(self.exchange_next().map(later));
-            times.extend(self.connect_next().map(later));
+            times.extend(self.connect_next(now));
             times.push(self.drawer_next(now));
-            if self.env.motion && self.breathes(now) {
-                times.push(Some(now + 1.0 / motion::MARKS_PER_SECOND));
-            }
         }
         times.into_iter().flatten().reduce(Time::min)
-    }
-
-    fn breathes(&self, now: Time) -> bool {
-        self.live.value(now) < 1.0 && now - self.turned_at < BREATHES_FOR
     }
 
     /// Where the picture of the iPhone lies on the desktop.

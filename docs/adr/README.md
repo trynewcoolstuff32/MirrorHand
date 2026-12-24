@@ -51,3 +51,4 @@ One file per technical decision, numbered. A decision that no longer holds stays
 | 45 | [Saving what an AI has done as a skill](0045-save-a-run-as-a-skill.md) |
 | 46 | [The main window](0046-main-window.md) |
 | 47 | [A drawer beside the phone](0047-drawer-beside-the-phone.md) |
+| 48 | [One page until the picture is there](0048-one-page-until-the-picture-is-there.md) |

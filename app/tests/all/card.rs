@@ -329,7 +329,7 @@ fn it_says_which_iphone_is_connected_and_who_works_with_it() {
         assert_eq!(says(&desk)[2], text);
         assert_eq!(presses(&desk).len(), 4);
     }
-    for (status, text) in [(Status::Waiting, "Nicht verbunden"), (Status::Connecting, "Verbindet …"), (Status::Missing, "Empfänger startet")] {
+    for (status, text) in [(Status::Waiting, "Nicht verbunden"), (Status::Connecting, "Verbindet …"), (Status::Missing, "MirrorHand startet …")] {
         desk.header(status);
         desk.wait(0.4);
         assert_eq!(says(&desk)[2..], [text, "Keine KI aktiv"]);

@@ -195,8 +195,6 @@ pub mod motion {
 
     /// The live picture takes over from the waiting screen.
     pub const TAKE_OVER: f32 = 0.45;
-    /// The waiting screen grows by so much while it goes.
-    pub const WAITING_GROWS: f32 = 0.06;
     /// The connection has stopped, or the iPhone is locked.
     pub const DIM: f32 = 0.4;
     pub const FLASH: f32 = 0.38;
@@ -241,14 +239,9 @@ pub mod motion {
     pub const ARRIVAL_IN: f32 = 0.26;
     pub const ARRIVAL_OUT: f32 = 0.18;
 
-    /// The advice on the waiting screen opens, and the link below it appears.
-    pub const ADVICE: f32 = 0.22;
-    pub const LINK: f32 = 0.6;
-    /// The dot there breathes: seconds for one breath, and how bright it is on average and how much that changes.
-    pub const BREATH: f64 = 3.0;
-    pub const BREATH_BRIGHT: f32 = 0.62;
-    pub const BREATH_CHANGES: f32 = 0.38;
-
+    /// A page of the waiting screen takes the place of another one, and what else to look at appears there.
+    pub const PAGE: f32 = 0.28;
+    pub const HINT: f32 = 0.6;
     /// Marks that move all the time are drawn so often per second. That is enough for their size, and costs little.
     pub const MARKS_PER_SECOND: f64 = 30.0;
 }
@@ -795,149 +788,97 @@ pub mod arrival {
 
 /// The screen that says how to connect, and that the iPhone is locked.
 pub mod waiting {
-    use super::{BLACK, Color, Font, Shadow, WHITE, WORKING, Weight, rgb};
-
-    /// Its colours, light and dark.
-    pub struct Colors {
-        /// At the top and at the bottom.
-        pub ground: [Color; 2],
-        pub ink: Color,
-        pub faint: Color,
-        pub tile: Color,
-        pub mark: [Color; 3],
-    }
-
-    pub const LIGHT: Colors = Colors {
-        ground: [rgb(0xF1F5FF), rgb(0xC7D8FA)],
-        ink: rgb(0x0A1020),
-        faint: Color { r: 0.04, g: 0.07, b: 0.16, a: 0.58 },
-        tile: rgb(0xFFFFFF),
-        mark: super::LIGHT.mark,
-    };
-
-    pub const DARK: Colors = Colors {
-        ground: [rgb(0x0C1322), rgb(0x142345)],
-        ink: rgb(0xF4F7FF),
-        faint: Color { r: 0.90, g: 0.93, b: 1.0, a: 0.60 },
-        tile: rgb(0x223050),
-        mark: super::DARK.mark,
-    };
+    use super::{BLACK, Color, Font, Shadow, WHITE, Weight, rgb};
 
     /// Text is at least so large, in parts of the monitor's scaling, and at most so much larger than the phone.
     pub const LEAST_TEXT: f32 = 0.85;
     pub const MOST_TEXT: f32 = 1.12;
 
-    /// Where the logo and the first step begin, in parts of the screen: on tall screens and on those with a home button.
-    pub const TOPS: [f32; 2] = [0.135, 0.345];
-    pub const TOPS_SHORT: [f32; 2] = [0.07, 0.265];
-    pub const MARK: f32 = 60.0;
-    pub const MARK_DOWN: f32 = 28.0;
-    pub const TITLE: Font = Font(24.0, Weight::Semibold);
-    pub const TITLE_DOWN: f32 = 78.0;
-    pub const TITLE_HIGH: f32 = 32.0;
-    pub const TITLE_SIDE: f32 = 14.0;
+    /// The three buttons of the window: how far below the upper edge and before the right one the last of them is, from
+    /// one to the next, and how large their light and their signs are.
+    pub const WINDOW_DOWN: f32 = 29.0;
+    pub const WINDOW_RIGHT: f32 = 33.0;
+    pub const WINDOW_NEXT: f32 = 40.0;
 
-    /// The three steps: height of them all, from one to the next, how far left of the middle they begin, and in each a
-    /// tile and two lines.
-    pub const STEPS: f32 = 178.0;
-    pub const STEP: f32 = 66.0;
-    pub const STEP_LEFT: f32 = 150.0;
-    pub const TILE: f32 = 46.0;
-    pub const TILE_CORNER: f32 = 13.0;
-    pub const TILE_SHADOW: Shadow = Shadow { blur: 5.0, down: 3.0, dark: 0.13 };
-    pub const TILE_AFTER: f32 = 14.0;
-    pub const TILE_END: f32 = 8.0;
-    pub const STEP_TITLE: Font = Font(16.0, Weight::Semibold);
-    pub const STEP_HINT: Font = Font(13.0, Weight::Regular);
-    pub const STEP_DOWN: f32 = 2.5;
-    pub const STEP_LINE: f32 = 21.0;
-    /// Ground and symbol of the tiles as on the iPhone: Control Center and mirroring. The third one has the logo.
-    pub const SWITCHES: Color = rgb(0x8A8D96);
-    pub const SWITCHES_SIZE: f32 = 25.0;
-    pub const MIRRORING: Color = WORKING;
-    pub const MIRRORING_SIZE: f32 = 28.0;
-    pub const TILE_MARK: f32 = 30.0;
+    /// The drawing: where it may begin, its size, what lies below it, and how much of the room that is left goes above.
+    pub const TOP: f32 = 66.0;
+    pub const ART: [f32; 2] = [270.0, 245.0];
+    pub const ART_AFTER: f32 = 14.0;
+    pub const HIGHER: f32 = 0.36;
 
-    /// The code: all of it with its words, the words, and each digit. It gets no wider than this part of the screen, and
-    /// it stands in this part of the room between the steps and the two lines.
-    pub const PIN: f32 = 89.0;
-    pub const PIN_TEXT: Font = Font(13.5, Weight::Medium);
-    pub const PIN_TEXT_HIGH: f32 = 18.0;
-    pub const PIN_AFTER: f32 = 11.0;
-    pub const DIGIT: Font = Font(33.0, Weight::Semibold);
-    pub const DIGIT_WIDE: f32 = 48.0;
-    pub const DIGIT_HIGH: f32 = 60.0;
-    pub const DIGIT_GAP: f32 = 9.0;
-    pub const DIGIT_CORNER: f32 = 13.0;
-    pub const DIGIT_SHADOW: Shadow = Shadow { blur: 5.0, down: 3.0, dark: 0.10 };
-    pub const PIN_MOST: f32 = 0.9;
-    pub const PIN_PART: f32 = 0.4;
-    pub const PIN_FREE: f32 = 6.0;
+    /// The words: room for all of them, and each. Words that explain stand below the text.
+    pub const WORDS: f32 = 236.0;
+    pub const SIDE: f32 = 42.0;
+    /// A title that is wider than the room gets smaller.
+    pub const TITLE: Font = Font(34.0, Weight::Semibold);
+    pub const TITLE_SIDE: f32 = 22.0;
+    pub const TITLE_HIGH: f32 = 46.0;
+    pub const TEXT: Font = Font(19.8, Weight::Regular);
+    pub const TEXT_DOWN: f32 = 12.0;
+    pub const HINT: Font = Font(14.0, Weight::Regular);
+    pub const HINT_DOWN: f32 = 12.0;
 
-    /// The two connections: size of a line, where its words begin, and the space at its end. Below is room for the link.
-    pub const WIDE: f32 = 316.0;
-    pub const HIGH: f32 = 39.0;
-    pub const LEFT: f32 = 44.0;
-    pub const RIGHT: f32 = 16.0;
-    pub const BESIDE: f32 = 24.0;
-    pub const BELOW: f32 = 58.0;
-    pub const PANEL_CORNER: f32 = 17.0;
-    pub const PANEL: f32 = 0.80;
-    pub const PANEL_SHADOW: Shadow = Shadow { blur: 6.0, down: 3.0, dark: 0.09 };
-    pub const PANEL_LINE: f32 = 0.10;
-    pub const HOVER: f32 = 0.045;
-    pub const ICON: f32 = 21.0;
-    pub const ICON_AT: f32 = 23.0;
-    pub const ICON_INK: f32 = 0.82;
-    pub const WHAT: Font = Font(14.5, Weight::Semibold);
-    pub const THROUGH: Font = Font(14.5, Weight::Regular);
-    pub const THROUGH_AFTER: f32 = 4.0;
-    pub const THROUGH_WIDE: f32 = 100.0;
+    /// From the bottom: the line that says what is going on, or a button in its place, and the link.
+    pub const STATE_UP: f32 = 96.0;
+    pub const STATE: Font = Font(16.5, Weight::Regular);
+    pub const STATE_HIGH: f32 = 28.0;
+    pub const WHEEL: f32 = 28.0;
+    pub const WHEEL_AFTER: f32 = 10.0;
+    pub const BUTTON: [f32; 2] = [236.0, 40.0];
+    pub const LINK_UP: f32 = 42.0;
+    pub const LINK: [f32; 2] = [96.0, 34.0];
 
-    /// The state at the end of a line: a text, a sign after it, or a dot before it.
-    pub const STATE: Font = Font(13.0, Weight::Medium);
-    pub const SIGN_AT: f32 = 19.0;
-    pub const SIGN_BEFORE: f32 = 12.0;
-    pub const CHECK: f32 = 14.0;
-    pub const CHECK_INK: f32 = 0.12;
-    pub const LOCK: f32 = 13.0;
-    pub const CHEVRON: f32 = 11.0;
-    pub const DOT: f32 = 3.6;
-    pub const DOT_BEFORE: f32 = 10.0;
+    /// The code below the text, with a line above it: room for all of it, for the line and for the digits.
+    pub const CODE: f32 = 102.0;
+    pub const CODE_DOWN: f32 = 18.0;
+    pub const CODE_LINE: f32 = 30.0;
+    pub const CODE_HIGH: f32 = 50.0;
+    /// The code instead of the drawing: each digit and the gap between them.
+    pub const DIGIT: Font = Font(44.0, Weight::Semibold);
+    pub const DIGIT_SIZE: [f32; 2] = [60.0, 78.0];
+    pub const DIGIT_GAP: f32 = 11.0;
+    pub const DIGIT_CORNER: f32 = 16.0;
 
-    /// The button there.
-    pub const CONNECT: Font = Font(13.5, Weight::Semibold);
-    pub const CONNECT_AROUND: f32 = 24.0;
-    pub const CONNECT_RIGHT: f32 = 9.0;
-    pub const CONNECT_TOP: f32 = 6.5;
-    pub const CONNECT_HIGH: f32 = 26.0;
-    pub const CONNECT_LIGHT: f32 = 0.14;
+    /// A sign instead of it, and one that is alone in the mini window, in parts of its width.
+    pub const SIGN: f32 = 84.0;
+    pub const SIGN_SMALL: f32 = 0.34;
 
-    /// What to do, below a line that is open.
-    pub const ADVICE: Font = Font(13.0, Weight::Regular);
-    pub const ADVICE_INK: f32 = 0.80;
-    pub const ADVICE_UP: f32 = 3.0;
-    pub const ADVICE_BELOW: f32 = 10.0;
+    /// The drawing itself, in its own units: the upper right corner of an iPhone with its Control Center open. It is as
+    /// large as `ART` and fades on the left and at the bottom.
+    pub mod corner {
+        use super::{BLACK, Color, Shadow, WHITE, rgb};
 
-    /// The link at the bottom.
-    pub const LINK: Font = Font(13.0, Weight::Medium);
-    pub const LINK_DOWN: f32 = 12.0;
-    pub const LINK_HIGH: f32 = 26.0;
-    pub const LINK_CHEVRON: f32 = 9.0;
-    pub const LINK_CHEVRON_AFTER: f32 = 9.0;
-    pub const LINK_CHEVRON_DOWN: f32 = 0.5;
-
-    /// Nothing can be connected at all: one line with a dot, and the reason.
-    pub const TROUBLE: Font = Font(14.0, Weight::Medium);
-    pub const TROUBLE_UP: f32 = 74.0;
-    pub const TROUBLE_HIGH: f32 = 20.0;
-    pub const TROUBLE_LEFT: f32 = 8.0;
-    pub const TROUBLE_DOT: f32 = 4.0;
-    pub const TROUBLE_DOT_BEFORE: f32 = 13.0;
-    pub const REASON: Font = Font(12.0, Weight::Regular);
-    pub const REASON_SIDE: f32 = 26.0;
-    pub const REASON_DOWN: f32 = 1.0;
-    pub const REASON_HIGH: f32 = 34.0;
+        pub const CASE: Color = rgb(0x17171A);
+        pub const CASE_EDGE: [Color; 2] = [rgb(0x7D7B80), rgb(0x3A393D)];
+        pub const CASE_ROUND: f32 = 56.0;
+        pub const FRAME: f32 = 8.0;
+        pub const SCREEN: [Color; 2] = [rgb(0x716660), rgb(0xBDB0A6)];
+        pub const FADES_LEFT: f32 = 74.0;
+        pub const FADES_DOWN: f32 = 62.0;
+        /// The middle of the signal and of the battery.
+        pub const SIGNAL: [f32; 2] = [166.0, 48.0];
+        pub const BATTERY: [f32; 2] = [207.0, 48.0];
+        pub const SIGNS: f32 = 26.0;
+        /// The button to look for: its middle, its size and that of its sign.
+        pub const BUTTON: [f32; 2] = [73.0, 123.0];
+        pub const BUTTON_SIZE: f32 = 75.0;
+        pub const BUTTON_SIGN: f32 = 44.0;
+        pub const BUTTON_COLOR: Color = WHITE;
+        pub const BUTTON_INK: Color = rgb(0x007AFF);
+        pub const BUTTON_SHADOW: Shadow = Shadow { blur: 7.0, down: 4.0, dark: 0.16 };
+        /// Brightness and volume: their left edges, how far they are filled, and what they share.
+        pub const SLIDERS: [(f32, f32); 2] = [(123.0, 0.53), (185.0, 0.68)];
+        pub const SLIDER: [f32; 3] = [50.0, 86.0, 128.0];
+        pub const SLIDER_ROUND: f32 = 23.0;
+        pub const SLIDER_GROUND: Color = WHITE.alpha(0.26);
+        pub const SLIDER_FILL: Color = WHITE.alpha(0.93);
+        pub const SLIDER_SIGN: f32 = 27.0;
+        pub const SLIDER_SIGN_UP: f32 = 29.0;
+        pub const SLIDER_INK: Color = rgb(0x86807D);
+        /// Whatever lies below the button.
+        pub const REST: [f32; 4] = [-20.0, 174.0, 130.0, 58.0];
+        pub const REST_COLOR: Color = BLACK.alpha(0.10);
+    }
 
     /// The iPhone is locked: its last picture out of focus, a lock and two texts, measured from the middle.
     pub const LOCKED_BLUR: f32 = 26.0;

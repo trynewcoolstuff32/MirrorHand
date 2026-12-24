@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 
 from mirrorhand import store
-from mirrorhand.frames import ASLEEP, CONNECTING, LIVE, LOST, SLOT_SIZE, WAITING, Publisher
+from mirrorhand.frames import ASLEEP, CONNECTING, LIVE, LOST, NOBODY, NOW, SLOT_SIZE, SOON, WAITING, Publisher
 
 log = logging.getLogger("airplay")
 
@@ -141,6 +141,13 @@ def environment(exe):
     env["HOME"] = "."
     env["GST_REGISTRY_1_0"] = str(store.home() / "gstreamer.bin")
     return env
+
+
+def _knows_an_iphone():
+    """UxPlay writes down who has typed the PIN, and does not ask them again."""
+    with contextlib.suppress(OSError):
+        return (store.home() / ".uxplay.register").stat().st_size > 0
+    return False
 
 
 def has_fast_decoder(exe):
@@ -337,6 +344,7 @@ class Receiver:
 
     def start(self):
         self.publisher.tell(state=WAITING, pin=self.pin)
+        self._tell_pin()
         self.publisher.rest()  # whoever looks for this PC in the list of the iPhone now would not find it
         self.threads = [threading.Thread(target=work, name=f"airplay{work.__name__}", daemon=True) for work in (self._run, self._beat, self._listen)]
         for thread in self.threads:
@@ -445,8 +453,14 @@ class Receiver:
                 log.error("UxPlay does not start: %s", e)
             self.publisher.tell(state=WAITING)
             self.asks_pin, self.sockets = None, set()
+            self._tell_pin()
             pause = 1.0 if time.monotonic() - began > 60 else min(pause * 2, 30.0)
             self.stopping.wait(pause)
+
+    def _tell_pin(self):
+        """For the window, which shows the PIN when it is needed. An iPhone asks for it before it connects, so nobody can wait for the question: until
+        UxPlay has written down the first iPhone, there will be one."""
+        self.publisher.tell(wants_pin=NOW if self.asks_pin else NOBODY if _knows_an_iphone() else SOON)
 
     def _hear_pin(self, line):
         """UxPlay says that it is asked for the PIN, but not by whom. The question counts until somebody answers it or nobody is connected any more."""
@@ -462,6 +476,7 @@ class Receiver:
     def heard(self, line):
         """Read the state from what UxPlay prints."""
         self._hear_pin(line)
+        self._tell_pin()
         if found := _CLIENT.search(line):
             self.asked = time.monotonic()
             with self.publisher.lock:  # together, because until then the picture was from another one

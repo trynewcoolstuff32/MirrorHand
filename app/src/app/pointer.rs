@@ -176,6 +176,15 @@ impl Pointer {
         self.hover.and(self.rests).map(|since| since + TIP_AFTER)
     }
 
+    /// What the mouse is on.
+    pub(super) fn hover(&self) -> Option<Control> {
+        self.hover
+    }
+
+    pub(super) fn waiting_pressed(&self) -> Option<waiting::Press> {
+        self.grabs.iter().find_map(|(_, g)| if let Grab::Waiting { press, .. } = g { Some(*press) } else { None })
+    }
+
     fn pressed(&self) -> Option<bar::Button> {
         self.grabs.iter().find_map(|(_, g)| if let Grab::Window { button, .. } = g { *button } else { None })
     }
@@ -259,6 +268,10 @@ impl App {
         }
         let phone = self.phone_now(now);
         match phone.zone(at, self.monitor.scale) {
+            Zone::Picture(_) if !self.is_live() && contact == Contact::Right => {
+                self.open_menu(Rect { x: at.x, y: at.y, ..Rect::default() }, false, now);
+                Grab::Nothing
+            }
             // Nothing to operate yet: the whole phone is a handle.
             Zone::Picture(_) | Zone::Edge(_) if !self.is_live() => Grab::Window { from: at, button: None },
             Zone::Picture(_) if contact == Contact::Middle => {
@@ -401,11 +414,11 @@ impl App {
                         self.pointer.clicked = Some((now, at));
                     }
                 } else if touch {
-                    self.hello(now); // where the bar comes, or on a phone without a picture
+                    self.hello(now); // where the bar comes
                 }
             }
             Grab::Film { .. } if self.film_middle(at, now) => self.film_tap(now),
-            Grab::Waiting { press, .. } if self.waiting_under(at, now) == Some(press) => self.press_waiting(press),
+            Grab::Waiting { press, .. } if self.waiting_under(at, now) == Some(press) => self.press_waiting(press, now),
             Grab::Corner => self.end_resize(now),
             Grab::Drawer { pulls: true, .. } => self.release_drawer(now),
             Grab::Drawer { press, .. } => {
@@ -441,6 +454,11 @@ impl App {
         let there = !self.menu_is_open() && self.pointer.tip_at().is_some_and(|at| now >= at);
         match self.pointer.hover.filter(|_| there)? {
             Control::Bar(button) if self.bar.target() > 0.0 => Some((self.name(button), self.bar_now(now).area(button))),
+            // The other buttons there say what they do.
+            Control::Waiting(press @ waiting::Press::Window(button)) => {
+                let place = self.waiting_buttons(now).into_iter().find(|b| b.0 == press)?.2;
+                Some((self.name(button), place))
+            }
             Control::Drawer(_) => {
                 let body = self.drawer_body(now);
                 self.drawer.tip().map(|(name, at)| (name, at.moved(point(body.x, body.y))))
@@ -489,12 +507,12 @@ impl App {
             }
             return;
         }
-        self.waiting_hover(at, now);
         let on_drawer = at.and_then(|p| self.drawer_under(p, now));
         let body = self.drawer_body(now);
         self.drawer.point_at(at.filter(|_| on_drawer.is_some()).map(|p| p - point(body.x, body.y)), now);
         let on_bar = at.and_then(|p| self.bar_under(p, now)).flatten().map(Control::Bar);
-        let hover = on_bar.or(on_drawer.flatten().map(Control::Drawer));
+        let on_page = at.filter(|_| on_drawer.is_none()).and_then(|p| self.waiting_under(p, now)).map(Control::Waiting);
+        let hover = on_bar.or(on_drawer.flatten().map(Control::Drawer)).or(on_page);
         if std::mem::replace(&mut self.pointer.hover, hover) != hover {
             self.pointer.rests = Some(now);
         }
@@ -671,7 +689,7 @@ impl App {
             }
             return false;
         }
-        if key.down && self.drawer_key(key.scan, now) {
+        if key.down && (self.drawer_key(key.scan, now) || self.waiting_key(key.scan, now)) {
             return false;
         }
         let layout = Layout { ctrl_is_cmd: self.settings.ctrl_is_cmd, accent_left_of_one, shortcuts: self.shared.shortcuts };

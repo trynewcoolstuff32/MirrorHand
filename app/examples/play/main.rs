@@ -110,8 +110,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// What the AirPlay part does.
 fn plays(what: &str, writer: &mut Writer, still: &Pixels) -> bool {
     match what {
-        "waiting" | "pin" => {
-            writer.device("", "", if what == "pin" { "8274" } else { "" });
+        "waiting" | "first" | "pin" => {
+            writer.device("", "", "8274");
+            writer.put(172, ["waiting", "first", "pin"].iter().position(|w| *w == what).unwrap() as u32);
             writer.state(WAITING);
         }
         "connecting" => writer.state(CONNECTING),
