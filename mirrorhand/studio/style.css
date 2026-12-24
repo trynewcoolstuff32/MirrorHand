@@ -1,0 +1,214 @@
+/* SPDX-License-Identifier: FSL-1.1-MIT */
+/* Colours, type and movement, and everything around the pages. Controls: controls.css. Single pages: pages.css. */
+
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#f2f4f9, #15161a);
+  --glow: light-dark(#d5e3ff, #1a2b52);
+  --glow-2: light-dark(#e6e2ff, #251f43);
+  --card: light-dark(#fff, #212227);
+  --card-hover: light-dark(#f5f6f9, #292a30);
+  --glass: light-dark(rgb(255 255 255 / .62), rgb(44 46 54 / .6));
+  --glass-edge: light-dark(rgb(255 255 255 / .85), rgb(255 255 255 / .13));
+  --sheet: light-dark(rgb(250 251 254 / .9), rgb(40 41 48 / .9));
+  --ink: light-dark(#1d1d1f, #f5f5f7);
+  --dim: light-dark(#5f6068, #a5a6ae);
+  --line: light-dark(rgb(60 60 67 / .13), rgb(255 255 255 / .1));
+  --fill: light-dark(rgb(116 118 132 / .13), rgb(130 132 148 / .24));
+  --fill-hover: light-dark(rgb(116 118 132 / .2), rgb(130 132 148 / .34));
+  /* The blue of the logo. White on it, and --link on every grey here, has at least 4.5 to 1 */
+  --accent: light-dark(#0055f5, #1f6bff);
+  --accent-hover: light-dark(#0049d4, #0f5cf5);
+  --link: light-dark(#0050e6, #8abeff);
+  --good: light-dark(#2fbf55, #30d158);
+  --wait: #ff9f0a;
+  --hand: light-dark(#a04ddb, #bf5af2);
+  --bad: light-dark(#bf0d17, #ff8a82);
+  --shade: light-dark(rgb(30 45 90 / .09), rgb(0 0 0 / .35));
+  /* Charts: one after the other in the same hue, each at least 3 to 1 on a card and apart from the next for every kind of colour vision */
+  --part-0: light-dark(#0b2f8a, #d8e9ff);
+  --part-1: light-dark(#0055f5, #8abeff);
+  --part-2: light-dark(#3d90ff, #3d7df0);
+  --round: 22px;
+  --spring: linear(0, .036, .123, .235, .356, .474, .583, .678, .758, .824, .877, .918, .949, .972, .988, .998, 1.005, 1.009, 1.011, 1.011, 1.011, 1.01, 1.008, 1.007, 1.006, 1.004, 1);
+  --bounce: linear(0, .055, .187, .352, .521, .675, .804, .904, .976, 1.023, 1.05, 1.062, 1.063, 1.057, 1.047, 1.036, 1.026, 1.017, 1.009, 1.004, 1, .998, .996, .996, .996, .997, 1);
+  --side: 264px;
+  --gap: 10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html {
+  font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--canvas);
+  scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: light-dark(#b9bcc6, #55575f) transparent;
+  -webkit-tap-highlight-color: transparent; text-rendering: optimizeLegibility;
+}
+body { min-height: 100dvh; cursor: default; user-select: none; }
+/* A light behind the glass, otherwise glass looks like grey */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; background:
+    radial-gradient(46rem 40rem at -4rem 4rem, var(--glow), transparent 72%),
+    radial-gradient(34rem 30rem at 6rem 105%, var(--glow-2), transparent 70%),
+    radial-gradient(44rem 24rem at 58% -13rem, var(--glow), transparent 75%), var(--canvas);
+}
+h1, h2, strong { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; border: 0; background: none; cursor: inherit; }
+ul, ol { list-style: none; }
+img { display: block; -webkit-user-drag: none; }
+.selectable { user-select: text; cursor: text; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset: 2px; }
+h1:focus-visible, main:focus-visible, :is(.hero, .empty) h2:focus-visible { outline: none; } /* focus goes there after a change of page so that a screen reader begins there */
+
+.symbol { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.symbol .filled { fill: currentColor; stroke: none; }
+
+/* A symbol on a coloured square, as in the settings of a phone */
+.tile {
+  --a: #9a9ba4; --b: #72737c; display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 7.5px; color: #fff;
+  background: linear-gradient(var(--a), var(--b)); box-shadow: inset 0 .5px 0 rgb(255 255 255 / .35), 0 1px 2px rgb(0 0 0 / .12);
+}
+.tile .symbol { width: 19px; height: 19px; }
+.tile.blue { --a: #409cff; --b: #0a69ee; }
+.tile.dark { --a: #5a5b64; --b: #27282d; }
+.tile.green { --a: #45c868; --b: #1c9a40; }
+.tile.orange { --a: #ffa033; --b: #ec6f00; }
+.tile.red { --a: #ff6f63; --b: #df2c22; }
+.tile.purple { --a: #c283f7; --b: #9340dd; }
+.tile.teal { --a: #38c2d6; --b: #07889e; }
+.tile.indigo { --a: #8485f5; --b: #4b4cd2; }
+.tile.pink { --a: #ff7aa5; --b: #dd2f69; }
+@supports (corner-shape: squircle) {
+  .tile { border-radius: 11px; corner-shape: squircle; }
+}
+
+/* ---------- Glass ---------- */
+
+.side, .glass, .capsule, .toast {
+  background: var(--glass); backdrop-filter: blur(28px) saturate(1.7);
+  box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-edge), 0 0 0 .5px var(--line), 0 12px 36px var(--shade);
+}
+
+/* ---------- Sidebar ---------- */
+
+.side {
+  position: fixed; inset: var(--gap) auto var(--gap) var(--gap); z-index: 3; width: var(--side); border-radius: var(--round); overflow: hidden auto;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 10px; scrollbar-width: none; overscroll-behavior: contain;
+}
+.side header { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 6px; }
+.side header strong { flex: 1; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+.side .hide { display: none; }
+.side a { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 5px 8px; border-radius: 12px; line-height: 1.25; }
+.side a > span:last-child { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.side a small { display: block; font-size: 12.5px; color: var(--dim); }
+.pages { display: flex; flex-direction: column; gap: 14px; }
+.pages a:hover { background: light-dark(rgb(116 118 132 / .08), rgb(130 132 148 / .13)); }
+.pages a:active, .pages a[aria-current] { background: var(--fill); }
+.pages a[aria-current] { font-weight: 600; }
+.nothing { padding: 22px 12px; text-align: center; color: var(--dim); }
+.nothing strong { display: block; color: var(--ink); }
+
+.search { position: relative; display: flex; align-items: center; }
+.search > .symbol { position: absolute; left: 11px; width: 17px; height: 17px; color: var(--dim); pointer-events: none; }
+.search input { width: 100%; height: 44px; padding: 0 40px 0 35px; border-radius: 14px; background: var(--fill); cursor: text; user-select: text; }
+.search input::placeholder { color: var(--dim); opacity: 1; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { position: absolute; right: 0; display: grid; place-items: center; width: 44px; height: 44px; }
+.search button .symbol { padding: 4px; border-radius: 50%; background: var(--dim); color: light-dark(#fff, #1d1d1f); stroke-width: 3; }
+
+.side .phone-chip { min-height: 52px; }
+.phone-chip .tile { width: 34px; height: 34px; border-radius: 9px; }
+.phone-chip .tile .symbol { width: 23px; height: 23px; }
+.phone-chip strong { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-chip:hover { background: light-dark(rgb(116 118 132 / .08), rgb(130 132 148 / .13)); }
+.phone-chip small::before, .state::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--good); vertical-align: 1px;
+}
+.phone-chip[data-state="offline"] small::before, .state[data-state="offline"]::before { background: light-dark(#9b9ca4, #7d7e86); }
+.phone-chip[data-state="approval"] small::before, .state[data-state="approval"]::before { background: var(--wait); }
+
+/* ---------- Bar and page ---------- */
+
+.bar {
+  position: fixed; z-index: 2; top: 0; left: calc(var(--side) + 2 * var(--gap)); right: 0; height: 66px; padding: 10px 24px 0;
+  display: flex; align-items: center; gap: 14px; pointer-events: none;
+}
+.bar > * { pointer-events: auto; }
+/* What scrolls away under the bar gets softer and softer, without an edge */
+.bar::before {
+  content: ""; position: absolute; inset: 0 0 -14px; z-index: -1; backdrop-filter: blur(9px); pointer-events: none;
+  background: color-mix(in srgb, var(--canvas) 70%, transparent); mask: linear-gradient(#000 45%, transparent); opacity: 0;
+  animation: appear linear both; animation-timeline: scroll(root); animation-range: 0 40px;
+}
+.bar .glass { display: flex; border-radius: 22px; }
+.bar .glass button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; transition: background .2s, color .2s; }
+.bar .glass button:hover:enabled { background: var(--fill); }
+.bar .glass button:disabled { color: light-dark(#a9abb4, #6a6b73); }
+.bar .glass .open { display: none; }
+.heading {
+  flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; opacity: 0;
+  animation: rise linear both; animation-timeline: scroll(root); animation-range: 34px 64px;
+}
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+
+.capsule {
+  display: flex; align-items: center; gap: 9px; min-width: 0; max-width: 60%; min-height: 44px; padding: 0 4px 0 14px; border-radius: 22px; animation: grow .5s var(--spring);
+}
+.capsule a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 44px; }
+.capsule > .symbol { width: 18px; height: 18px; color: var(--hand); }
+.capsule > .wave + .symbol { padding: 1px; border-radius: 50%; background: var(--wait); color: #1d1d1f; stroke-width: 2.6; }
+.capsule button { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; }
+.capsule button::before { content: ""; position: absolute; inset: -4px; }
+.capsule button .symbol { width: 17px; height: 17px; }
+body:has(main [data-page="overview"]) .capsule { display: none; } /* the page itself shows it large */
+@keyframes grow { from { opacity: 0; scale: .8; } }
+
+main { padding: 74px 28px 48px; margin-left: calc(var(--side) + 2 * var(--gap)); min-height: 100dvh; transition: opacity .3s; }
+main[inert] { opacity: .5; }
+.page { max-width: 900px; margin: 0 auto; animation: come .32s var(--spring); }
+.page.deeper { animation-name: deeper; }
+@keyframes come { from { opacity: 0; translate: 0 10px; } }
+@keyframes deeper { from { opacity: 0; translate: 36px 0; } }
+h1 { margin: 2px 0 20px 4px; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -.022em; overflow-wrap: anywhere; hyphens: auto; }
+.waiting { display: grid; place-items: center; min-height: 40vh; }
+
+/* ---------- MirrorHand is not there ---------- */
+
+.away { position: fixed; inset: 0; z-index: 4; display: grid; justify-items: center; align-content: center; gap: 14px; padding: 24px; text-align: center; animation: appear .3s .4s both; }
+.away::before { content: ""; position: absolute; inset: 0; z-index: -1; backdrop-filter: blur(22px) saturate(1.3); background: color-mix(in srgb, var(--canvas) 62%, transparent); }
+.away strong { font-size: 22px; font-weight: 700; letter-spacing: -.015em; }
+.away p { max-width: 26rem; margin-top: 4px; color: var(--dim); }
+.away .spinner, .away .tile { scale: 1.5; margin-bottom: 8px; }
+
+/* ---------- Narrow windows ---------- */
+
+.veil { position: fixed; inset: 0; z-index: 3; background: rgb(0 0 0 / .28); opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+@media (width < 700px) {
+  .side {
+    --glass: var(--sheet); width: min(320px, 100vw - 2 * var(--gap)); translate: calc(-100% - 2 * var(--gap)) 0; visibility: hidden;
+    transition: translate .45s var(--spring), visibility 0s .45s;
+  }
+  .side.out { z-index: 4; translate: 0 0; visibility: visible; transition-delay: 0s; } /* visible at once, otherwise it cannot take the focus */
+  .side.out ~ .veil { opacity: 1; visibility: visible; }
+  .side .hide { display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -4px -4px 0; border-radius: 50%; color: var(--dim); }
+  .bar { left: 0; padding-inline: 16px; gap: 10px; }
+  .bar .glass .open { display: grid; }
+  main { margin-left: 0; padding-inline: 16px; }
+  h1 { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: .01s !important; animation-duration: .01s !important; animation-iteration-count: 1 !important; }
+  .bar::before, .heading { animation-duration: auto !important; } /* they follow the scrolling, not the time */
+}
+@media (prefers-contrast: more) {
+  :root { --dim: var(--ink); --line: light-dark(rgb(0 0 0 / .5), rgb(255 255 255 / .55)); --glass: var(--canvas); }
+}
+@media (forced-colors: active) {
+  .side, .search input, .glass, .capsule, .toast, .card, .hero, .now, .button, select, .stepper, kbd, dialog { border: 1px solid; }
+  .pages a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* Their colours say something */
+  .tile, .switch, .segmented, .tiles label, .slider, progress, .bars, .figures i, .iphone, .state::before, .phone-chip small::before { forced-color-adjust: none; }
+}

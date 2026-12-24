@@ -1,22 +1,27 @@
-# Contributing to MirrorHand MCP
+# Contributing to MirrorHand
 
-Thank you for helping. Reports from other iPhones, other Windows PCs and other Bluetooth adapters are especially welcome.
+Thank you for helping. So far there is one test device, an iPhone 14 Plus on iOS 26. So reports from other iPhones, other Windows PCs and other Bluetooth adapters help most, also those that say «it works».
 
 ## Reports
 
 Open an issue and include:
 
 - iPhone model and iOS version, Windows version, Bluetooth adapter if known;
-- what you ran and what happened, with the error code from the output.
+- what you did and what happened, with the error code if there was one;
+- what the [doctor](docs/DOCTOR.md) says: `.\.venv\Scripts\python.exe -m mirrorhand.doctor --language en`.
 
-Do not attach screenshots or recordings that show private content: messages, notifications, contacts, app names you would rather keep private. Crop or blur them first.
+Issues are public. Read what you attach first. The output of the doctor can contain names of your networks and programs, and `service.log` the name of your iPhone. Do not attach screenshots or recordings that show private content: messages, notifications, contacts, app names you would rather keep private. Crop or blur them first.
+
+Did an AI do something without asking you, or did it see something that should have been hidden? Describe the page and the button in your own words. [docs/PRIVACY.md](docs/PRIVACY.md) lists what we already know.
+
+Do not write about a security hole in an issue. [SECURITY.md](SECURITY.md) has the way for that.
 
 ## Pull requests
 
 1. Keep a pull request small and about one thing.
-2. Run the tests before you open it: `python -m unittest discover -s tests`.
-3. New code files start with `# SPDX-License-Identifier: FSL-1.1-MIT` (or `@rem` in `.cmd` files).
-4. Say in the pull request if large parts were written by an AI tool.
+2. Run `.\check.cmd` before you open it (linter, tests, project rules). Install `requirements-dev.txt` first. It leaves out the window: if you change something in `app/`, run `cargo test` there as well. Everything runs without an iPhone.
+3. New code files start with `SPDX-License-Identifier: FSL-1.1-MIT` in a comment.
+4. Say in the pull request if large parts were written by an AI tool, and what you have tried on a real iPhone.
 5. Agree to the Contributor License Agreement below. When you open a pull request, the CLA bot asks every commit author who has not agreed yet to post this sentence as a normal comment in the pull request, not as a review:
 
    ```
@@ -26,6 +31,8 @@ Do not attach screenshots or recordings that show private content: messages, not
    This also applies to co-authors and to you, if you open a pull request with commits by other people. The bot records commit authors; the maintainer records everyone else by hand. You agree only once; later pull requests pass without a new comment. Use a commit email address that belongs to your GitHub account, otherwise the bot cannot match your commits to you. Until everyone involved has agreed, the pull request is not merged.
 
 The owner of this repository reviews every pull request and decides whether to merge it.
+
+How the parts fit together and what the rules expect of new code is in [AGENTS.md](AGENTS.md#work-on-the-code), the reasons are in [docs/adr](docs/adr/README.md). Texts follow [docs/WRITING.md](docs/WRITING.md).
 
 The CLA bot stores the GitHub user name and user ID, the comment ID, the time, the pull request number and the repository ID of everyone who agrees in `signatures/cla-1.0.json` on the branch `cla-signatures`. This record is public. After a merge, the bot locks the conversation of the pull request.
 

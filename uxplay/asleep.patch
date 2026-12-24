@@ -1,0 +1,19 @@
+Changed by the MirrorHand project on 2026-12-23: UxPlay prints a line when the iPhone pauses its picture and when it goes on.
+For UxPlay, commit 026f9ba0a59d41002958e32f594c50d4be12c687, and under its license, GPL-3.0-or-later. Reasons: docs/adr/0027
+
+diff --git a/uxplay.cpp b/uxplay.cpp
+index 86e84cc..507e2b1 100644
+--- a/uxplay.cpp
++++ b/uxplay.cpp
+@@ -2897,9 +2897,11 @@ extern "C" void video_pause (void *cls) {
+     if (use_video) {
+         video_renderer_pause();
+     }
++    LOGI("video paused by client");
+ }
+ 
+ extern "C" void video_resume (void *cls) {
++    LOGI("video resumed by client");
+     if (use_video) {
+         video_renderer_resume();
+     }

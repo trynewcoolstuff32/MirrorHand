@@ -1,0 +1,15 @@
+Changed by the MirrorHand project on 2026-12-23: no old wsock32, so that UxPlay announces itself on the right network card.
+For UxPlay, commit 026f9ba0a59d41002958e32f594c50d4be12c687, and under its license, GPL-3.0-or-later. Reasons: docs/adr/0027
+
+diff --git a/lib/CMakeLists.txt b/lib/CMakeLists.txt
+index 6bf1f88..186439c 100644
+--- a/lib/CMakeLists.txt
++++ b/lib/CMakeLists.txt
+@@ -74,7 +74,6 @@ elseif( WIN32 )
+ 			 fairplay_v2
+                          dnssd
+                          llhttp
+-                         wsock32
+ 			 iphlpapi
+                          ws2_32
+                          qwave )

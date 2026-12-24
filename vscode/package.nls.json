@@ -1,0 +1,9 @@
+{
+  "description": "Your iPhone in the side bar: see it, tap it, run skills on it and test the website you are building.",
+  "trust": "In Restricted Mode, «Test on My iPhone» does not read the project to find its development server.",
+  "pause": "Pause AI",
+  "resume": "Resume AI",
+  "testSite": "Test on My iPhone",
+  "runSkill": "Run Skill...",
+  "reportBug": "Report a Bug..."
+}

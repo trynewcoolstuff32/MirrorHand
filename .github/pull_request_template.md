@@ -8,7 +8,7 @@
 
 ## Checklist
 
-- [ ] `python -m unittest discover -s tests` passes.
+- [ ] `.\check.cmd` passes.
 - [ ] New code files have the SPDX header.
 - [ ] No private screenshots, logs, tokens or personal data are included.
 - Large parts were written by an AI tool: yes / no (delete one)

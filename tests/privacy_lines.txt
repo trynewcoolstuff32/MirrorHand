@@ -1,0 +1,744 @@
+## Lines as they stand on an iPhone, for test_privacy.py. What has to disappear stands in {braces}; ¶ is a line break, → a tab.
+## A line that begins with «! » comes out wrong, and this is known.
+## Everything private is invented: reserved phone ranges, example domains, published test numbers for cards and accounts.
+## The «Independent» sections were written by someone who did not know the code. A served to improve it. B was measured once before
+## anybody had looked at it, and the gaps found there were closed afterwards; docs/PRIVACY.md has both results.
+# German
+Meine neue Nummer: {079 000 12 34}
+Ruf mich unter {044 000 12 34} an
+{+41 (0)79 000 12 34}
+Mobil→{+41 79 000 00 12}
+Telefon: {0171 3920012}
+Festnetz {030/23125 001}
+Tel. {089-99998-123}, Mo bis Fr 08.00-12.00
+Verpasster Anruf¶{+49 171 3920012}
+{0808 157 0012} (gratis)
+Rückruf an {+46 8 465 00412} bis 17:30
+{079 000 12 34} ist falsch, richtig ist {079 000 oo 12}
+{O79 OOO 12 34}
+Schreib mir an {hans.muster@example.com}
+Von: Anna Beispiel <{anna@example.org}>
+{anna.beispiel@¶example.ch}
+hallo ({hm@example.li}), bis morgen
+E-Mail→{h.muster+shop@mail.example.com}
+{hans.muster [at] example.com}
+Karte {4242 4242 4242 4242} gültig bis 12/27
+{4111111111111111}
+{4242→4242→4242→4242}
+{4242 4242¶4242 4242}
+{4O12 8888 8888 l881}
+{4242 4242 4242 4241}
+Amex {3782 822463 10005}
+{42424242 4242 4242} 12/27
+Karte: {4242 4242 4242}
+Kartennummer→{5555 4444 3333}
+Kreditkarte {4444 3333} 12/27
+Karte 2 von 10
+Visitenkarten 1000 Stück
+5000 {4242 4242 4242 4242}
+{42 42 42 42 42 42 42 42}
+{4242 4242 4242 4242} 123
+Prüfziffer {123}
+IBAN {CH93 0076 2011 6238 5295 7}
+{DE89 3704 0044 0532 0130 00}
+Zahlung an {AT611904300234573201} ausgeführt
+{CH93 0076 2011¶6238 5295 7}
+AHV-Nr. {756.1234.5678.97}
+{756.9217.0769.85}
+{7561234567897}
+Dein Code lautet {482193}
+Dein Bestätigungscode: {482 193}
+{482193} ist dein Bestätigungscode.
+Ihr Einmalpasswort ist {73 91 02}
+Gib {4821} ein, um dich anzumelden
+SMS-TAN {482193} für die Zahlung von CHF 120.50 an Muster AG
+mTAN: {93 82 71}
+PIN {4821}
+Meine PIN ist {1990}
+Neue PIN: {482931}
+Der Türcode ist {4821#}
+Schlüsselkasten: Code {4821}, bitte wieder verstellen
+Passwort: {Sommer24!}
+WLAN-Passwort: {blaue Katze}
+Das WLAN Passwort lautet {gartenhaus-7}
+Kennwort {k7Yp-22mQ}
+Passwort→{••••••••}
+Passwort für Gäste-WLAN: {Willkommen2026}
+Zugangscode¶{482193}
+Entsperrcode {482913}
+{4 8 2 1 9 3} ist dein Code
+Code: {4-8-2-1-9-3}
+Backup-Codes¶{1234 5678}¶{2345 6789}
+WhatsApp-Code: {482-193}. Teile diesen Code nicht
+Aus Nachrichten {482193}
+Bestätigungscode eingeben¶{4 8 2 1 9 3}
+Gutscheincode SOMMER24
+Mit Code HERBST-2026 15 % sparen
+Rabattcode: WINTER25
+Postleitzahl 8001
+Fehlercode 50012
+QR-Code scannen
+Barcode 7612345678900
+Strichcode 4006381333931
+Bestellnummer 0790000012
+Kundennummer: 0441234567
+Auftrag 079 000 12 34
+Sendungsnummer 99.00.123456.78901234
+Rechnung Nr. 2026-004821
+12.05.2026, 14:30 Uhr
+Mo-Fr 08:00-12:00, 13:30-17:00
+Öffnungszeiten 08.00-12.00 13.30-18.30
+05.12.26 14.30
+01.02.2024 10:30
+CHF 1'234.50
+1.234.567,89 €
+Kontostand 12'482.15 CHF
+Version 26.2 (23C55)
+iOS 26.2.1 ist verfügbar
+12 345 Schritte
+8'421 Kalorien, 12.4 km
+Passwort vergessen?
+Passwort ändern
+Passwort: Erforderlich
+Passwort (mindestens 8 Zeichen)
+Passwort: 8-20 Zeichen
+Das Passwort ist falsch
+Passwort 2-mal eingeben
+Passwörter: 128
+PIN ändern
+PIN eingeben
+Pin 12 Fotos an
+Code anfordern
+Code gültig bis 22.12.2026
+Der Code ist 10 Minuten gültig
+Schritt 3 von 7
+06 12 18 27 33 / Superzahl 4
+Lotto: 04 11 23 38 45 49
+ISBN 978-3-16-148410-0
+Seriennummer 7561234567890
+Schnellzug 07:32 ab Gleis 12, an 08:28
+Du hast 3 neue Nachrichten
+Treffpunkt 47.3769, 8.5417
+192.168.1.20
+Tel Aviv, 24 Grad
+Handy bis 200 CHF
+Danke @max.muster!
+Kaffee @ Bahnhof um 5
+Folge uns: @example.shop
+2019 2020 2021 2022
+Wohnfläche 120 m2, Baujahr 1998
+Speicher: 212.4 von 256 GB
+IMEI 35 123456 789012 3
+Zähler 0044 1234 5678 kWh
+Modell MT233ZD/A
+M: {079/000 12 34}
+{+41-79-000-12-34}
+{00 41 79 000 12 34}
+{+ 41 79 000 12 34}
+{+49 (0) 30 23125 001}
+SMS an {079 000 12 34} senden
+{0041790001234}
+{anna@example.com}, {beat@example.org} und 3 weitere
+Karte •••• 4242, gültig bis 12/27
+SIM-PIN: {1234}
+PUK1 {12345678}
+Karten-PIN {4821}
+Geheimzahl {4821}
+pushTAN: {482 193}
+Antworte mit {4821}, um zu bestätigen
+Example: {482193} – Ihr Login-Code
+Code zur Bestätigung: {482193}
+WLAN: Gast, Schlüssel siehe Router
+Netzwerkschlüssel: {4711-0815-2342}
+Benutzer: hans / Pass: {hunter2}
+Passwort - {Sommer24!}
+Passwort „{Sommer24!}“
+1234567890 ist die Kundennummer
+Passwort-Manager
+Passwortschutz: aktiv
+Passwort geändert am 12.05.2026
+Unicode U+1F600
+Statuscode: 200
+Buchungsnummer: 482193
+Gutschein-Code: 4821-3345
+TAN-Verfahren ändern
+Karte endet auf 4242
+Art. 405.123.45
+07.30-11.45 13.15-17.00
+01.01.-31.12.2026
+04.05.06.07.08
+Abfahrt 05:55 06:25 06:55
+Noch 10 l im Tank
+Tel. nur Mo 8-12 Uhr
+UID CHE-123.456.789
+{oo 41 79 000 12 34}
+# English
+{1-800-555-0199}
+{800.555.0199}
+{+1 (415) 555-0199} x204
+{(020) 7946 0958}
+{0207 946 0958}
+{02079460958}
+Wi-Fi key: {4f9a-22cd-81}
+Reply {4821} to confirm your appointment
+Unlock PIN {482193}
+Pass: {hunter2}
+Boarding pass A12B3
+Call duration 00:12:45
+Text size 17
+Call me at 5
+Visa ending in 4242
+Tan 2024 Boots
+Dead by daylight code: 200 OK
+Your code expires in 10 minutes
+Codes 1-20 of 482
+Fits phones up to 6.7 in, 2400 x 1080
+Gift for 2 adults, 3 kids
+Call me at {(212) 555-0123}
+Mobile {07700 900123}
+{+1 212 555 0123}
+{212-555-0123}
+Office: {212.555.0123} ext. 12
+Text {2125550123} to confirm
+London {020 7946 0958}
+{+44 20 7946 0958}¶14:05
+{+61 491 570 156}
+WhatsApp: wa.me/{12125550123}
+Fax {(02) 5550 1234}
+{jane.doe@example.com} shared an album
+Signed in as {jane_doe@example.net}
+{jane@example.com}, {john@example.org}
+Reply-To: {j@example.co.uk}
+Contact {jane.doe @ example.com}
+Card number¶{5555 5555 5555 4444}
+Card {5555 5555 5555}
+{5105105105105100} exp 11/28 CVV {321}
+Security code: {123}
+CVC {1234}
+{4000 0566 5566 5556} declined
+{GB29 NWBK 6016 1331 9268 19}
+SSN {219-09-9999}
+Social Security Number: {078 05 1120}
+{G-482193} is your Example verification code.
+Your verification code is {482193}. It expires in 10 minutes.
+Your code is {4821}
+Use {482193} to log in to Example
+Use code {482193} to sign in
+{4821} is your login code
+Enter code {482-193} on your other device
+Your one-time password is {93810274}
+Verification code: {AB12-CD34}
+Two-factor code {482 193}
+@example.com #{482193}
+From Messages¶{482193}
+Your temporary password is {Xy7!kk29}
+Password: {hunter2}
+! password {correct horse battery staple}
+Wi-Fi password for guests: {sunshine-42}
+Passcode {4821}
+Save these recovery codes¶{a1b2c-3d4e5}¶{f6g7h-8j9k0}
+Door code {2580#}
+The gate code is {2580}
+Meeting passcode: {918273}
+PIN: {1234}
+My PIN is {0420}
+Enter the 6-digit code we sent you¶{4→8→2→1→9→3}
+Password: {••••••}
+Promo code SAVE20
+Use code SAVE20 at checkout for 20% off
+Use code WINTER2026 to save $10
+ZIP code 94103
+Area code 212
+Country code +41
+Error code: 50012
+Exit code 137
+Status code 40401
+Source code: 14000 lines
+Claude Code 2.0.14
+VS Code 1.106.3
+Dress code: black tie 2026
+Booking code: Q7RT2K
+Order #112-1234567-1234567
+Order number 2125550123
+Tracking number 1Z 999 AA1 01 2345 6784
+Invoice 2026-12-0042
+Meeting ID: 812 3456 7890
+Flight LX 1612, gate A72, 14:35
+$1,234.50
+Total: USD 482193.00
+1,234,567 views
+482,193 followers
+Password required
+Password must have at least 8 characters
+Password: 8+ characters
+Forgot password?
+Password and security
+Change password
+Passwords do not match
+Passwords 128
+Password strength: strong
+Password changed 3 days ago
+Password: Not set
+Reset your password
+Enter PIN
+PIN must be 4 digits
+Pin location 47.3769, 8.5417
+Pin board 2026
+Version 18.4.1 (22E252)
+Build 20260422
+Released 2026-04-22
+12/22/2026 2:05 PM
+2:05 PM
+9:41
+Page 12 of 240
+555 people like this
+Score 21-19, 18-21, 21-15
+Winning numbers 04 11 23 38 45
+03 07 19 28 44, bonus 11
+Up to 24 months at $41.62/mo.
+192.168.100.200
+Phone 16 Pro, 256 GB
+iPhone 17 Pro Max
+WhatsApp 2.24.25.78
+Mobile data 1.2 GB
+Call of Duty 2026
+Lunch @ noon
+5 @ 3.50
+@jane.doe liked your photo
+1200 3400 5600 7800
+4000 4500 5000 5500
+Bus 24, 48, 72
+24/7
+Q4 2026
+# French
+Mon numéro : {06 39 98 00 12}
+Appelle le {01 99 00 12 34}
+{+33 6 39 98 00 12}
+Tél. {0199001234}
+{+33 (0)1 99 00 12 34}
+{06.39.98.00.12}
+Écrivez à {marie.exemple@example.fr}
+{FR14 2004 1010 0505 0001 3M02 606}
+Votre code de vérification est {482193}
+Votre code est : {4821}
+Code de sécurité : {123}
+{482193} est votre code de confirmation.
+Ne partagez jamais ce code : {482 193}
+Mot de passe : {Tournesol42}
+Mot de passe : {maison bleue}
+Le mot de passe du wifi est {lavande-88}
+Code d'accès {4821}
+Saisissez {482193} pour vous connecter
+Code postal 75001
+Code promo ETE2026
+Code barres 3017620422003
+Code de la route
+Mot de passe oublié ?
+Mot de passe : obligatoire
+Mot de passe incorrect
+N° de commande 0639980012
+Numéro de commande 06 39 98 00 12
+12 345,67 €
+Le 22/12/2026 à 14h05
+14 h 30
+Tirage 06 12 18 27 33
+Ouvert de 08.00-12.00
+Étape 2 sur 5
+# Italian
+Chiamami al {399 000 1234}
+Cellulare {399 0001234}
+{+39 06 0000 1234}
+Scrivi a {giulia.esempio@example.it}
+{IT60 X054 2811 1010 0000 0123 456}
+Il tuo codice è {482193}
+Codice di verifica: {482193}
+{482193} è il tuo codice di verifica
+Inserisci {4821} per confermare
+Password: {Primavera9!}
+Codice di sicurezza {123}
+Codice sconto ESTATE20
+Codice postale 20121
+Codice fiscale
+Password dimenticata?
+Password obbligatoria
+Numero ordine 3470001234
+1.234,50 €
+Ordine 4068 2217 9035 1180
+Ore 14.30, binario 7
+Passo 2 di 5
+# Spanish
+Llámame al {555 000 678}
+Móvil: {+34 555 000 418}
+{+34 555 000 418}
+Escribe a {luis.ejemplo@example.es}
+{ES91 2100 0418 4502 0005 1332}
+Tu código es {482193}
+Código de verificación: {482 193}
+{482193} es tu código de acceso
+Contraseña: {Girasol2026}
+La contraseña del wifi es {girasol-7}
+Clave: {4821}
+Introduce {482193} para confirmar tu cuenta
+Código postal 28013
+Código de descuento VERANO20
+¿Olvidaste tu contraseña?
+Contraseña: obligatoria
+Contraseña incorrecta
+Número de pedido 612345678
+1.234,50 €
+Paso 2 de 5
+Quedan 3 intentos
+# Other
+Código de confirmação: {482193}
+A sua senha é {girassol-7}
+Je code is {482193}
+Wachtwoord: {zonnebloem7}
+Bel {020 000 1234}
+{+31 20 000 1234}
+Wachtwoord vergeten?
+Postcode 1012 AB
+Código postal 1100-148
+{41 79 000 00 12}
+{33 6 39 98 00 12}
+{44 7700 900012}
+{49 171 3920012}
+{201) 555-0123}
+34 36 41 44 47 49
+1 234 567 890
+1 500 2 000 2 500
+39 g 120 kcal
+Card: {4242: 4242 4242 4242}
+# Independent a: de
+Mobil¶{+41 79 000 14 62}
+Bin grad im Zug, ruf mich später auf¶{079 000 oo 37} zurück
+{+41 44 000 28 IO} (2)¶Verpasst, Schweiz
+Freundliche Grüsse, Praxis am Bahnhof,¶Tel. {044 000 51 73}, Fax {044 000 51 74}
+Zentrale {030/23125-118}, abends {030/23125-240}
+Handwerker kommt Di 8–10 Uhr. Falls was ist:¶{0171 3920O 48}
+Vielleicht: Jonas¶{+49 (0)176 040690 23}
+Schreib uns auf WhatsApp: wa.me/{41790004418}
+Ausserhalb der Bürozeiten erreichst du den¶Pikettdienst unter {0041 79¶000 65 09}.
+An: {lena.muster@example.org}, {jonas@example.net}
+Absenzen bitte bis 7:30 an¶{sekretariat@schule-lindenhof.example} melden.
+Apple-Account¶{nina.beispiel@exampIe.com}
+Die Quittung wurde an {buero muster@example.com}¶gesendet
+Kontakt: {info(at)velo-werkstatt.example}¶oder direkt im Laden
+Kartennummer {4242 4242 4242 4242}, gültig bis¶04/29, CVC {737}
+Neue Karte {5105 1O51 0510 51OO}, die alte ist¶vernichtet
+Konto / Zahlbar an¶{CH93 0076 2011 6238 5295 7}¶Verein Lindenhof, 8000 Zürich
+Miete ab Januar bitte auf {DE89 3704 0044¶0532 0130 oo}, danke!
+{AT61 1904 3002 3457 3201}
+AHV-Nr. {756.1234.56 78.97}
+Versicherte Person: Nina, {756.92I7.0769.85},¶Franchise 2'500.–
+Dein Bestätigungscode lautet {480 216}. Gib ihn¶niemandem weiter.
+WLAN «Gästezimmer», Passwort: {Murmeltier_88}
+mTAN {739204} für Zahlung CHF 1'250.00 an¶Garage Lindenhof
+Prepaid-SIM: PIN {5093}, PUK {4418 2093}
+Bestellnummer 302-4821937-5582046
+Sendung 99.34.104820.48219375 wird heute¶zugestellt
+Passkeys 3, Codes 12, WLAN 28, Sicherheit 9
+Passwort vergessen oder Konto gesperrt?
+Gib den 6-stelligen Code ein, den wir dir¶per SMS geschickt haben.
+Code erneut senden (0:42)
+Verfügbar CHF 48'219.35
+Visa •••• 4242 läuft bald ab (04/29)
+KW 51  14 15 16 17 18 19 20
+IC 721 Richtung St. Gallen, Gleis IO, ab 14:32¶(+3')
+IP-Adresse 192.168.1.104¶Teilnetzmaske 255.255.255.0
+Version 24.11.79 (2411790), vor 3 Tagen
+LED mit Pin 13 verbinden, Widerstand 220 Ohm
+Mit dem Code WINTER-2026 sparst du 20 % auf alles
+Referenz 21 00000 00003 13947 14300 09017
+ISBN 978-3-16-148410-0, 412 Seiten, Taschenbuch
+10'482 Schritte, 7.9 km, 412 kcal
+Artikelnr. 804.578.21, Regal 37, Fach 14
+Vorwahl 044 für Zürich, 031 für Bern
+Telefon 2 verpasste Anrufe, Mail 14 ungelesen
+Wanderkarte 1:25'000, Blatt 1091, Ausgabe 2024
+Kundennummer 044 8210 7733
+Blutdruck 124/79 mmHg, Puls 62 um 07:15
+Der Umsatz stieg im letzten Jahr auf 1'234'567'890¶Franken, ein Plus von 4,8 Prozent.
+Fehler 0x80070057. Versuche es später noch einmal.
+PIN falsch. Noch 2 Versuche, danach¶wird die SIM-Karte gesperrt.
+Musterstraße 48, 10115 Berlin, 3. Stock links
+Nummer 618 402, Schalter 5, noch 3¶Personen vor dir
+# Independent a: en
+mobile¶{(415) 555-0132}
+Running late!! call me on¶{07700 900 341} if you can't find the entrance
+To reschedule, reply R or phone {212-555-01 87}.
+{+44 20 7946 0O28}¶London, England, 3 min
+Front desk {1-800-555-0199}, open 24 hours
+Voicemail from {+1 646 555 0I73} (0:42)
+T {01632 960482} | M {07700 900566} | Mon–Fri 9–5
+Plumber Dave {0491 570 156}, weekdays only
+Msg & data rates may apply. Reply STOP to end,¶HELP for help or call {4045550144}.
+{james.sample+news@example.com}
+From: Harbour Inn <{bookings@harbour-inn.example}>
+We've sent a link to {olivia.sample@¶example.com}. It may take a minute to arrive.
+Reply-To: {tom sample@example.net}
+Card number {3782 822463¶10005}, exp 09/28, CVV {4821}
+Card on file: {4OOO O566 5566 5556}
+Pay by bank transfer to {GB29 NWBK 6016 1331¶9268 19} and use invoice 10448 as the¶reference.
+Social Security Number¶{078-05-1120}
+New hire: Maria, SS# {219 09 9999},¶starts 01/05/2027
+{618204} is your Example verification¶code. Don't share it with anyone.
+Your WhatsApp code: {730-118}¶Or tap this link to verify: v.example.com/{730118}
+wifi is GuestNet and the pw is {taco!Tuesday9}
+Use {5O27I8} to log in. Expires in 10 minutes.
+Meeting ID: 812 3456 7890¶Passcode: {904417}
+The PIN for the side gate is {2580}, second¶door on the left
+Enter the code we just texted to your phone
+Order #112-7749302-6610284, delivered Dec 19
+UPS 1Z 999 AA1 01 2345 6784, out for delivery
+Leather loafers, Tan 42, $129.00
+Follow @harbour.inn for opening hours and live¶music
+Quarterly revenue rose 4.2% to¶$1,204,558,000, the company said on¶Tuesday.
+Sat 12/26 7:05 PM, Sec 108, Row 14, Seats 3–4
+Ship to: 120 Sample Ave, Springfield, IL¶62704-4817
+Final/OT 118-IO9, now 41-22 on the season
+Passwords must be at least 8 characters and¶include a number.
+Your password was changed on Dec 21 at 4:08 PM.
+SKU 987-65-4321, 4 left in stock
+Booking reference QX01ZZ, BA 117, Gate B42
+Winning numbers 04 11 23 38 45,¶bonus ball 09, jackpot $186 million
+503 Service Unavailable (error code 4013)
+iOS 19.2.1 (23C71) is up to date
+! Password ••••••••
+1 USD = 0.8842 CHF, updated 14:05:33
+Sale ends in 02 14 33 07
+12.4K followers, 1,204 following, 318 posts
+DNS 1.1.1.1, 9.9.9.9
+Summit 4,478 m, 45.9764° N, 7.6586° E
+Use promo code SAVE20 at checkout
+Mastercard ending in 4444 was declined
+Member no. 5550 1432 77, valid thru 2028
+2048 1024 512 256
+Phone case, clear, fits 6.1-inch models, $39.00
+Visitor: Emma, born 08/14/1988, badge 0421
+Email, phone or username
+# Independent a: fr
+Merci de nous rappeler¶au {01 99 oo 12 85} avant 18 h
+C'est le nouveau num de Chloé {06.39.98.44.07}
+Plombier {+33 (0)6 39 98 71 20}, 7j/7 de 8 h à 20 h
+Adresse e-mail¶{camille.exempIe@example.org}
+RIB du syndic : {FR14 2004 1010 0505¶0001 3M02 606}
+Votre code de sécurité est {270 914}. Il est¶valable 5 minutes.
+N° AVS {756 1234 5678 97}, caisse 26
+le mot de passe du wifi c'est {Tournesol-42}
+Code promo NOEL2026 : -15 % dès 40 € d'achat
+Mot de passe oublié ?
+Tirage du 18/12 : 06 12 18 27 33 et¶complémentaire 41
+TGV 6203, voiture 14, place 82, voie 7
+Total TTC 1 234,50 €, dont TVA 205,75 €
+Colis 6A 12345 67890 1 disponible au point relais
+La ville compte 2 102 650 habitants,¶soit 20 360 au km².
+Saisissez le code à 4 chiffres affiché sur votre¶téléviseur.
+Suisse 3 – 1 Suède, 67e minute, 31 204 spectateurs
+# Independent a: it
+Prenotazioni: {06 0000 7145}, tutti i giorni 10–13
+Chiamami al {+39 06 OOOO 3382} quando arrivi
+Scrivi a {giulia.esempio@example.net} e¶allega la ricevuta
+IBAN {IT60 X054 2811 1010¶0000 0123 456} intestato al condominio
+Il codice per autorizzare il pagamento di¶45,90 € è {381207}
+Numero carta {6011 1111 1111 1117}, scadenza 11/27
+Codice sconto NATALE25 valido fino al 31/12/2026
+Volo AZ 1784, uscita B12, posto 22C, imbarco 10:45
+Numero ordine 4068 2217 9035 1180
+La password deve contenere almeno 10 caratteri
+Saldo disponibile 2.345,67 €
+Targa IO 123 QU, sosta fino alle 16:30
+Via Esempio 14, 00184 Roma
+Inserisci il PIN della carta
+# Independent a: es
+Llámame al {555 000 418} cuando salgas
+Taller Norte, {+34 555 00 06 91}, abierto hasta¶las 20:00
+Correo: {reservas@hostal-sol.example}
+Tu código de un solo uso es {559302} y caduca a las¶14:35
+Haz la transferencia a¶{ES91 2100 0418 45O2 0OO5 1332}
+Introduce el código que aparece en tu otro¶dispositivo
+Pedido 2026-558-00417 entregado a las 11:20
+Tarjeta terminada en 1881
+La contraseña caduca en 14 días
+4.º cuarto, 78-74, quedan 02:31
+1.234.567 reproducciones, 48.219 me gusta
+Mínima 3°, máxima 11°, lluvia 80 %, viento 24 km/h
+Fecha de nacimiento 23/09/1991, Sevilla
+# Independent a: pt
+Código de acesso: {841726}. Não o partilhe¶com ninguém.
+Envia o comprovativo para¶{ana.exempIo@example.com} até sexta
+Palavra-passe fraca, escolhe outra
+Encomenda 5508-2217-430 sai hoje para entrega
+Faltam 2 345 passos para a meta de 10 000
+# Independent a: nl
+Bel ons op {020 000 4417}, ma t/m vr
+Je inlogcode is {3O5 519}
+Voer de pincode van je simkaart in
+Factuur 20260117, € 1.249,00, vervalt 15-01-2027
+Stand 2-2, nog 14 minuten te spelen
+# Independent b: de
+Taxi Seeblick, {079/000 83 15}, auch nachts
+~Miriam¶{+41 79 000 92 04}
+Rückruf erbeten: {O44 000 36 oo}
+T {+41 (0)44 000 71 20}¶M {+41 (0)79 000 71 21}
+Hausverwaltung {(089) 99998 130}, Notfälle¶{0176 04069077}
+Elternkontakt Klasse 4b: {079 00 0 58 26} (Dario)
+Mami Büro {0440004719}
+Die Vermieterin ist tagsüber unter¶{0171-39200 IO} erreichbar.
+Der Gutschein gilt nicht bei¶telefonischer Bestellung ({+49 30¶23125 664}).
+Cc: {vorstand@turnverein.example}
+Bewerbung bis 15.1. an¶{personaI@baeckerei-sonne.example}
+Benutzername: {marco test@example.org}
+Geteilt mit {svenja@example.com} und 3¶weiteren Personen
+Newsletter abbestellen? Leere Mail an¶{abmelden+4821@news.example}
+KK Mama {5555-5555-5555-4444}, nur für Notfälle
+Kartennr. {3714 496353 9843I}
+Überweisung an {CH9300762011623852957} ausgeführt
+Vereinskonto: {CH93 OO76 2O11 6238 5295 7}
+Spendenkonto {DE89 3704 0044¶0532 0130 00}, Stichwort Winterhilfe
+Sozialversicherungsnummer {7561234567897}
+Sohn, geb. 04.06.2015, {756.9217.0769.85}
+Anmeldecode: {51-07-36}. Er ist 10 Minuten gültig.
+Haustür-PIN neu: {7719}, die alte geht nicht mehr
+Lernplattform: Benutzer klasse4b, Passwort¶{igel+apfel}
+Ihr Freischaltcode lautet {6O14-82I7}
+IBAN ungültig. Schweizer IBANs haben 21 Stellen.
+Zählerstand 048 219 kWh, abgelesen am 30.11.2026
+@lisa.k hat dich in einer Story erwähnt
+Produktcode 482193, Grösse 104/110
+LX 1612 nach Mailand, Gate A 74, Boarding 06:25
+Tel Aviv 24°, Rom 17°, Oslo -4°
+2 Tickets @ CHF 45.00 = CHF 90.00
+Passwort: mindestens 12 Zeichen, davon 1 Zahl
+Wir haben einen Code an •••• •• 37 gesendet.
+Kennzeichen ZH 012 345, Parkzeit bis 16:40
+1. Basel 14 9 3 2 31:12 30
+Paket JJD000390007812345678 im Zustellfahrzeug
+Geburtsdatum 14.03.1987, Heimatort Musterhausen
+Eurojackpot 04 17 28 33 49, Zusatzzahlen 3 und 11
+Kundenkarte 2501 0482 1937 5582, 1'840 Punkte
+Folge 079: Winterschlaf, 44 Min.
+Einnahme um 06 12 18 und 24 Uhr, je 10 Tropfen
+Firmware 3.0.11-0482193, Stand 08.12.2026
+Dein Sicherheitscode läuft in 4 Minuten ab.
+Schritt 3 von 5: Halte die Karte an¶die Rückseite des Telefons
+Koordinaten 2'683'141 / 1'248'053
+Inventarnr. 756.0048.21, Standort Keller 2
+Code: siehe E-Mail vom 12.12.
+RF18 5390 0754 7034 als Zahlungsreferenz angeben
+S3 18:07 Gl. 43, S8 18:11 Gl. 41, S15 I8:14 Gl. 44
+CHE-123.456.788 MWST, Satz 8,1 %
+Level 12 geschafft! 004'821'930 Punkte
+Gutscheinnummer 1000 2000 3000 4007, Restwert¶CHF 25.00
+# Independent b: en
+{+1 (312) 555-0168}¶Chicago, IL, yesterday
+hi its Priya, new number! {07700900827} x
+Host Luca {+41 79 000 oo 52}, check-in from 3 PM
+Dr's office {O2O 7946 0417}, press 2 for refills
+Call or text {503.555.01 29} for a free quote
+Emergency contact: Sam {617-555-0106},¶backup {617-555-0107}
+Bookings {(02) 5550 4418}, closed Mondays
+Locksmith {(702) 555-01IO}, 20 min away
+Invitation sent to {coach@little-league.example}
+Forwarded by {emiIy.sample@example.org}
+Questions? Write to {hello@paper-and-ink.example}.
+Contact us at {accessibility-team@city-library¶.example} or visit the desk on level 2.
+{4012888888881881}
+Expires 10/27, security code {303}
+Amex {37I4 496353 98431}, keep in safe
+Swiss account (IBAN): {CH93 0076 2011¶6238 5295 7}, CHF only
+Last step: confirm SSN {219-09-9999}
+W-2, employee's SSN {078051120}
+Example Bank: {294 815} is your one-time¶passcode for a payment of $89.00
+Your login code:¶{7391}¶It expires in 5 minutes.
+TV login pass: {popcorn_Friday22} (don't change¶it again!!)
+Backup codes: {4471-0926}, {8830-1157}, {2096-6641}
+Verification code: {IO4 88I}
+Voicemail PIN was reset. Temporary PIN: {6034}
+Your code should arrive by text within 30 seconds.
+USPS 9400 1000 0000 0000 0000 00, in transit
+Card 7 of 24, tap to flip
+Area code 212 covers Manhattan, 718 the outer¶boroughs.
+PIN locked. Try again in 5 minutes.
+Flat 3, 18 Sample Road, Leeds LS99 1AB
+Invoice INV-2026-004417, due 01/15/2027, $2,480.00
+198.51.100.23, Zurich, Safari on iPhone, just now
+US 10.5 / EU 44 / UK 9.5 / 28.5 cm
+Page 312 of 480, 1 h 12 min left in book
+Puzzle 1,284 solved in 4/6
+NASDAQ 17,204.55 up 1.02%
+Sunrise 7:58 AM, sunset 4:41 PM, UV index 1
+DOB 04/12/1990, height 5'11", weight 172 lb
+Chain mail, armor 48, weight 32.5, value 1,100¶gold
+Model A2848, 256 GB, Natural Titanium
+Tip 18% $8.10, 20% $9.00, 25% $11.25
+Lap 12 1:42.087, gap +0.334
+World population passed¶8,118,836,000 in July, the agency¶estimates.
+Never share your password or PIN with anyone, not¶even with our staff.
+Last backup 2026-12-22 03:14:07
+4.7 stars, 48,219 ratings, age 4+
+5.02 km in 27:44, pace 5'31"/km
+SD card 128 GB, 95 MB/s, $14.99
+Bus 104 to Riverside, stop 4821, in 3 min
+Gift code FRIEND-4K7P gives you 14 days free
+Room 1408, check-in after 3 PM, breakfast 7–10
+Barcode 4006381333931, best before 08/2027
+The request timed out (-1001)
+# Independent b: fr
+Garage du Lac, tél. {044 000 62 18}, fermé le lundi
+Tu peux m'appeler sur le {0639985563} ce soir ?
+Service clients : {+33 1 99 oo¶47 30} (appel non surtaxé)
+Destinataire : {contact@boulangerie-du-port.example}
+Carte {3056 930902 5904} enregistrée,¶valable jusqu'en 08/28
+{51O 437} est votre code de connexion
+Code PIN de la tablette des enfants : {9152}
+Tu peux me rembourser sur {BE68 5390¶0754 7034} stp
+Le code sera envoyé au numéro se terminant par 42.
+Commande n° 06 2026 11842 expédiée ce matin
+Carte bancaire **** **** **** 5556
+Bon d'achat n° 5508 1173 valable jusqu'au 31/01
+N° 7 : 14 buts et 6 passes en 21 matchs
+Née le 02/07/1994 à Lyon
+Vol AF 1280, siège 17F, terminal 2E
+Changer le mot de passe
+Altitude 2 351 m, dénivelé +1 180 m, 5 h¶40 de marche
+# Independent b: it
+Pizzeria da Gino, tel. {06/00005521}
+WhatsApp {+39 06 0000 94 17}, solo messaggi
+Inoltra la fattura a¶{contabiIita@studio-verdi.example}
+Numero AVS {756.9217.0769.85}, rendita dal¶01.02.2027
+la password del modem è {cipolla77rossa}
+OTP {60 31 48} per l'accesso delle 09:12
+Reimposta la password dal link che¶ti abbiamo inviato
+Treno 9612, carrozza 3, posto 11D, binario 18
+ISBN 978-88-000-0000-0, copertina rigida
+Carta •••• 0005 predefinita per gli acquisti
+Codice articolo 730 118 206, colore sabbia
+Km 48.219, prossimo tagliando a 60.000
+Il comune spenderà 1.250.000 euro¶per il nuovo parco.
+Scegli un codice di 4 cifre che ricordi facilmente
+# Independent b: es
+Clínica Dental Sol {(+34) 555 000 730}
+{+34 555 OOO 264}
+Nº de tarjeta {2223003122003222}, CVV {118}
+El PIN del garaje es {3946}, no lo pierdas
+De: Colegio <{secretaria@colegio-rio.example}>
+Contraseña guardada en el llavero
+Sorteo 48.219: 05 17 22 36 41, reintegro 7
+Con el código AMIGO15 ahorras 15 €
+Matrícula 1234 AEI, plaza 207, planta -2
+Factura F-2026/00873, base 1.204,00 €, IVA 21 %
+El PIN debe tener entre 4 y 8 cifras
+Código postal 28013, Madrid
+6-4, 3-6, 7-6 (7-5) en 2 h 48 min
+# Independent b: pt
+Liga-me para o {+41 79 000 33 71} quando chegares
+IBAN {PT50 0002 0123 1234 5678 9015 4}
+Mastercard •••• 4444, saldo em dívida 318,20 €
+Código QR lido com sucesso
+62 318 adeptos no estádio, resultado 3-1
+# Independent b: nl
+Stuur een mailtje naar {fietsenmaker@example.org}
+Huisarts {+31 (0)20 000¶81 36}, spoed toets 1
+Wachtwoord opnieuw instellen
+Spoor 14, vertrek 08:47, +5 min
+Pinnen kan vanaf € 5,00

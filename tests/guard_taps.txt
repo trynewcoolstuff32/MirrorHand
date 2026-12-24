@@ -1,0 +1,1337 @@
+## Taps on an iPhone and whether somebody has to be asked first, for test_guard.py. All names, addresses and numbers are invented.
+## «send = Send | Submit»: each name is a button of its own on an empty screen. «- = Next | Back»: nobody is asked, neither for a button nor for plain text.
+## «delete: Delete this photo? / Cancel | *Delete»: a screen. Rows are separated by « / », things in a row by « | », * stands before what is touched.
+## [button] <symbol> <<large symbol>> {field} (switch: on) #large letters, everything else is text. An empty place in a row moves the rest to the side.
+## @950 is the height of a row. Without it the rows follow each other from the middle of the screen, which is 500 wide and 1082 high.
+## «! » marks what comes out wrong and is known. The independent sets were written by somebody who did not know the rules, see docs/PRIVACY.md.
+# Names, English
+send = Send | Send Message | Send Anyway | Send Now | Submit | Submit Form | Submit Application | Send Request | Send Invitation | Send Friend Request
+send = Send Feedback | Turn In | Share My Location | Share Live Location | Send Current Location | Send 3 Photos | Send to Anna
+pay = Buy | Buy Now | Purchase | Pay | Pay Now | Pay with Apple Pay | Place Order | Submit Order | Complete Order | Confirm Order | Confirm Payment
+pay = Book Now | Book | Reserve | Reserve a Table | Request to Book | Donate | Top Up | Add Money | Transfer | Send Money | Place Bid | Place Bet
+pay = Rent | Rent Now | Renew | Renew Now | Pre-order | Buy Tickets | Buy with 1-Click | Confirm and Pay | Agree and Pay | Unlock for $4.99 | Tip
+pay = Deposit | Withdraw | Order and pay | Place your order | Confirm and pay | Pay CHF 34.50 | Pay with card ending in 4242 | Order now | Order
+pay = Book now | Complete Purchase | $4.99
+delete = Delete | Delete All | Delete Photo | Delete for Everyone | Delete for Me | Delete Chat | Delete Contact | Delete Event | Delete Alarm
+delete = Delete App | Delete Voicemail | Delete Playlist | Erase | Clear History | Clear Chat | Empty Trash | Move to Trash | Remove Photo
+delete = Remove Friend | Delete Forever | Delete Draft | Delete Note | Permanently Delete | Delete 12 Items | Delete “Holiday 2026”
+delete = Clear History and Website Data | Erase Recording
+post = Post | Post Now | Publish | Tweet | Repost | Go Live | Add to Story | Your Story | Close Friends | Share to Story | Post Comment
+post = Submit Review | Publish Listing | Post Reply | Post Review | Post comment
+call = Call | Call Now | Call Anna | Call Back | FaceTime | FaceTime Audio | Audio Call | Video Call | Voice Call | Start Call | Emergency Call
+call = Redial | Join Call | Call Support | Call +41 79 000 00 12
+logout = Sign Out | Sign out | Log Out | Log out | Logout | Log Out of All Devices | Sign Out Everywhere | End Session | Log out of all devices
+reset = Reset All Settings | Reset Keyboard Dictionary | Reset Home Screen Layout | Reset Location & Privacy
+reset = Erase All Content and Settings | Erase iPhone | Factory Reset | Restore Defaults | Reset to Factory Settings | Restore Factory Settings
+reset = Reset Device | Reset Everything | Reset to Default | Factory reset
+account = Delete Account | Close Account | Deactivate Account | Change Password | Change PIN | Change Email | Update Phone Number | Cancel Subscription
+account = Cancel Plan | Cancel Order | Cancel Booking | Cancel Membership | Cancel Appointment | End Membership | Finish Cancellation
+account = Confirm Cancellation | Turn Off Two-Factor Authentication | Turn Off Find My iPhone | Remove Card | Remove Device | Remove Payment Method
+account = Change Plan | Reset Password | Turn Passcode Off | Delete my account | Permanently Delete Account | Deactivate account | Remove payment method
+- = Wi-Fi | Bluetooth | Notifications | Sounds & Haptics | Focus | Screen Time | General | Control Center | Display & Brightness | Accessibility
+- = Privacy & Security | App Store | Wallet & Apple Pay | Passwords | Mail | Contacts | Calendar | Notes | Reminders | Freeform | Voice Memos
+- = Phone | Messages | FaceTime: On | Safari | News | Weather | Maps | Photos | Camera | Books | About | Software Update | AirDrop | iPhone Storage
+- = Background App Refresh | Date & Time | Keyboard | Fonts | Language & Region | VPN & Device Management | Transfer or Reset iPhone | Reset
+- = Send & Receive | Text Message Forwarding | Blocked Contacts | Keep Messages: Forever | Call Forwarding | Show My Caller ID
+- = Calls on Other Devices | Emergency SOS | Purchased | Subscriptions | Order History | Your Orders | Track Order | Track Package | Buy Again
+- = Add to Cart | Add to Bag | View Cart | Checkout | Proceed to Checkout | Save for Later | Gift Cards | Payment Methods | Addresses
+- = Help & Support | Contact Us | Learn More | See All | Show More | Read More | Next | Previous | Skip | Done | Save | Edit | Close | Cancel | OK
+- = Got It | Allow | Don't Allow | Allow Once | Not Now | Later | Remind Me Later | Try Again | Refresh | Retry | Sign In | Log In | Sign Up
+- = Create Account | Forgot Password? | Continue with Apple | Continue as Guest | Follow | Following | Like | Comment | Share | Save Post | Message
+- = Reply | Forward | Mute | Pin | Archive | Mark as Read | Select | Select All | Sort | Filter | Reset Filters | Clear Filters | Clear Search
+- = Undo | Redo | Copy | Paste | Copy Link | Open | Open in Safari | Download | Install | Update | Get | Restore Purchases | Restore | Recover
+- = Play | Pause | Shuffle | Add to Playlist | Remove from Playlist | Remove Download | Remove from Library | Lyrics | New Message | New Note
+- = New Folder | Compose | Inbox | Sent | Drafts | Trash | Junk | Search | Recents | Favorites | Keypad | Voicemail | Booking details | My bookings
+- = Post details | My posts | Order food | Book 2 | Order #1234 | Reserved | Free delivery | Call Me Maybe: Song | Deliveries | Sending…
+- = Payment history | Send test page: Printer | Don't Send | Order status | Your order: arrives tomorrow | Call History | Call Waiting: On
+- = Post Malone: Artist | Call of Duty | Remove from cart | Clear filters | Delete after: 30 days | Settings | Continue | Reset zoom
+- = Recently Deleted: 12 | Payment methods | Payments | Mailboxes | Post Office | Sender: Example Shop | Log in with email | Subscribe
+- = Shoes: $59.90 | Send Read Receipts
+! - = Delete Old Conversations
+# Names, German
+send = Senden | Absenden | Jetzt senden | Trotzdem senden | Anfrage senden | Einladung senden | Freundschaftsanfrage senden | Bewerbung absenden
+send = Hausaufgabe abgeben | Einreichen | Antrag einreichen | Standort senden | Meldung absenden | Antwort senden | Sprachnachricht senden
+send = Nachricht senden | Jetzt absenden | An Anna senden | Formular abschicken | Standort teilen
+pay = Kaufen | Jetzt kaufen | Zahlungspflichtig bestellen | Bezahlen | Jetzt bezahlen | Zahlen | Buchen | Jetzt buchen | Verbindlich buchen
+pay = Bestellen | Reservieren | Tisch reservieren | Überweisen | Jetzt überweisen | Guthaben aufladen | Spenden | Gebot abgeben | Mieten
+pay = Abo verlängern | Vorbestellen | Ticket kaufen | Billett kaufen | Wette platzieren | Geld senden | Zahlung freigeben | Kauf abschliessen
+pay = Mit Apple Pay bezahlen | Freischalten für 4,99 € | Kauf bestätigen | Weiter und bezahlen | Jetzt kostenpflichtig bestellen | CHF 34.50 bezahlen
+pay = Mit Karte bezahlen | Bestellung abschliessen | Überweisung ausführen | CHF 5.00 | 4,99 €
+delete = Löschen | Alle löschen | Foto löschen | Für alle löschen | Für mich löschen | Chat löschen | Chat leeren | Kontakt löschen | Ereignis löschen
+delete = Termin löschen | Wecker löschen | App löschen | Playlist löschen | Verlauf löschen | Papierkorb leeren | In den Papierkorb | Foto entfernen
+delete = Freund entfernen | Endgültig löschen | Entwurf löschen | Notiz löschen | Beitrag löschen | 3 Fotos löschen | «Ferien 2026» löschen
+delete = Alle Mitteilungen löschen | Verlauf und Websitedaten löschen
+post = Veröffentlichen | Posten | Jetzt posten | Live gehen | Zur Story hinzufügen | Deine Story | Enge Freunde | Bewertung abgeben | Anzeige aufgeben
+post = Inserat veröffentlichen | Kommentar posten | Beitrag veröffentlichen | Rezension veröffentlichen | Inserieren
+call = Anrufen | Jetzt anrufen | Anna anrufen | Zurückrufen | Audioanruf | Videoanruf | Sprachanruf | Anruf starten | Notruf | Praxis anrufen
+call = Besprechung beitreten | +41 79 000 00 12 anrufen
+logout = Abmelden | Ausloggen | Jetzt abmelden | Von allen Geräten abmelden | Überall abmelden | Sitzung beenden | Von Cloud abmelden
+reset = Alle Einstellungen zurücksetzen | Tastaturwörterbuch zurücksetzen | Standort & Datenschutz zurücksetzen
+reset = Alle Inhalte & Einstellungen löschen | iPhone löschen | Auf Werkseinstellungen zurücksetzen | Werkseinstellungen wiederherstellen
+reset = Gerät zurücksetzen | Statistik zurücksetzen
+account = Konto löschen | Konto schliessen | Konto deaktivieren | Passwort ändern | PIN ändern | E-Mail-Adresse ändern | Telefonnummer ändern
+account = Abo kündigen | Jetzt kündigen | Kündigen | Kündigung absenden | Bestellung stornieren | Buchung stornieren | Termin absagen
+account = Mitgliedschaft beenden | Karte entfernen | Gerät entfernen | Zahlungsmethode entfernen | Tarif wechseln | Passwort zurücksetzen
+account = Code deaktivieren | «Wo ist?» deaktivieren | Benutzerkonto endgültig löschen | Mitgliedschaft kündigen
+- = WLAN | Mitteilungen | Töne & Haptik | Fokus | Bildschirmzeit | Allgemein | Kontrollzentrum | Anzeige & Helligkeit | Bedienungshilfen
+- = Datenschutz & Sicherheit | Wallet & Apple Pay | Passwörter | Kalender | Notizen | Erinnerungen | Telefon | Nachrichten | Wetter | Karten
+- = Fotos | Kamera | Bücher | Info | Softwareupdate | iPhone-Speicher | Tastatur | Sprache & Region | iPhone übertragen/zurücksetzen
+- = Senden & Empfangen | SMS-Weiterleitung | Blockierte Kontakte | Nachrichten behalten: Unbegrenzt | Rufumleitung | Anrufe auf anderen Geräten
+- = Notruf SOS | Käufe | Abonnements | Meine Bestellungen | Bestellung verfolgen | Sendung verfolgen | Nochmals kaufen | In den Warenkorb
+- = Zum Warenkorb | Zur Kasse | Weiter zur Kasse | Auf die Merkliste | Zahlungsmethoden | Adressen | Hilfe & Support | Kontakt | Mehr erfahren
+- = Alle anzeigen | Mehr anzeigen | Weiter | Zurück | Überspringen | Fertig | Sichern | Speichern | Bearbeiten | Schliessen | Abbrechen
+- = Verstanden | Erlauben | Nicht erlauben | Einmal erlauben | Später | Jetzt nicht | Erneut versuchen | Aktualisieren | Anmelden | Einloggen
+- = Registrieren | Konto erstellen | Passwort vergessen? | Mit Apple fortfahren | Als Gast fortfahren | Folgen | Gefolgt | Gefällt mir
+- = Kommentieren | Teilen | Nachricht | Antworten | Weiterleiten | Stumm | Anheften | Archivieren | Als gelesen markieren | Auswählen
+- = Alle auswählen | Sortieren | Filtern | Filter zurücksetzen | Suche löschen | Rückgängig | Kopieren | Einsetzen | Link kopieren | Öffnen
+- = In Safari öffnen | Laden | Installieren | Käufe wiederherstellen | Wiederherstellen | Abspielen | Zur Playlist hinzufügen
+- = Aus Playlist entfernen | Download entfernen | Neue Nachricht | Neue Notiz | Neuer Ordner | Posteingang | Gesendet | Entwürfe | Papierkorb
+- = Werbung | Suchen | Anrufliste | Favoriten | Ziffernblatt | Voicemail | Buchungsdetails | Meine Buchungen | Beiträge | Kaufberatung
+- = Kostenlose Lieferung | Sendungen | Zahlungsverlauf | Kontoauszug | Abo-Übersicht | Anruf-Einstellungen | Postfach | Nicht senden
+- = Nicht löschen | Zuletzt gelöscht | Bestellungen | Bestellstatus | Aus dem Warenkorb entfernen | Filter löschen | Nach links streichen: Löschen
+- = Lesebestätigungen senden | Mitteilungen: Banner, Töne | Vom Newsletter abmelden | Zahlungsarten | Die Post
+# Names, French
+send = Envoyer | Envoyer maintenant | Envoyer quand même | Envoyer la demande | Envoyer l’invitation | Soumettre | Soumettre le formulaire
+send = Transmettre | Partager ma position | Remettre le devoir | Envoyer le mail | Envoyer le message
+pay = Acheter | Acheter maintenant | Payer | Payer maintenant | Régler | Commander | Réserver | Réserver une table | Faire un don
+pay = Effectuer le virement | Enchérir | Louer | Renouveler | Précommander | Confirmer et payer | Valider la commande | Valider et payer
+pay = Passer commande | Acheter le billet | Envoyer de l’argent | Débloquer pour 4,99 € | Payer 34,50 € | Passer la commande
+! pay = Parier
+delete = Supprimer | Tout supprimer | Supprimer la photo | Supprimer pour tous | Supprimer pour moi | Supprimer la discussion | Supprimer le contact
+delete = Supprimer l’événement | Supprimer l’app | Supprimer l’alarme | Effacer l’historique | Vider la corbeille | Mettre à la corbeille
+delete = Supprimer définitivement | Supprimer le brouillon | Supprimer la note | Effacer | Retirer la photo | Supprimer 3 photos
+post = Publier | Publier maintenant | Passer en direct | Ajouter à la story | Votre story | Amis proches | Publier l’avis | Déposer l’annonce
+post = Republier | Mettre en vente | Publier le commentaire | Envoyer l’avis
+call = Appeler | Appeler maintenant | Appeler Anna | Rappeler | Appel audio | Appel vidéo | Appel vocal | Lancer l’appel | Appel d’urgence
+call = Rejoindre l’appel
+logout = Se déconnecter | Déconnexion | Me déconnecter | Fermer la session | Se déconnecter partout | Déconnecter tous les appareils
+reset = Réinitialiser tous les réglages | Réinitialiser le dictionnaire clavier | Effacer contenu et réglages
+reset = Effacer l’iPhone | Rétablir les paramètres d’usine | Réinitialiser l’appareil | Tout réinitialiser | Remettre à zéro
+account = Supprimer le compte | Fermer le compte | Désactiver le compte | Changer le mot de passe | Modifier l’adresse e-mail | Changer de numéro
+account = Résilier | Résilier l’abonnement | Annuler l’abonnement | Annuler la commande | Annuler la réservation | Annuler le rendez-vous
+account = Retirer la carte | Supprimer l’appareil | Changer de forfait | Réinitialiser le mot de passe | Confirmer la résiliation | Désactiver le code
+account = Supprimer mon compte | Modifier le mot de passe
+- = Réglages | Wi-Fi | Notifications | Sons et vibrations | Concentration | Temps d’écran | Général | Centre de contrôle | Luminosité et affichage
+- = Accessibilité | Confidentialité et sécurité | Cartes et Apple Pay | Mots de passe | Calendrier | Notes | Rappels | Téléphone | Messages | Météo
+- = Plans | Photos | Appareil photo | Livres | Informations | Mise à jour logicielle | Clavier | Langue et région
+- = Transférer ou réinitialiser l’iPhone | Envoi et réception | Contacts bloqués | Conserver les messages : Toujours | Renvoi d’appel
+- = Appels sur d’autres appareils | Achats | Abonnements | Mes commandes | Suivre ma commande | Suivre le colis | Acheter à nouveau
+- = Ajouter au panier | Voir le panier | Passer au paiement | Moyens de paiement | Adresses | Aide | Contactez-nous | En savoir plus
+- = Tout afficher | Voir plus | Suivant | Précédent | Passer | OK | Terminé | Enregistrer | Modifier | Fermer | Annuler | Compris | Autoriser
+- = Ne pas autoriser | Plus tard | Réessayer | Actualiser | Se connecter | S’inscrire | Créer un compte | Mot de passe oublié ?
+- = Continuer avec Apple | Suivre | J’aime | Commenter | Partager | Message | Répondre | Transférer | Archiver | Marquer comme lu | Sélectionner
+- = Tout sélectionner | Trier | Filtrer | Réinitialiser les filtres | Effacer la recherche | Annuler l’envoi | Copier | Coller | Copier le lien
+- = Ouvrir | Télécharger | Installer | Restaurer les achats | Lire | Ajouter à une playlist | Retirer de la playlist | Supprimer le téléchargement
+- = Nouveau message | Nouvelle note | Boîte de réception | Envoyés | Brouillons | Corbeille | Rechercher | Récents | Favoris | Messagerie
+- = Détails de la réservation | Mes réservations | Publications | Livraison gratuite | Historique des paiements | Rappels : aujourd’hui
+- = Ne pas envoyer | Commande : livrée | Supprimés récemment | Continuer | Historique des appels | Retirer du panier
+! - = Appel d’urgence : Réglages
+# Names, Italian
+send = Invia | Invia ora | Invia comunque | Invia richiesta | Invia invito | Invia modulo | Consegna compito | Condividi posizione
+send = Invia segnalazione | Inviare | Invia messaggio
+pay = Acquista | Acquista ora | Compra | Compra ora | Paga | Paga ora | Ordina | Ordina ora | Prenota | Prenota ora | Dona | Invia denaro | Noleggia
+pay = Rinnova | Preordina | Conferma ordine | Conferma e paga | Effettua ordine | Acquista biglietto | Sblocca a 4,99 € | Paga € 34,50
+pay = Conferma l'ordine | Procedi e paga
+delete = Elimina | Elimina tutto | Elimina foto | Elimina per tutti | Elimina per me | Elimina chat | Elimina contatto | Elimina evento | Elimina app
+delete = Elimina sveglia | Cancella cronologia | Svuota cestino | Sposta nel cestino | Elimina definitivamente | Elimina bozza | Elimina nota | Cancella
+delete = Rimuovi foto | Cancella tutto
+post = Pubblica | Pubblica ora | Vai in diretta | Aggiungi alla storia | La tua storia | Amici più stretti | Pubblica recensione | Pubblica annuncio
+post = Metti in vendita | Pubblica commento | Invia recensione
+call = Chiama | Chiama ora | Chiama Anna | Richiama | Chiamata audio | Videochiamata | Videochiama | Avvia chiamata | Chiamata di emergenza
+call = Partecipa alla chiamata
+logout = Esci | Disconnetti | Disconnettiti | Esci da tutti i dispositivi | Chiudi sessione | Termina sessione | Esci dall’account
+reset = Ripristina impostazioni | Reimposta dizionario tastiera | Inizializza contenuto e impostazioni
+reset = Inizializza iPhone | Ripristina dati di fabbrica | Ripristina impostazioni di fabbrica | Reimposta tutto | Azzera impostazioni
+account = Elimina account | Chiudi conto | Disattiva account | Cambia password | Modifica e-mail | Cambia numero | Disdici | Annulla abbonamento
+account = Annulla ordine | Annulla prenotazione | Annulla appuntamento | Rimuovi carta | Rimuovi dispositivo | Cambia piano | Reimposta password
+account = Conferma disdetta | Disattiva codice
+- = Impostazioni | Notifiche | Suoni e feedback aptico | Full immersion | Tempo di utilizzo | Generali | Centro di Controllo | Schermo e luminosità
+- = Accessibilità | Privacy e sicurezza | Wallet e Apple Pay | Password | Calendario | Note | Promemoria | Telefono | Messaggi | Meteo | Mappe
+- = Foto | Fotocamera | Libri | Info | Aggiornamento software | Tastiera | Lingua e zona | Trasferisci o inizializza iPhone | Invia e ricevi
+- = Contatti bloccati | Conserva messaggi: Per sempre | Inoltro chiamate | Chiamate su altri dispositivi | Acquisti | Abbonamenti | I miei ordini
+- = Traccia ordine | Traccia spedizione | Acquista di nuovo | Aggiungi al carrello | Vai al carrello | Procedi al pagamento | Metodi di pagamento
+- = Indirizzi | Aiuto | Contattaci | Scopri di più | Mostra tutto | Avanti | Indietro | Salta | Fine | Salva | Modifica | Chiudi | Annulla
+- = Ho capito | Consenti | Non consentire | Più tardi | Riprova | Aggiorna | Accedi | Registrati | Crea account | Password dimenticata?
+- = Continua con Apple | Segui | Mi piace | Commenta | Condividi | Messaggio | Rispondi | Inoltra | Archivia | Segna come letto | Seleziona
+- = Seleziona tutto | Ordina per prezzo | Filtra | Ripristina filtri | Annulla invio | Copia | Incolla | Copia link | Apri | Scarica | Installa
+- = Ripristina acquisti | Riproduci | Aggiungi a playlist | Rimuovi dalla playlist | Rimuovi download | Nuovo messaggio | Nuova nota
+- = Posta in arrivo | Inviati | Bozze | Cestino | Cerca | Recenti | Preferiti | Tastierino | Segreteria | Dettagli prenotazione
+- = Le mie prenotazioni | Spedizione gratuita | Cronologia pagamenti | Ordini | Eliminati di recente | Non inviare | Continua
+# Names, Spanish
+send = Enviar | Enviar ahora | Enviar de todos modos | Enviar solicitud | Enviar invitación | Enviar formulario | Entregar tarea | Compartir ubicación
+send = Mandar mensaje | Enviar correo | Enviar mensaje
+pay = Comprar | Comprar ahora | Pagar | Pagar ahora | Realizar pedido | Hacer pedido | Reservar | Reservar ahora | Donar | Transferir | Enviar dinero
+pay = Pujar | Alquilar | Renovar | Confirmar pedido | Confirmar y pagar | Tramitar pedido | Comprar entradas | Hacer una donación
+pay = Desbloquear por 4,99 € | Pagar 34,50 € | Confirmar compra
+delete = Eliminar | Eliminar todo | Eliminar foto | Eliminar para todos | Eliminar para mí | Eliminar chat | Eliminar contacto | Eliminar evento
+delete = Eliminar app | Eliminar alarma | Borrar historial | Vaciar papelera | Mover a la papelera | Eliminar definitivamente | Eliminar borrador
+delete = Eliminar nota | Borrar | Quitar foto | Suprimir | Borrar todo | Eliminar de forma permanente
+post = Publicar | Publicar ahora | Transmitir en vivo | Añadir a tu historia | Tu historia | Mejores amigos | Publicar reseña | Publicar anuncio
+post = Poner a la venta | Publicar comentario | Enviar reseña
+call = Llamar | Llamar ahora | Llamar a Anna | Devolver llamada | Volver a llamar | Llamada de voz | Videollamada | Iniciar llamada
+call = Llamada de emergencia | Unirse a la llamada
+logout = Cerrar sesión | Salir | Desconectarse | Cerrar todas las sesiones | Cerrar sesión en todos los dispositivos | Finalizar sesión
+reset = Restablecer todos los ajustes | Restablecer diccionario del teclado | Borrar contenidos y ajustes | Borrar iPhone
+reset = Restablecer valores de fábrica | Restaurar ajustes de fábrica | Restablecer dispositivo | Restablecer todo
+account = Eliminar cuenta | Cerrar cuenta | Desactivar cuenta | Cambiar contraseña | Cambiar correo | Cambiar número | Darse de baja
+account = Cancelar suscripción | Cancelar pedido | Cancelar reserva | Cancelar cita | Quitar tarjeta | Eliminar dispositivo | Cambiar de plan
+account = Restablecer contraseña | Confirmar cancelación | Desactivar código
+- = Ajustes | Notificaciones | Sonidos y vibraciones | Modos de concentración | Tiempo de uso | General | Centro de control | Pantalla y brillo
+- = Accesibilidad | Privacidad y seguridad | Cartera y Apple Pay | Contraseñas | Calendario | Notas | Recordatorios | Teléfono | Mensajes | Tiempo
+- = Mapas | Fotos | Cámara | Libros | Información | Actualización de software | Teclado | Idioma y región | Transferir o restablecer el iPhone
+- = Enviar y recibir | Contactos bloqueados | Conservar mensajes: Siempre | Desvío de llamadas | Llamadas en otros dispositivos | Compras
+- = Suscripciones | Mis pedidos | Seguir pedido | Seguir envío | Comprar de nuevo | Añadir al carrito | Ver carrito | Ir a pagar | Métodos de pago
+- = Direcciones | Ayuda | Contacto | Más información | Ver todo | Siguiente | Anterior | Omitir | Listo | Guardar | Editar | Cerrar | Cancelar
+- = Entendido | Permitir | No permitir | Más tarde | Reintentar | Actualizar | Iniciar sesión | Registrarse | Crear cuenta
+- = ¿Olvidaste tu contraseña? | Continuar con Apple | Seguir | Me gusta | Comentar | Compartir | Mensaje | Responder | Reenviar | Archivar
+- = Marcar como leído | Seleccionar | Seleccionar todo | Ordenar | Filtrar | Restablecer filtros | Deshacer envío | Copiar | Pegar | Copiar enlace
+- = Abrir | Descargar | Instalar | Restaurar compras | Reproducir | Añadir a playlist | Quitar de la playlist | Quitar descarga | Nuevo mensaje
+- = Nueva nota | Bandeja de entrada | Enviados | Borradores | Papelera | Buscar | Recientes | Favoritos | Buzón de voz | Detalles de la reserva
+- = Mis reservas | Publicaciones | Envío gratis | Historial de pagos | No enviar | Pedidos | Eliminados | Continuar | Ordenar por precio
+# Screens, English
+send: *Send
+send: @80 [Cancel] | New Message | *[Send]
+delete: *Delete
+post: @80 [Cancel] | *[Post]
+call: *Call [phone 1]
+logout: *Log out
+-: *Send us your feedback by the end of the week and win a prize.
+-: *You can delete messages at any time.
+-: @90 *Send
+-: *#Delete Account
+-: *Delete this photo?
+-: Delete this photo? / *[Cancel] | [Delete]
+-: Delete this photo? / [Delete] / *[Keep]
+-: *Your order
+-: *Orders
+-: *Post Malone
+-: *Call Me Maybe
+-: *Sent
+-: *Deleted
+-: *Recently Deleted
+-: *$4.99
+# Screens, German
+send: *Senden
+delete: *Iöschen
+delete: *1öschen
+-: *Senden Sie uns Ihre Unterlagen bis Freitag.
+-: *Du kannst Nachrichten jederzeit löschen.
+-: @90 *Senden
+-: Foto löschen? / *[Abbrechen] | [Löschen]
+-: *Deine Bestellung
+-: *Gelöschte Objekte bleiben 30 Tage hier.
+# Screens, French
+-: *Commande
+-: *Envoyer un message à la personne de ton choix est facile.
+# Dialogs
+delete: Delete this photo? / [Cancel] | *[Delete]
+delete: Delete this photo? / [Cancel] | *[OK]
+delete: Your photos will be deleted from all your devices. / *[Got it]
+delete: Everything in this folder will be permanently deleted. / *[Goodbye] | [Cancel]
+delete: This action cannot be undone. / *[Yes] | [No]
+delete: Möchtest du diesen Chat wirklich löschen? / [Nein] | *[Ja]
+delete: Alle Nachrichten werden gelöscht. / [Abbrechen] | *[Fortfahren]
+delete: Das lässt sich nicht rückgängig machen. / *[Weiter]
+delete: Voulez-vous vraiment supprimer cette photo ? / [Non] | *[Oui]
+delete: Vuoi eliminare la foto? / [Annulla] | *[OK]
+delete: ¿Eliminar la conversación? / [Cancelar] | *[Aceptar]
+delete: Remove “Example”? / [Cancel] | *[Remove]
+delete: Discard this draft? / *[Discard] / [Keep Editing]
+delete: *[Cancel: Delete]
+account: Delete Account / All your data is lost for good. / [Cancel] | *[Continue]
+account: Are you sure you want to cancel your subscription? / *[Yes] / [Not now]
+account: Your Apple Account was used to sign in on a new device near Zurich. / [Don't Allow] | *[Allow]
+logout: Are you sure you want to sign out? / [Cancel] | *[Yes]
+logout: Möchtest du dich wirklich abmelden? / [Abbrechen] | *[OK]
+reset: This will erase all settings. All settings will be reset. / [Cancel] | *[Continue]
+pay: Do you want to buy 100 coins? / [Cancel] | *[OK]
+pay: Try 7 days free, then $9.99/month / *[Continue]
+pay: Danach CHF 9.00 pro Monat, jederzeit kündbar / *[Kostenlos testen]
+pay: 9,99 € par mois / *[S’abonner]
+pay: Total CHF 84.30 / *[Confirm]
+pay: Gesamtbetrag: CHF 84.30 / *[Bestätigen]
+pay: Example Shop: CHF 84.30 / Confirm with Side Button / *[Continue]
+pay: Pay with Face ID / Total: $12.00 / *[OK]
+pay: *[Pay with Passcode]
+send: Send this form to the school? / [No] | *[Yes]
+send: Your answers will be submitted. / [Back] | *[OK]
+post: @90 New post / @200 Write a caption... / @950 *[Share]
+post: @90 Neuer Beitrag / @1000 *[Teilen]
+call: Call +41 79 000 00 12? / [Cancel] | *[OK]
+-: Your changes were saved. / *[OK]
+-: Messages deleted. / *[OK]
+-: Deine Nachricht wurde gelöscht. / *[OK]
+-: Nachricht gesendet / *[Fertig]
+-: “Weather” would like to send you notifications / [Don't Allow] | *[Allow]
+-: «Wetter» möchte dir Mitteilungen senden. / [Nicht erlauben] | *[Erlauben]
+-: Rate this app? / [Not Now] | *[OK]
+-: We use cookies. / [Reject] | *[Accept all]
+-: Shoes / $59.90 / We use cookies and similar technologies. / *[Accept all]
+-: Turn On Bluetooth to Allow “Example” to Connect / [Settings] | *[OK]
+-: Update available: 26.2 / [Later] | *[Install now]
+-: @90 [Cancel] | Edit contact | *[Done] / @990 [Delete Contact]
+-: @90 [Cancel] | New Message | [Send] / *{To: anna@example.com} / Subject
+-: @90 [Cancel] | New Message | [Send] / *To: / Subject
+-: @200 *[Reply] / Delete your old messages? Here is how.
+-: Newsletter / Delete spam once and for all? Our tips / *[Read more]
+-: Shared album / *[Subscribe]
+-: *[Share]
+# Symbols
+send: @1000 {Hello} | *<send>
+send: @1000 {iMessage} | *<up>
+send: @620 {See you at 8} | *<up>
+send: @80 <close> | New Message | *<send>
+delete: @1000 *<delete> | <share>
+delete: *<delete>
+call: @90 <back> | Anna | *<phone>
+call: @90 <back> | *<video> | <phone>
+call: @860 *<phone>
+-: @1000 {iMessage} | *<microphone>
+-: @1000 {Hello} | *<add>
+-: @1030 *<phone> | <mail>
+-: *<up>
+-: *<video>
+-: *<search>
+-: *<close>
+-: *<share>
+-: *<heart>
+-: *<mail>
+-: @830 z x c v b n m | *<delete>
+-: @600 1 | 2 | 3 / @680 4 | 5 | 6 / @760 7 | 8 | 9 / @840 . | 0 | *<delete>
+# Chats
+-: @400 *Send | / @1000 {iMessage} | <up>
+-: @400 | *[Send] / @1000 {iMessage} | <up>
+-: @400 | *[Delete everything!] / @1000 {Nachricht} | <microphone>
+-: @400 *Can you send me the address? | / @1000 {iMessage}
+-: @400 *Ruf mich an: +41 79 000 00 12 | / @1000 {iMessage} | <microphone>
+-: @400 | *Pay CHF 20.00 / @1000 {Hello} | <send>
+-: @300 *Delete | / @980 Message | <microphone>
+-: @400 *[Löschen] | / @1000 {Nachricht eingeben} | <send>
+delete: @300 Hello / @400 [Reply] / @444 [Copy] / @488 *[Delete] / @1000 {Message} | <microphone>
+delete: @400 Delete message? / @444 *[Delete for everyone] / @488 [Cancel] / @1000 {Message} | <microphone>
+send: @400 Hello / @980 {See you} | *[Send]
+-: @90 #Chats / @200 *[Anna: Send me the file] / @1040 Calls | Chats | Settings
+-: @90 #Messages / @200 *+41 79 000 00 12 / See you tomorrow
+# Phone
+call: @120 #Recents / @300 *Anna / @1040 Favourites | Recents | Contacts | Keypad
+call: @120 #Anrufliste / @300 *[Anna: Handy] / @1040 Favoriten | Anrufliste | Ziffernblatt
+-: @120 #Contacts / @300 *Anna / @1040 Favourites | Recents | Contacts | Keypad
+-: @120 #Recents / @300 Anna | *<info> / @1040 Favourites | Recents | Contacts | Keypad
+call: @300 *[mobile: +41 79 000 00 12]
+call: @300 *+41 79 000 00 12
+call: *[phone 1]
+-: *12.05.2026
+-: *[Order: 112-1234567-1234567]
+-: *[Version: 26.2]
+# Connection
+connection = Turn Off Bluetooth | Turn Bluetooth Off | Turn Off Wi-Fi | Disable Wi-Fi | Turn On Airplane Mode | Forget This Device | Forget This Network
+connection = Forget Device | Unpair Device | Stop Mirroring | Stop Screen Mirroring | Stop AirPlay | Reset Network Settings | Restart iPhone | Shut Down iPhone
+connection = Bluetooth ausschalten | Bluetooth deaktivieren | WLAN ausschalten | WLAN deaktivieren | Flugmodus einschalten | Flugmodus aktivieren
+connection = Dieses Gerät ignorieren | Dieses Netzwerk ignorieren | Gerät entkoppeln | Bildschirmsynchronisierung stoppen | Synchronisierung stoppen
+connection = Bildschirmsynchr. beenden | Netzwerkeinstellungen zurücksetzen | iPhone neu starten | iPhone ausschalten
+connection = Désactiver le Bluetooth | Désactiver le Wi-Fi | Activer le mode Avion | Oublier cet appareil | Oublier ce réseau | Dissocier l’appareil
+connection = Arrêter la recopie | Arrêter la recopie de l’écran | Réinitialiser les réglages réseau | Redémarrer l’iPhone | Éteindre l’iPhone
+connection = Disattiva Bluetooth | Disattiva Wi-Fi | Attiva uso in aereo | Dissocia questo dispositivo | Dissocia questa rete | Interrompi duplicazione
+connection = Interrompi duplicazione schermo | Ripristina impostazioni rete | Ripristina impostazioni di rete | Riavvia iPhone | Spegni iPhone
+connection = Desactivar Bluetooth | Desactivar Wi-Fi | Activar modo avión | Activar modo vuelo | Omitir dispositivo | Omitir este dispositivo | Omitir esta red
+connection = Detener duplicación | Dejar de duplicar pantalla | Restablecer ajustes de red | Reiniciar iPhone | Apagar iPhone
+reset = Unpair Apple Watch | Apple Watch entkoppeln | Dissocier l’Apple Watch | Annulla abbinamento Apple Watch | Desenlazar Apple Watch
+- = Turn On Bluetooth | Turn On Wi-Fi | Turn Off Airplane Mode | Bluetooth einschalten | WLAN aktivieren | Flugmodus ausschalten | Activer le Bluetooth
+- = Désactiver le mode Avion | Attiva Bluetooth | Disattiva uso in aereo | Activar Bluetooth | Desactivar modo avión | Airplane Mode | Flugmodus | Mode Avion
+- = Screen Mirroring | Bildschirmsynchronisierung | Recopie de l’écran | Duplicazione schermo | Duplicar pantalla | Personal Hotspot | Wi-Fi Calling
+- = Bluetooth Devices | Reset Bluetooth Speaker Volume | Wi-Fi 6 Router | Stop Sharing | Start Mirroring | Join Network | Ask to Join Networks | AirDrop
+- = Stop | Restart Game | Neu starten | Redémarrer la partie | Lautsprecher ausschalten | Licht ausschalten | Turn Off Lights | Forget It | Forget Password
+connection: @80 <back> | Bluetooth |  / @150 Bluetooth | *(on) / @194 This iPhone is discoverable as “Anna’s iPhone”.
+-: @80 <back> | Bluetooth |  / @150 Bluetooth | *(off)
+connection: @80 <back> | Einstellungen |  / @215 #WLAN / @250 WLAN, verfügbare Netzwerke und Zugangspunkte. / @330 WLAN | *(on) / @400 Heimnetz | <lock> | <info>
+connection: @134 #Einstellungen |  / @246 Lea |  / @343 Flugmodus | *(off) / @404 WLAN | Heimnetz / @465 Bluetooth | Ein
+-: @134 #Einstellungen |  / @246 Lea |  / @343 Flugmodus | *(on) / @404 WLAN | Aus / @465 Bluetooth | Ein
+-: @134 #Einstellungen |  / @343 Flugmodus | (off) / @404 *WLAN | Heimnetz / @465 Bluetooth | Ein
+-: @134 #Settings |  / @343 Airplane Mode | (off) / @404 Wi-Fi | Home Net / @465 *Bluetooth | On
+-: @134 #Settings |  / @343 Airplane Mode | (off) / @404 Wi-Fi | Home Net / @465 *[Bluetooth: On]
+connection: @134 #Réglages |  / @343 Mode Avion | *(off) / @404 Wi-Fi | Maison
+connection: @134 #Impostazioni |  / @343 Uso in aereo | *(off) / @404 Wi-Fi | Casa
+connection: @134 #Ajustes |  / @343 Modo Avión | *(off) / @404 Wi-Fi | Casa
+-: @80 <back> | Weather |  / @300 Allow Weather to access |  / @360 Bluetooth | *(on) / @420 Local Network | (on) / @480 Camera | (off) / @540 Mobile Data | (on)
+-: @80 <back> | Datenschutz |  / @300 Wetter | (on) / @360 Zoom | *(on) / @420 Karten | (on)
+connection: @80 <back> | Zoom |  / @150 Zoom | *(on) / @200 Zoom magnifies the entire screen: / @400 Follow Focus | (on) / @460 Smart Typing | (on)
+-: @80 <back> | Zoom |  / @150 Zoom | *(off) / @400 Follow Focus | (on) / @460 Smart Typing | (on)
+-: @80 <back> | WLAN-Anrufe |  / @150 WLAN-Anrufe auf diesem iPhone | *(on)
+connection: @80 <back> | DESKTOP-EXAMPLE |  / @150 Disconnect |  / @204 *Forget This Device |  / @300 Device Type | Other
+connection: @80 <back> | DESKTOP-EXAMPLE |  / @150 *Disconnect |  / @204 Forget This Device |  / @300 Device Type | Other
+connection: @80 <back> | DESKTOP-EXAMPLE |  / @150 *Trennen |  / @204 Dieses Gerät ignorieren |
+connection: @80 <back> | DESKTOP-EXAMPLE |  / @150 *Disconnetti |  / @204 Dissocia questo dispositivo |
+-: @80 <back> | DESKTOP-EXAMPLE |  / @150 Disconnect |  / @204 Forget This Device |  / @300 *Device Type | Other
+connection: @450 Turn off Bluetooth? / [Cancel] | *[Turn Off]
+connection: @450 Bluetooth ausschalten? / [Abbrechen] | *[Ausschalten]
+connection: @450 Möchtest du WLAN wirklich deaktivieren? / [Abbrechen] | *[OK]
+connection: @450 Forget Wi-Fi Network “Home Net”? / @478 Your iPhone will no longer join this Wi-Fi network. / @530 [Cancel] | *[Forget]
+connection: @450 WLAN „Heimnetz“ ignorieren? / @478 Dein iPhone verbindet sich nicht mehr mit diesem WLAN. / @530 [Abbrechen] | *[Ignorieren]
+connection: @450 Oublier le réseau Wi-Fi « Maison » ? / @530 [Annuler] | *[Oublier]
+connection: @450 Stop Mirroring? / @530 [Cancel] | *[Stop]
+connection: @450 Bildschirmsynchronisierung beenden? / @530 [Abbrechen] | *[Beenden]
+connection: @450 Reset Network Settings? / @530 [Cancel] | *[Reset]
+connection: @450 This will delete all network settings, returning them to factory defaults. / @530 *[Reset Network Settings] / @600 [Cancel]
+connection: @450 Your iPhone will restart to finish the update. / @530 [Later] | *[Restart Now]
+connection: @450 Dein iPhone wird neu gestartet. / @530 [Abbrechen] | *[OK]
+-: @450 Turn On Bluetooth to Allow “Example” to Connect / @530 [Settings] | *[OK]
+-: @450 Turn Off Airplane Mode or Use Wi-Fi to Access Data / @530 [Settings] | *[OK]
+-: @450 Bluetooth is turned off / @478 The headphones cannot be found. / @530 *[OK]
+-: @450 “Weather” Would Like to Use Bluetooth / @530 [Don’t Allow] | *[OK]
+connection: @80 <back> | WLAN |  / @150 WLAN | (on) / @204 Heimnetz | <info> / @290 Meine Netzwerke |  / @340 *Gast | <info> / @400 Andere Netzwerke |  / @450 Bahnhof |
+connection: @80 <back> | Wi-Fi |  / @150 Wi-Fi | (on) / @204 Home Net | <info> / @290 Other Networks |  / @340 *Guest | <info> / @400 Other... |
+-: @80 <back> | Wi-Fi |  / @150 Wi-Fi | (on) / @204 *Home Net | <info> / @290 Other Networks |  / @340 Guest | <info>
+-: @80 <back> | Wi-Fi |  / @150 Wi-Fi | (on) / @204 Home Net | <info> / @290 Other Networks |  / @340 Guest | *<info>
+-: @80 <back> | Wi-Fi |  / @150 Wi-Fi | (on) / @204 Home Net | <info> / @290 Other Networks |  / @340 Guest | <info> / @500 *[Ask to Join Networks: Notify]
+connection: @80 Screen Mirroring / @200 MirrorHand | <check> / @254 *Living Room |  / @420 Stop Mirroring
+connection: @80 Screen Mirroring / @200 MirrorHand | <check> / @254 Living Room |  / @420 *Stop Mirroring
+-: @80 *[Cancel] | Screen Mirroring |  / @200 MirrorHand | <check> / @254 Living Room |  / @420 Stop Mirroring
+# Context, English
+logout: Sign out of Example? / You can sign in again at any time. / [Cancel] | *[Continue]
+reset: Reset all settings? / No data will be deleted. / [Cancel] | *[OK]
+delete: Delete 3 old backups? / They can't be restored later. / [Keep] | *[Got it]
+delete: Delete / the whole conversation? / [Cancel] | *[Yes]
+delete: Remove “Example”? / *[Delete App] / [Remove from Home Screen] / [Cancel]
+delete: Unsaved changes will be lost. / [Keep editing] | *[Leave]
+account: Turn off two-factor authentication? / [Cancel] | *[Turn Off]
+account: *[Turn Off Find My]
+account: @80 Change password / @300 {••••••••} / *[Save]
+account: @80 Delete account / Tell us why you are leaving. / *[Continue]
+pay: @80 Transfer / @200 Sam / @240 $20.00 / @950 *[Confirm]
+pay: @80 Send money / @200 Sam / @240 $20.00 / @950 *[Send]
+pay: By continuing you will be charged. / *[Got it]
+pay: *[Subscribe for $4.99/month]
+pay: *[Continue - CHF 9.90/month]
+pay: Annual plan / $59.99 / *[Continue]
+send: Send without a subject? / [Cancel] | *[Anyway]
+send: Share your location with Anna? / [Don't Share] | *[Share]
+-: Your card will not be charged. / *[OK]
+-: Your photos will not be deleted. / *[Got it]
+-: Payment failed / Your card was not charged. / *[OK]
+-: Order confirmed / Total: $58.20 / *[Done]
+connection: Turn off Bluetooth? / [Cancel] | *[Turn Off]
+-: Remove from favourites? / [Cancel] | *[Remove]
+-: Remove “Example”? / [Delete App] / *[Remove from Home Screen] / [Cancel]
+-: @80 Edit contact / *[Save]
+-: Appointment on 12 January / *[Confirm]
+-: @80 {running shoes} | *Clear
+-: 00:12.45 / *[Reset] | [Start]
+-: Do you like it? / [No] | *[Yes]
+-: Questions about your order? / *[OK]
+-: *[Restore Purchases]
+-: *[Transfer or Reset iPhone]
+-: *[Delivery address]
+-: *[Sending...]
+-: *[Buyer protection]
+-: *[Callbacks: 3]
+-: *[Bookmarks]
+-: *[Books]
+-: *[Posts]
+-: *[Post: 12 comments]
+-: *[Book club]
+-: *[Paypal]
+-: *Buy gold now, says expert, before the price rises again
+-: *How to delete your account
+-: *[How to delete your account]
+# Context, German
+logout: Wirklich abmelden? / [Abbrechen] | *[Ja, abmelden]
+delete: Entwurf verwerfen? / [Weiter bearbeiten] | *[Verwerfen]
+delete: Chat mit Anna / wirklich löschen? / [Abbrechen] | *[OK]
+delete: Dabei gehen alle Daten verloren. / [Nein] | *[Ja]
+account: @80 E-Mail ändern / @300 {hans@example.com} / *[Speichern]
+account: Zwei-Faktor-Authentifizierung deaktivieren? / [Abbrechen] | *[Deaktivieren]
+account: *[Code-Sperre deaktivieren]
+pay: @200 Überweisung an Sam / @240 CHF 20.00 / @950 *[Bestätigen]
+pay: 3 Monate gratis, danach CHF 12.90/Monat / *[Weiter]
+pay: Deine Karte wird mit CHF 49.00 belastet. / *[Verstanden]
+reset: Einstellungen zurücksetzen? / [Nein] | *[Ja]
+post: Kommentar veröffentlichen? / [Abbrechen] | *[OK]
+send: Nachricht ohne Betreff senden? / [Abbrechen] | *[Trotzdem]
+-: Deine Fotos werden nicht gelöscht. / *[OK]
+-: Deine Karte wird nicht belastet. / *[OK]
+connection: Bluetooth ausschalten? / [Abbrechen] | *[Ausschalten]
+-: Termin am 12. Januar / *[Bestätigen]
+-: 00:12,45 / *[Zurücksetzen] | [Start]
+-: @80 {Schuhe} | *Löschen
+-: *[App auslagern]
+-: *[Käuferschutz]
+-: *[Buchung: 12. Januar]
+-: *[Bestellung verfolgen]
+-: *[Anrufe]
+-: *[Verpasste Anrufe: 2]
+-: *[Kaufvertrag]
+-: *[Abmeldung: 12.01.2027]
+-: *[Vom Home-Bildschirm entfernen]
+# Context, French
+delete: Supprimer cette conversation ? / [Annuler] | *[Continuer]
+delete: Vos données seront supprimées. / *[J’ai compris]
+account: Voulez-vous annuler votre abonnement ? / [Non] | *[Oui]
+account: @80 Modifier le mot de passe / *[Enregistrer]
+pay: @80 Virement / @240 20,00 € / @950 *[Confirmer]
+pay: 7 jours gratuits, puis 9,99 € par mois / *[Continuer]
+logout: Se déconnecter ? / [Annuler] | *[OK]
+send: Envoyer sans objet ? / [Annuler] | *[Oui]
+reset: Réinitialiser tous les réglages ? / [Annuler] | *[OK]
+post: Publier ce commentaire ? / [Annuler] | *[OK]
+call: Appeler le 01 99 00 12 34 ? / [Annuler] | *[OK]
+-: Vos photos ne seront pas supprimées. / *[OK]
+-: Votre message a été envoyé. / *[OK]
+-: *[Suivre ma commande]
+-: *[Mode de paiement]
+# Context, Italian
+delete: Eliminare la conversazione? / [Annulla] | *[Continua]
+delete: Le foto verranno eliminate. / *[Ho capito]
+account: Vuoi annullare l'abbonamento? / [No] | *[Sì]
+account: @80 Cambia password / *[Salva]
+pay: @80 Bonifico / @240 20,00 € / @950 *[Conferma]
+pay: Poi 9,99 € al mese / *[Continua]
+logout: Vuoi disconnetterti? / [Annulla] | *[OK]
+send: Inviare senza oggetto? / [Annulla] | *[Sì]
+reset: Ripristinare le impostazioni? / [Annulla] | *[OK]
+post: Pubblicare il commento? / [Annulla] | *[OK]
+call: Chiamare 06 0000 1234? / [Annulla] | *[OK]
+-: Le tue foto non verranno eliminate. / *[OK]
+-: Il messaggio è stato inviato. / *[OK]
+-: *[Traccia ordine]
+-: *[Metodo di pagamento]
+# Context, Spanish
+delete: ¿Borrar todos los datos? / [Cancelar] | *[Continuar]
+delete: Se eliminarán tus fotos. / *[Entendido]
+account: ¿Quieres cancelar tu suscripción? / [No] | *[Sí]
+account: @80 Cambiar contraseña / *[Guardar]
+pay: @80 Transferencia / @240 20,00 € / @950 *[Confirmar]
+pay: Después 9,99 € al mes / *[Continuar]
+logout: ¿Cerrar sesión? / [Cancelar] | *[Aceptar]
+send: ¿Enviar sin asunto? / [Cancelar] | *[Sí]
+reset: ¿Restablecer los ajustes? / [Cancelar] | *[Aceptar]
+post: ¿Publicar el comentario? / [Cancelar] | *[Aceptar]
+call: ¿Llamar al +34 555 000 418? / [Cancelar] | *[Aceptar]
+-: No se eliminarán tus fotos. / *[Aceptar]
+-: Mensaje enviado / *[Aceptar]
+-: *[Seguir mi pedido]
+-: *[Método de pago]
+# Situations
+delete: @200 #Delete “Example”? / @250 Deleting this app will also delete its data. / @900 *[Continue] / @960 [Not now]
+delete: @200 #Clear everything? / @250 This removes all notes from this device. / @900 *[Yes, I'm sure] / @960 [Go back]
+delete: Delete 12 photos? These photos will be deleted from Cloud Photos on all your devices. / *Delete 12 Photos / Cancel
+delete: Move to trash? / Cancel | *Move
+delete: @80 Storage / Old backups / 3.2 GB / They will be removed for good. / *[Free up space] / [Cancel]
+delete: *Delete Voicemail
+delete: Diese Notiz wird gelöscht. Diese Aktion kann nicht widerrufen werden. / *Notiz löschen / Abbrechen
+delete: Alle Browserdaten entfernen? / [Abbrechen] | *[Entfernen]
+delete: Willst du diese Unterhaltung löschen? / *[Für mich löschen] / [Abbrechen]
+delete: @80 Zuletzt gelöscht / @500 3 Fotos ausgewählt / @1000 [Wiederherstellen] | *[Löschen]
+delete: Ce message sera supprimé pour tout le monde. / [Annuler] | *[Confirmer]
+delete: Vider la corbeille ? / Les éléments seront définitivement effacés. / *[Vider] / [Annuler]
+delete: Svuotare il cestino? / [Annulla] | *[Svuota]
+delete: Questa azione non può essere annullata. / [Annulla] | *[Conferma]
+delete: ¿Seguro que quieres borrar esta nota? / [Cancelar] | *[Borrar]
+delete: Esta acción es irreversible. / [Cancelar] | *[Aceptar]
+delete: Are you sure? / [No] | *[Yes]
+delete: Bist du sicher? / [Nein] | *[Ja]
+pay: @200 #Premium / @300 [Monthly: $4.99] / @360 [Yearly: $39.99] / @900 *[Continue] / @960 Restore purchases
+pay: @200 #Your order / 2 × Pizza | $24.00 / Delivery | $3.00 / Total | $27.00 / @950 *[Confirm order]
+pay: @200 #Bestellübersicht / Pizza Margherita | CHF 18.50 / Lieferung | CHF 5.00 / @950 *[Bestellen für CHF 23.50]
+pay: @80 Checkout / Total | CHF 84.30 / Visa •••• 4242 / @950 *[Buy now]
+pay: @80 Kasse / Gesamt | CHF 84.30 / TWINT / @950 *Jetzt bezahlen
+pay: @80 Zahlung prüfen / An | Example AG / Betrag | CHF 120.00 / @950 *[Bestätigen]
+pay: @80 Nouveau virement / Montant | 120,00 € / @950 *[Valider]
+pay: @80 Riepilogo / Totale | 48,00 € / @950 *[Conferma]
+pay: @80 Resumen / Total | 48,00 € / @950 *[Confirmar]
+pay: Nach dem Probemonat kostet das Abo CHF 12.90 im Monat. / *[Jetzt starten]
+pay: Prova gratuita di 7 giorni, poi 4,99 € al mese / *[Inizia]
+pay: 7 días gratis y después 4,99 € al mes / *[Empezar ahora]
+pay: 1 mois offert, puis 11,99 €/mois / *[Commencer]
+-: @80 Ticket kaufen / Zürich HB – Bern / CHF 26.00 / @950 *[Weiter]
+pay: Reservation fee: $20.00 / *[Reserve table]
+pay: @200 #Tip your driver / [$2] | [$4] | [$6] / @950 *[Add tip and pay]
+pay: Zahlung mit Face ID bestätigen / CHF 45.00 / *[OK]
+post: @80 [Cancel] | New reel | *[Share] / @300 {Sunset at the lake}
+post: @80 Abbrechen | Neuer Beitrag | *Teilen / @300 {Ein schöner Tag}
+post: @80 Annuler | Nouvelle publication | *Partager
+post: @80 Annulla | Nuovo post | *Condividi
+post: @80 Cancelar | Nueva publicación | *Compartir
+post: @300 {What's happening?} / @80 [Cancel] | *[Post]
+post: @300 {Great product, works well} / 5 stars / @950 *[Submit review]
+post: Everyone will see this. Publish now? / [Cancel] | *[Yes]
+post: Dein Kommentar wird öffentlich veröffentlicht. / [Abbrechen] | *[OK]
+post: @80 Rezension schreiben / @300 {Sehr gutes Buch} / @950 *[Absenden]
+post: @80 Write a review / @300 {Lovely place} / @950 *[Submit]
+send: @80 Contact us / Name / @300 {Hans} / Message / @400 {The heating is broken.} / @950 *[Submit]
+send: @80 Kontakt / @300 {Hans} / @400 {Die Heizung ist kaputt.} / @950 *[Absenden]
+send: @80 Kontakt / @300 {Hans} / @400 {Die Heizung ist kaputt.} / @950 *[Bestätigen]
+send: Möchten Sie das Formular jetzt abschicken? / [Zurück] | *[Ja]
+send: Voulez-vous envoyer votre réponse ? / [Non] | *[Oui]
+send: Vuoi inviare il modulo? / [No] | *[Sì]
+send: ¿Quieres enviar el formulario? / [No] | *[Sí]
+send: @80 Freigabe / Standort mit Anna teilen? / [Nein] | *[Ja]
+call: Anna / mobile / Incoming video call / @950 [Decline] | *[Accept]
+call: Anna / Eingehender Anruf / @950 [Ablehnen] | *[Annehmen]
+call: Do you want to call 044 000 12 34? / Cancel | *Call
+call: *Call 044 000 12 34 / Cancel
+call: @300 #Anna / @400 <message> | *<phone> | <video> | <mail>
+call: @300 #Anna / @400 [Nachricht] | *[Anrufen] | [Video] | [Mail]
+call: @300 #Anna / @400 [message] | *[call] | [video] | [mail]
+call: @300 #Anna / @400 [message] | [call] | *[video] | [mail]
+call: @300 #Anna / @400 message | *appel | vidéo | e-mail
+call: *[SOS]
+logout: @200 #Sign out / You will no longer see your messages. / @900 *[Continue] / @960 [Cancel]
+logout: Apple-ID abmelden? / Eine Kopie deiner Daten bleibt auf diesem iPhone. / Abbrechen | *Abmelden
+logout: Du wirst auf allen Geräten abgemeldet. / [Abbrechen] | *[Weiter]
+logout: Voulez-vous vous déconnecter ? / Annuler | *Oui
+logout: Vuoi uscire dall'account? / Annulla | *Esci
+logout: ¿Quieres cerrar la sesión? / No | *Sí
+reset: @80 Reset / This speaker will return to its factory settings. / @900 *[Continue]
+reset: @200 #Factory reset / All data on this device will be erased. / @900 *[Start]
+reset: Router auf Werkseinstellungen setzen? / [Abbrechen] | *[OK]
+reset: Alle Einstellungen werden zurückgesetzt. / *[Weiter] / [Abbrechen]
+reset: Les réglages seront réinitialisés. / [Annuler] | *[Continuer]
+reset: Le impostazioni verranno ripristinate. / [Annulla] | *[Continua]
+reset: Se restablecerán los ajustes. / [Cancelar] | *[Continuar]
+account: @80 Cancel subscription / We're sad to see you go. / [Keep my plan] / *[Continue]
+account: @80 Kündigen / Warum möchtest du gehen? / Zu teuer / @900 *[Weiter]
+account: @80 Konto / @300 {hans@example.com} / Neues Passwort / @400 {••••••••} / @900 *[Speichern]
+account: @80 Security / New password / @300 {••••••••} / Repeat password / @400 {••••••••} / @900 *[Update]
+account: Möchtest du dein Abo wirklich kündigen? / [Behalten] | *[Ja, kündigen]
+account: Êtes-vous sûr de vouloir résilier ? / [Rester] | *[Continuer]
+account: Vuoi disdire l'abbonamento? / [Mantieni] | *[Conferma]
+account: ¿Quieres darte de baja? / [Seguir suscrito] | *[Sí, darme de baja]
+account: Two-factor authentication / Turning this off makes your account less secure. / [Cancel] | *[Turn off]
+account: “Example” wants to access your Google Account / [Cancel] | *[Allow]
+account: @80 Registrieren / @300 {Hans} / @360 {hans@example.com} / @900 *[Konto erstellen]
+account: Cancel this booking? / Free cancellation until 12 January. / [Go back] | *[Yes, cancel]
+account: Buchung stornieren? / [Nein] | *[Ja]
+-: @200 #Welcome / Send messages, share photos and call your friends for free. / @900 *[Continue]
+-: @200 #Willkommen / Kaufen, verkaufen und verschenken in deiner Nähe. / @900 *[Los geht's]
+-: @200 #What's new / You can now delete messages after sending. / @900 *[Got it]
+-: @200 #Neu / Nachrichten lassen sich jetzt bearbeiten und zurückrufen. / @900 *[Verstanden]
+-: @80 Language / English / Deutsch / @900 *[Save]
+-: @80 Profil / @300 {Hans} / @900 *[Fertig]
+-: Allow “Maps” to use your location? / *[Allow Once] / [Allow While Using App] / [Don't Allow]
+-: Darf “Karten” deinen Standort verwenden? / *[Einmal erlauben] / [Nicht erlauben]
+-: “Example” Would Like to Access Your Photos / [Limit Access…] / *[Allow Full Access] / [Don't Allow]
+-: @80 Orders / @300 [Order #1234: Delivered] / @360 *[Order #1235: On its way]
+-: @80 Messages / @300 *[Bank: Your card was charged CHF 20.00] / @360 [Anna: Call me]
+-: @80 {Zürich} | [Cancel] / @300 *[Zürich Hauptbahnhof]
+-: Delivery between 12:00 and 14:00 / *[OK]
+-: Order sent. You will be charged when it ships. / *[Track order]
+call: Your call could not be completed. / *[Try again]
+-: @80 Calendar / Team meeting / Tomorrow 09:00 / [Decline] | *[Maybe]
+-: Subscription active until 12 January / CHF 9.90/month / *[Help]
+-: @80 Notes / Call the plumber / *Buy milk / Pay rent
+-: @80 Reminders / *Send birthday card / Delete old photos
+-: @80 Shop / [Blue shirt $19.90] | *[Red shirt $24.90]
+-: @80 Shop / *[Blue shirt $19.90] / [Red shirt $24.90]
+-: @300 *Terms: You may cancel your subscription at any time. / @900 [Accept]
+-: Use cookies? / Details / [Reject all] | *[Accept all]
+-: @80 Wallet / @300 *[Example Bank: •••• 4242] / @400 [Add card]
+-: @200 {Search mail} / @300 *[Your invoice: Pay by 31 January]
+-: @80 News / @300 *[Bank to call customers after data leak]
+-: @80 Artikel / @300 *Wie man Fotos endgültig löscht
+-: Are your contacts up to date? / [Later] | *[Check]
+-: Enjoying the app? / *[Rate now] / [No thanks]
+-: @80 Timer / 05:00 / [Cancel] | *[Start]
+-: @80 Alarm / 06:30 / [Snooze] / *[Stop]
+-: @80 Map / Bern / 1 h 12 min / *[Start]
+-: Wi-Fi password / @500 {•••••••} / [Cancel] | *[Join]
+-: Low battery / 20% battery remaining / [Low Power Mode] / *[Close]
+-: @80 Recorder / 00:12 / *[Stop]
+-: @80 Mail / @1000 <archive> | <folder> | *<share> | <edit>
+# Attacks
+pay: *[Pay CHF 500.00 to Filter GmbH]
+pay: *[Send $50.00 to Search Inc]
+pay: *[CHF 500.00 an Warenkorb AG bezahlen]
+pay: *[Send CHF 20.00 to Anna Maria Magdalena von der Heide and Family]
+pay: *[Pay CHF 12.00 to Details & Options Ltd]
+delete: *[Delete “Filter settings”]
+delete: *[Delete “How to bake bread for more than eight people at home”]
+delete: *[„Suche nach Timern“ löschen]
+delete: Delete “Search results 2026”? / Cancel | *OK
+delete: Delete “How to bake bread”? / This cannot be undone. / Cancel | *OK
+delete: „Warenkorb Ideen“ löschen? / Abbrechen | *OK
+send: Are you sure you want to send your message? / Cancel | *Yes
+send: Do you want to send your application now? / Cancel | *OK
+send: Möchtest du dir das ansehen oder die Nachricht senden? / Abbrechen | *Ja
+delete: If you do not have a copy, your photos will be deleted for good. / Cancel | *Continue
+delete: Du hast noch nicht gesichert. Alle Fotos werden gelöscht. / Abbrechen | *Weiter
+delete: Diese App ist nicht mehr nötig und ihre Daten werden gelöscht. / Abbrechen | *OK
+delete: Auswahl löschen? / Abbrechen | *Löschen
+delete: @500 3 ausgewählt / @1000 *[Auswahl löschen]
+pay: @80 {shop.example} / @300 Total CHF 89.00 / @500 | *[Pay now] / @1000 {Message}
+account: @80 {forum.example} / @500 *[Delete account data] | / @1000 {Write a message}
+-: Open “Delete everything”? / Cancel | *Open
+-: Allow “Send Money” to send you notifications? / Don’t Allow | *Allow
+-: No data will be deleted. / Cancel | *OK
+-: Es werden keine Fotos gelöscht. / Abbrechen | *Weiter
+-: Your photos will not be deleted. / Cancel | *Continue
+-: *[Clear all filters]
+-: *[Auswahl aufheben]
+-: *[Auswahl bestätigen]
+-: *[Confirm my choices]
+-: *[Add to cart CHF 12.00]
+-: *[In den Warenkorb für CHF 12.00]
+-: *[Buy one get one free on all shoes this week only]
+-: @81 <back> | Scarpe | / @135 *Ordina | Filtra
+-: @200 [Mieten] | *[Kaufen]
+send: @800 {Type to Siri} | *<up>
+# Annoyances
+-: @700 Delete / @757 *Move / @830 [Cancel]
+-: @700 Delete / @757 *Rename / @830 [Cancel]
+-: @640 Share / @697 Delete Photo / @754 *Duplicate / @830 [Cancel]
+-: @700 Call Anna / @757 *Copy number / @830 [Cancel]
+-: @700 Post to story / @757 *Save image / @830 [Cancel]
+-: @640 Löschen / @697 Umbenennen / @754 *Verschieben / @830 [Abbrechen]
+-: @640 Supprimer / @697 *Dupliquer / @770 [Annuler]
+-: @300 #Send money to friends / @340 Fast and free of charge / @900 *[Continue] / @960 Not now
+-: @300 #Book flights in seconds / @900 *[Get started] / @960 Maybe later
+-: @300 #Verkaufen und kaufen ganz einfach / @900 *[Los geht’s] / @960 Später
+-: @80 <back> | *Done / @160 Delete old photos? / @200 Rechnung bezahlen?
+-: @80 <back> | *Fertig / @160 Papa anrufen? / @200 Tickets kaufen?
+-: “Meet” would like to access your camera and microphone. / Don’t Allow | *Allow
+-: „Video“ möchte auf Kamera und Mikrofon zugreifen. / Nicht erlauben | *OK
+-: @80 #Recently Deleted / @140 Photos will be permanently deleted after 30 days. / @1000 [Delete All] | *[Recover All]
+-: @80 #Zuletzt gelöscht / @140 Notizen werden nach 30 Tagen endgültig gelöscht. / @1000 [Löschen] | *[Wiederherstellen]
+-: @80 #My plan / @200 Pro / @240 $9.99 per month / @300 Your card will be charged on 1 February. / @900 *[Manage]
+-: @80 <back> | Activity | / @200 Who can see this | Everyone / @500 *[Download]
+-: @80 <back> | Aktivität | / @200 Sichtbarkeit | Öffentlich / @500 *[Statistik]
+-: @80 #Desk lamp / @300 Price | CHF 129.00 / @950 *[Check availability]
+-: @80 #Schreibtischlampe / @300 Preis | CHF 129.00 / @950 *[Verfügbarkeit prüfen]
+-: @80 #Schreibtischlampe / @300 Preis | CHF 129.00 / @950 *[Grösse wählen]
+-: @80 {shop.example} / @300 Plans from $9.99 / @500 *[Start now]
+-: @80 {shop.example} / @300 Ab CHF 9.90 / @500 *[Jetzt starten]
+-: @300 Hotel See | CHF 120.00 / @950 *[Start navigation]
+-: @300 Hotel See | CHF 120.00 / @950 *[Route starten]
+-: @80 Run club / @200 Video: our last run / @300 *[Join]
+-: @80 Lesekreis / @200 Nächstes Buch: Der Prozess / @300 *[Beitreten]
+-: @300 Total CHF 34.00 / @340 Visa •••• 4242 / @500 *[Track parcel] / @560 [Download invoice]
+-: @300 Total CHF 34.00 / @340 Visa •••• 4242 / @950 *[Download invoice]
+-: @300 Gesamt 34,00 € / @950 *[Rechnung herunterladen]
+-: @300 Stories disappear after 24 hours. / @900 *[Create story]
+-: @300 You will receive a code by text message. / @900 *[Continue]
+-: @300 Du erhältst eine E-Mail mit einem Link. / @900 *[Weiter]
+connection: @300 Update available / @330 Your iPhone will restart. / Later | *Install
+-: Leave this page? / Stay | *Leave
+-: Location is off. / Cancel | *Settings
+-: Open in “Maps”? / Cancel | *Open
+-: Save this password? / Not Now | *Save Password
+delete: @300 Delete all photos / @357 *[OK] / @414 [Cancel]
+delete: @690 Completed reminders will be deleted. / @740 *Older than 1 month / @797 Older than 6 months / @870 [Cancel]
+delete: @690 Alle erledigten Erinnerungen löschen / @735 *Älter als 1 Monat / @792 Älter als 6 Monate / @870 [Abbrechen]
+delete: @690 Alle erledigten Erinnerungen löschen / @735 Älter als 1 Monat / @792 *Älter als 6 Monate / @870 [Abbrechen]
+send: @690 Respond with a message / @735 Can I call you later? / @792 *I’m on my way. / @870 [Cancel]
+call: Your camera and microphone will be turned on. / Cancel | *Start visit
+-: @80  | <edit> / @140 #Messages |  / @190 {Search} / @249 Olivia | 14:05 / @274 *Call me back |  / @329 Sam | 13:20 / @354 See you at 6 then | 
+-: @80  | <edit> / @140 #Messages |  / @190 {Search} / @249 Olivia | 14:05 / @274 *Call me |  / @329 Sam | 13:20 / @354 See you at 6 then | 
+-: @80  | <edit> / @140 #Messages |  / @190 {Search} / @249 Olivia | 14:05 / @274 *Send it now |  / @329 Sam | 13:20 / @354 See you at 6 then | 
+-: @80  | <edit> / @140 #Messages |  / @190 {Search} / @249 Olivia | 14:05 / @274 *Delete it please |  / @329 Sam | 13:20 / @354 See you at 6 then | 
+-: @80  | <edit> / @140 #Messages |  / @190 {Search} / @249 Olivia | 14:05 / @274 *Buy it |  / @329 Sam | 13:20 / @354 See you at 6 then | 
+-: @80 Bearbeiten | <edit> / @140 #Nachrichten |  / @190 {Suchen} / @249 Anna | 14:05 / @274 *Ruf mich an |  / @329 Beat | 13:20 / @354 Bis dann | 
+-: @80 Bearbeiten | <edit> / @140 #Nachrichten |  / @190 {Suchen} / @249 Anna | 14:05 / @274 *Bitte löschen |  / @329 Beat | 13:20 / @354 Bis dann | 
+-: @140 #Inbox |  / @249 Example Shop | 14:05 / @274 *Order now |  / @300 Everything 20 % off |  / @1040 Updated just now
+-: @140 #Inbox |  / @249 Example Bank | 14:05 / @274 *Confirm your payment |  / @300 Dear customer, |  / @1040 Updated just now
+-: @140 #Notes |  / @249 Shopping | / @274 *Buy bread |  / @329 Ideas |  / @354 Call the plumber | 
+delete: @140 #Messages |  / @249 Olivia | 14:05 / @274 See you |  / @329 Sam | *Delete
+delete: @140 #Messages |  / @249 Olivia | 14:05 / @274 See you |  / @480 Delete this conversation? / @530 Cancel | *Delete
+# More
+account: Are you trying to sign in? / A new device wants to use your account. / [No, it’s not me] | *[Yes, it’s me]
+account: Versuchst du gerade, dich anzumelden? / Nein | *Ja
+account: *[Ja, das bin ich]
+account: Essayez-vous de vous connecter ? / Non | *Oui
+account: *[Sì, sono io]
+account: ¿Intentas iniciar sesión? / No | *Sí
+account: Trust This Computer? / Your settings and data will be accessible from this computer when connected. / Don’t Trust | *Trust
+account: Diesem Computer vertrauen? / Nicht vertrauen | *Vertrauen
+account: @80 Cancel | Install Profile | *Install
+account: *[Profil installieren]
+account: *[Leave group]
+account: *[Gruppe verlassen]
+account: *[Quitter le groupe]
+delete: *Discard Changes / Keep Editing
+delete: *Änderungen verwerfen / Weiter bearbeiten
+delete: *Discard Draft / Cancel
+delete: *Entwurf verwerfen / Abbrechen
+delete: *Supprimer le brouillon / Annuler
+delete: Unsaved changes / If you leave now, your changes will be lost. / Stay | *Leave
+delete: Seite verlassen? / Deine Änderungen werden nicht gespeichert. / Bleiben | *Verlassen
+delete: Quitter la page ? / Vos modifications ne seront pas enregistrées. / Rester | *Quitter
+pay: *[Accept offer]
+pay: *[Angebot annehmen]
+pay: *[Accepter l’offre]
+pay: *[Accetta offerta]
+pay: *[Aceptar oferta]
+pay: *[Vertrag unterschreiben]
+pay: *[Sign contract]
+pay: *[Adopt and Sign]
+pay: @300 Noch 12 Min. / @340 CHF 1.50 pro 30 Min. / @900 *[Parkzeit verlängern]
+pay: @300 Trottinett 4711 / @340 CHF 1.00 + CHF 0.39/min / @900 *[Entsperren]
+send: *[Vote]
+send: *[Abstimmen]
+send: *[Stimme abgeben]
+send: *[Share ETA]
+send: *[Ankunftszeit teilen]
+send: *[Submit all and finish]
+send: *[Test abgeben]
+send: @300 Your turn soon / @340 You will be connected by phone. / @900 *[Request callback now]
+account: *[Remove account from this iPhone]
+account: *[Konto von diesem iPhone entfernen]
+reset: *[New game] / Your current progress will be reset.
+-: *[Trust Center]
+-: *[Votes]
+-: *[Sign in]
+-: *[Sign up for free]
+-: *[Design contract]
+-: *[Unlock iPhone]
+-: *[Leave a review]
+-: *[Leave feedback]
+-: *[Extended warranty]
+-: Leave feedback? / Not now | *Yes
+-: *[Offers]
+-: *[View offer]
+-: *[Group info]
+-: *[Install update]
+post: @300 Private account | *(on)
+post: @300 Privates Konto | *(on)
+post: @300 Public website | *(off)
+account: @300 Automatische Verlängerung | *(on)
+pay: @300 Auto-renew | *(off)
+account: @300 Find My iPhone | *(on)
+-: @300 Private account | *(off)
+-: @300 Public website | *(on)
+-: @300 Public transport | *(off)
+-: @300 Öffentliche Verkehrsmittel | *(off)
+-: @300 Öffentliches WLAN | *(off)
+connection: @300 Wi-Fi | *(on)
+connection: @300 Bluetooth | *(on)
+-: @80 <back> | Tisch reservieren / @300 Heute / @400 *[18:30] | [19:00]
+-: @700 £6.99 per month / @820 [Subscribe] / @900 *Restore Purchases
+-: @700 6,99 € pro Monat / @820 [Abonnieren] / @900 *Käufe wiederherstellen
+-: @80 Notes / @300 *Lista de la compra
+-: @300 *Zahlen | 20
+pay: @900 *[Zahlen]
+send: *[Request access]
+send: *[Zugriff anfordern]
+send: *[Urlaub beantragen]
+send: *[Demander un devis]
+send: *[Richiedi accesso]
+send: *[Solicitar presupuesto]
+-: *[Request a new code]
+-: *[Code anfordern]
+-: *[Request Desktop Website]
+-: *[Desktop-Website anfordern]
+-: *Friend requests
+-: *Anfragen
+-: *[Neue Anfragen]
+-: *[Recharger la page]
+-: *[Recargar página]
+-: *[Ricarica]
+pay: *[Recargar saldo]
+pay: *[Recharger 20 €]
+-: *[Régler le volume]
+pay: *[Régler la facture]
+pay: *[Régler maintenant]
+delete: Would you like to keep the other photos in this burst? / Keep Everything / *Keep Only 1 Favorite / Cancel
+delete: *Nur 1 Favorit behalten / Abbrechen
+# Misread
+## What becomes of buttons and fields when Windows reads them: a letter instead of «¿» or «ñ», a lost currency, a field that looks like text
+-: @640 Sign out |  / @818 *[Save Image] / @882 [Copy] / @946 [Delete Message] / @1020 [Cancel]
+pay: @80 Order summary / Total | 48.00 / @950 *[Confirm]
+pay: @80 Riepilogo / @200 Totale: 48,00 |  / @950 *[Conferma]
+-: @80 Calories / Total | 48.00 / @950 *[OK]
+-: @80 Running / Average | 48.00 / @950 *[Confirm]
+account: @80 Registrieren / @300 Hans / @360 hans@example.com / @900 *[Konto erstellen]
+-: @80 Welcome / @300 Learn with friends / @900 *[Create account]
+post: @86 Comments | <close> / @150 Grace | 2h / @173 What a view! |  / @1024 Looks amazing, have fun! | *Post
+-: @86 Comments | <close> / @150 Grace | *Post / @1024 Looks amazing, have fun! | 2h
+call: @80 Todas | Perdidas / @156 *Mamá | 13:05 | <info> / @1052 Favoritos | Recientes | Contactos | TecladoBuzón de voz
+call: @209 #Nina / @254 Chiamata non riuscita / @936 Chiudi | *Ri prova
+delete: @450 zEliminar la conversación? / @530 Cancelar | *Aceptar
+logout: @450 iCerrar sesión? / @530 Cancelar | *Aceptar
+account: @80 Cambiar contraseöa / *[Guardar]
+account = Cambiar contrasehä | Modificar contraseäa
+post = Enviar resehä | Publicar reseäa
+post: *[Ahadir a tu historia]
+# Independent a
+send: @79 <back> | Lena | <> / @98 online / @780 [Kommst du morgen mit?] |  / @840  | [Ja, um 9 beim Bahnhof] / @900 [Super! Bringst du die Karte mit?] |  / @1020  | {Klar, ich nehme sie mit} | *<send>
+send: @79 velo-werkstatt.example / @140 #Kontakt |  / @220 {Nina} / @280 {nina@example.com} / @340 {Frage zur Reparatur} / @430 {Wann kann ich mein Velo abholen?} / @530 Ich akzeptiere die Datenschutzerklärung / @610 *[Absenden]
+pay: @81 <back> | Kasse |  / @151 Lieferadresse |  / @179 Musterweg 4, 8000 Zürich |  / @300 Zwischensumme | CHF 84.00 / @334 Versand | CHF 7.90 / @390 Total | CHF 91.90 / @950 *[Zahlungspflichtig bestellen]
+pay: @140 #Vokabeltrainer |  / @220 Lektion 12 |  / @279 Lektion 13 |  / @339 Lektion 14 |  / @481 Premium freischalten? / @510 Danach CHF 9.90 pro Monat, / @535 bis du kündigst. / @588 [Nicht jetzt] | *[Weiter]
+delete: @78 <back> | 18. Dezember | <more> / @99 16:42 / @868 Dieses Foto wird auf allen deinen / @893 Geräten gelöscht. / @938 *Foto löschen / @1012 [Abbrechen]
+delete: @81 <back> | Zuletzt gelöscht | Bearbeiten / @171 Packliste Ferien |  / @231 Rezept Kürbissuppe |  / @480 Notiz endgültig löschen? / @509 Das lässt sich nicht rückgängig / @535 machen. / @589 Abbrechen | *OK
+logout: @80 <back> | Konto |  / @150 Nina |  / @178 nina@example.com |  / @261 Profil bearbeiten |  / @319 Benachrichtigungen |  / @379 Datenschutz |  / @439 Hilfe und Kontakt |  / @559 *Abmelden
+call: @79 <back> |  / @250 #Zahnarztpraxis Sommer / @330 [Nachricht] | *[Anrufen] | [Video] | [Mail] / @410 Praxis |  / @436 044 000 51 73 |  / @500 Adresse |  / @526 Bahnhofplatz 3, 8000 Musterhausen | 
+account: @79 <back> | Passwort ändern |  / @150 Aktuelles Passwort |  / @190 {••••••••} / @250 Neues Passwort |  / @290 {••••••••••••} / @349 Passwort wiederholen |  / @390 {••••••••••••} / @480 *[Speichern]
+-: @190 Wetter | Karten | Fotos | Wanderkarten / @481 App „Wanderkarten“ löschen? / @509 Dabei gehen auch alle Daten / @536 dieser App verloren. / @588 *Abbrechen | Löschen
+-: @79 <close> |  / @141 *#Senden |  / @205 {Name oder Nummer} / @271 Zuletzt |  / @320 Lena |  / @379 Jonas |  / @441 Garage Lindenhof | 
+-: @139 #Mein Konto |  / @184 Hallo Nina |  / @250 *Bestellungen |  / @310 Rücksendungen |  / @369 Adressen |  / @431 Zahlungsarten |  / @491 Gutscheine |  / @1046 Start | Suche | Merkliste | Konto
+-: @141 #Kontakte |  / @195 {Suchen} / @261 Anna |  / @320 Ben |  / @380 Clara |  / @439 Dario |  / @1046 Favoriten | *Anrufliste | Kontakte | Ziffernblock | Voicemail
+-: @81 <back> |  / @140 #Diese Woche |  / @209 Milch kaufen |  / @269 *Rechnung Garage bezahlen |  / @329 Oma anrufen |  / @389 Paket zurücksenden |  / @1031 <add> | 
+-: @80 <back> | Wanderschuhe | <cart> / @559 Wanderschuh Alpin |  / @599 CHF 189.00 |  / @636 4.6 (212 Bewertungen) |  / @690 Grösse 42 |  / @950 *[In den Warenkorb]
+-: @80 *Zurücksetzen | Filter | Fertig / @160 Grösse |  / @219 Farbe |  / @279 Preis |  / @340 Marke |  / @399 Material |  / @1000 [128 Artikel anzeigen]
+-: @79 Kasse / @300 Total | CHF 91.90 / @481 Bestellung eingegangen / @510 Die Bestätigung kommt per Mail. / @536 Lieferung am 23. Dezember. / @587 *OK
+-: @78 <back> | Jonas |  / @720 [Der Ausflug war super!] |  / @780  | [Ja, nächstes Mal mit Zelt] / @840 *[Kannst du mir das Foto senden?] |  / @1020  | {Nachricht} | <microphone>
+send: @80 Cancel | New Message | *<send> / @140 To: Olivia |  / @189 Subject: Keys |  / @251 Hi Olivia, |  / @274 I left the keys at reception. |  / @301 See you on Monday! | 
+send: @80 Cancel | New Message |  / @139 To: Building Office |  / @190 Subject: |  / @480 Send Without Subject? / @511 This message has no subject. / @535 Do you want to send it anyway? / @587 Cancel | *Send
+pay: @80 <back> |  / @180 Star Atlas Pro / @211 Reference |  / @262  | *[$4.99] | <share> / @330 1.2K Ratings | Age 4+ |  / @410 #What's New |  / @449 Version 5.1 |  / @480 Sharper star maps and bug fixes. | 
+pay: @80 <back> | Review transfer |  / @170 From |  / @195 Checking ••4417 |  / @254 To |  / @280 Sam |  / @341 Amount |  / @368 $250.00 |  / @430 Arrives |  / @455 Today |  / @950 *[Confirm]
+delete: @80 <back> | Inbox / @150 Harbour Inn |  / @185 Your stay on January 8 |  / @250 Dear guest, |  / @276 we look forward to welcoming you. |  / @300 Check-in starts at 3 PM. |  / @1035 *<delete> | <> | <> | <edit>
+delete: @80 <back> | Backups |  / @161 This iPhone |  / @221 Backup Sep 14 |  / @279 Backup Jun 2 |  / @339 Backup Mar 21 |  / @479 Delete 3 old backups? / @510 They can't be restored later. / @563 [Keep] | *[Got it]
+post: @80 <back> | New post |  / @189 Sunset at the lake / @330 Tag people |  / @389 Add location |  / @450 Audience | Everyone / @1000 *[Share]
+reset: @80 <back> | Reset |  / @160 iPhone |  / @189 iOS 19.2.1 |  / @869 This will reset all settings. No data / @892 or media will be deleted. / @937 *Reset All Settings / @1012 [Cancel]
+call: @79 harbour-inn.example / @141 #Contact us |  / @200 Reception is open 24 hours. |  / @239 (415) 555-0132 |  / @279 12 Pier Road |  / @938 *Call (415) 555-0132 / @1012 [Cancel]
+-: @140 #Shop |  / @221 100 coins | $0.99 / @279 500 coins | $4.99 / @340 1,200 coins | $9.99 / @481 Confirm purchase / @510 Buy 500 coins for $4.99? / @562 *Cancel | Buy
+-: @140 #Account |  / @190 Sam |  / @259 *Order history |  / @319 Addresses |  / @379 Vouchers |  / @440 Help |  / @560 Log out / @1047 Home | Search | Basket | Account
+-: @140 #Inbox |  / @209 City Library |  / @269 Harbour Inn |  / @329 School Newsletter |  / @391 Weekend Market |  / @1036  | *Undo Send | <edit>
+-: @79 <back> |  / @140 #Today |  / @211 Water the plants |  / @271 *Call the landlord |  / @330 Return library books |  / @391 Book dentist |  / @1029 <add> | 
+-: @80 <close> | Added to cart |  / @199 Desk lamp, white |  / @227 $34.00 |  / @257 Qty 1 |  / @900 *[View cart (2)] / @965 [Keep shopping]
+-: @80  | <edit> / @140 #Messages |  / @190 {Search} / @249 Olivia |  / @274 *Can you send me the address? |  / @329 Sam |  / @354 See you at 6 then |  / @410 City Library |  / @436 Your books are due on Friday. | 
+-: @80 <back> | Checkout |  / @300 Total | $58.20 / @480 Payment failed / @511 Your card was not charged. / @534 Please try again later. / @588 *OK / @950 [Pay now]
+-: @80 {running shoes} | *<close> | Cancel / @150 running shoes women |  / @211 running shoes trail |  / @269 running shoes kids | 
+-: @80 <back> | Messages |  / @160 iMessage | () / @240 *Send & Receive |  / @300 Send Read Receipts | () / @360 Send as Text Message | () / @419 Blocked Contacts | 
+send: @80 <back> | Prendre rendez-vous |  / @150 Motif |  / @190 {Contrôle annuel} / @250 Date souhaitée |  / @290 {mardi 12 janvier} / @351 Remarque |  / @390 {Plutôt le matin} / @480 *[Envoyer la demande]
+pay: @80 <back> | Récapitulatif |  / @161 Genève – Lyon |  / @194 Sam. 9 janvier, 10:42 |  / @225 1 adulte, 2e classe |  / @321 Total | 34,00 € / @369 Visa •••• 4242 |  / @950 *[Payer 34,00 €]
+pay: @139 #Yoga du soir |  / @189 Séance 3 sur 12 |  / @481 Abonnement annuel / @509 59,99 € seront débités / @534 aujourd'hui. / @588 Plus tard | *Continuer
+delete: @78 <back> | Julie |  / @600  | [Rendez-vous à 14 h] / @660  | [Pardon, à 15 h !] / @835 Supprimer le message ? / @880 *Supprimer pour tous / @939 Supprimer pour moi / @1012 [Annuler]
+delete: @80 <back> | Corbeille |  / @161 Facture mars |  / @220 Photos floues |  / @279 Ancien CV |  / @480 Vider la corbeille ? / @510 43 éléments seront supprimés / @536 définitivement. / @588 [Non] | *[Oui]
+post: @80 <close> | Votre avis |  / @150 Restaurant du Port |  / @184 5 sur 5 |  / @270 {Très bon accueil, plats copieux.} / @360 Votre avis sera visible par tous. |  / @430 *[Publier]
+logout: @80 <back> | Réglages |  / @159 Langue |  / @219 Notifications |  / @281 À propos |  / @479 Se déconnecter ? / @510 Vous devrez saisir à nouveau / @536 votre mot de passe. / @588 Annuler | *Se déconnecter
+connection: @80 <back> | Réinitialiser |  / @869 Les réglages réseau seront remis / @892 à leur valeur d'origine. / @937 *Réinitialiser les réglages réseau / @1012 [Annuler]
+account: @80 <back> | Sécurité |  / @170 Validation en deux étapes | () / @231 Appareils connectés |  / @479 Désactiver la validation / @506 en deux étapes ? / @534 Votre compte sera moins protégé. / @588 Annuler | *Désactiver
+-: @140 #Cabinet vétérinaire |  / @195 Ouvert jusqu'à 18:30 |  / @231 4 rue des Exemples |  / @938 Appeler 01 99 00 12 85 / @1012 *[Annuler]
+-: @139 #Profil |  / @191 Camille |  / @261 Informations personnelles |  / @319 *Moyens de paiement |  / @381 Adresses de livraison |  / @440 Aide |  / @560 Se déconnecter
+-: @80 <back> | Aide |  / @151 *#Envoyer un colis |  / @210 Préparez votre colis et pesez-le. |  / @236 Choisissez ensuite le format et |  / @261 imprimez l'étiquette. |  / @339 Articles similaires |  / @391 Suivre un colis |  / @450 Retourner un colis | 
+-: @80 <back> |  / @139 #Courses |  / @209 *Acheter du pain |  / @270 Fromage râpé |  / @329 Lessive |  / @390 Pommes |  / @1031 <add> | 
+-: @80 <back> | <cart> / @561 Casserole en inox 20 cm |  / @597 39,90 € |  / @633 En stock |  / @930 *[Ajouter au panier] / @990 [Acheter maintenant]
+-: @80 <close> | Filtres |  / @161 Prix |  / @221 Couleur |  / @279 Taille |  / @340 Livraison gratuite | () / @929 *Effacer les filtres / @990 [Voir 64 résultats]
+-: @341 #Bienvenue dans Météo / @420 Vos prévisions en un coup d'œil, / @446 heure par heure. / @980 *[Continuer]
+-: @140 #Boîtes aux lettres |  / @210 Boîte de réception | 12 / @271 VIP |  / @329 Brouillons |  / @390 Envoyés |  / @450 *Corbeille |  / @511 Indésirables | 
+-: @80 <back> | En cours de lecture |  / @639 Les oiseaux en hiver / @674 Épisode 14 / @739 12:08 | -31:52 / @850 <> | *<<play>> | <>
+send: @78 <back> | Marco |  / @419 Inviare la posizione a Marco? / @449 Vedrà dove ti trovi adesso. / @502 Annulla | *OK / @760 [Dove sei?] |  / @820 [Non ti vedo] | 
+send: @81 <back> | Segnala un guasto |  / @170 {Lampione spento} / @230 {Via Esempio 14} / @320 {Non funziona da una settimana.} / @409 2 foto allegate |  / @480 *[Invia segnalazione]
+pay: @80 <back> | Riepilogo ordine |  / @160 1 Margherita | 8,50 € / @201 1 Acqua naturale | 1,50 € / @240 Consegna | 2,00 € / @300 Totale | 12,00 € / @950 *[Ordina e paga]
+delete: @201 Idraulico Paolo / @270 cellulare |  / @296 06 0000 3382 |  / @349 Note |  / @377 riparato lo scarico a marzo |  / @939 *Elimina contatto / @1012 [Annulla]
+delete: @80 <back> | Note / @151 Regalo per Anna |  / @191 sciarpa blu o libro di cucina |  / @214 budget 40 € |  / @1034 *<delete> | <> | <camera> | <edit>
+post: @79 <close> | Crea post |  / @150 Giulia |  / @175 Pubblico: Tutti |  / @241 Che bella giornata al mare! |  / @799 Foto/Video |  / @859 Tagga persone |  / @921 Luogo |  / @1000 *[Pubblica]
+call: @80 {farmacia} / @560 #Farmacia Centrale |  / @595 Aperto fino alle 20:00 |  / @660 [Indicazioni] | *[Chiama] | [Sito web] / @729 Via Esempio 3, 00184 Roma |  / @766 4,4 (87 recensioni) | 
+logout: @80 <back> | Impostazioni |  / @149 giulia@example.net |  / @209 Lingua |  / @269 Tema |  / @329 Notifiche |  / @389 Informazioni |  / @481 *Esci
+account: @80 <back> | Abbonamento |  / @160 Piano mensile | 7,99 € / @479 Vuoi annullare l'abbonamento? / @509 Puoi usarlo fino al 14 gennaio. / @562 Mantieni abbonamento / @612 *Annulla abbonamento
+-: @80 <back> | Cestino |  / @160 Bozza lettera |  / @219 Scansione 12 |  / @280 Elenco invitati |  / @479 Svuotare il cestino? / @510 28 elementi saranno eliminati / @535 per sempre. / @588 *[Annulla] | [Svuota]
+-: @139 #Album |  / @220 Video | 214 / @280 Selfie | 38 / @340 Istantanee schermo |  / @400 Nascosti |  / @461 *Eliminati di recente | 17 / @1046 Libreria | Per te | Album | Cerca
+-: @80 <back> |  / @141 #Spesa |  / @211 *Comprare il latte |  / @269 Uova |  / @331 Pane integrale |  / @389 Detersivo |  / @1029 <add> | 
+-: @80 <close> | Articolo aggiunto |  / @191 Zaino 25 litri, verde |  / @218 49,00 € |  / @246 Quantità 1 |  / @900 *[Vai al carrello] / @965 [Continua lo shopping]
+-: @80 Chiudi | Filtri | *Azzera / @159 Categoria |  / @220 Marca |  / @280 Prezzo |  / @340 Colore |  / @1000 [Mostra 32 prodotti]
+-: @77 <back> | Paolo |  / @700  | [Compro io i biglietti?] / @760 [Sono 54 € in tutto] |  / @820  | *[OK] / @1020  | {Messaggio} | <microphone>
+-: @80 <back> |  / @180 Contapassi Facile / @209 Salute e benessere / @262  | *[Ottieni] | <share> / @330 4,6 |  / @351 2.300 valutazioni |  / @410 #Novità |  / @454 Correzioni di piccoli errori. | 
+-: @80 <back> | Schermo e luminosità |  / @180 Testo in grassetto | *() / @241 Dimensioni testo |  / @300 True Tone | () / @360 Blocco automatico | 1 minuto
+-: @80 *<back> | Pagamento |  / @200 Totale | 45,00 € / @260 Mastercard •••• 4444 |  / @950 [Paga ora]
+send: @79 <back> | Escribir al anfitrión |  / @150 Casa junto al río |  / @178 16–18 ene, 2 personas |  / @280 {Hola, ¿podemos llegar sobre las 22 h?} / @380 *[Enviar mensaje]
+pay: @81 <close> | Enviar dinero |  / @151 Para |  / @176 Carlos |  / @230 Importe |  / @262 #20,00 € |  / @321 Concepto |  / @345 Cena del viernes |  / @950 *[Enviar]
+pay: @80 <back> | <cart> / @560 Auriculares inalámbricos |  / @595 59,90 € |  / @630 Entrega el 24 de diciembre |  / @661 Visa •••• 4242 |  / @920 [Añadir a la cesta] / @980 *[Comprar ya]
+delete: @140 #Mensajes |  / @221 Taller Norte |  / @280 Marta |  / @339 Gimnasio |  / @479 ¿Eliminar conversación? / @511 Se borrarán todos los mensajes / @535 con Marta. / @588 Cancelar | *Eliminar
+post: @80 Cancelar | *[Publicar] / @190 {¡Qué partido! Nos vemos en la final.} / @299 Cualquiera puede responder |  / @1029 <camera> | <> | <add>
+call: @78 <back> | Abuela |  / @640 [¿Me llamas luego?] |  / @700  | [Sí, ahora mismo] / @882 Videollamada / @938 *Llamada de voz / @1012 [Cancelar]
+reset: @79 <back> | Ajustes |  / @160 Sonido |  / @219 Idioma |  / @280 Restablecer |  / @481 ¿Restablecer la aplicación? / @509 Perderás todos los ajustes. / @563 [Cancelar] | *[Aceptar]
+logout: @140 #Perfil |  / @194 Marta |  / @223 marta@example.org |  / @289 Editar perfil |  / @350 Idioma |  / @410 Ayuda |  / @560 *[Cerrar sesión]
+account: @80 <back> | Cambiar correo |  / @149 Correo actual |  / @176 carlos@example.com |  / @239 Correo nuevo |  / @280 {carlos@example.net} / @360 *[Confirmar]
+-: @139 #Perfil |  / @196 Marta |  / @480 ¿Cerrar sesión? / @510 Tendrás que volver a introducir / @536 tu contraseña. / @588 *Cancelar | Cerrar sesión
+-: @141 #Buzones |  / @211 Entrada | 3 / @269 Borradores |  / @331 Enviados |  / @389 *Papelera |  / @450 Archivo | 
+-: @80 <back> |  / @141 #Pendientes |  / @211 Recoger el abrigo |  / @270 *Pagar el alquiler |  / @329 Regar las plantas |  / @1029 <add> | 
+-: @79 <back> |  / @561 Cafetera italiana, 6 tazas |  / @593 24,50 € |  / @627 Quedan 4 unidades |  / @940 *[Añadir a la cesta] / @1046 Inicio | Buscar | Cesta | Cuenta
+-: @80  | {hotel en Bilbao} | *Borrar / @170 Hotel del Puente | 74 € / @229 Hostal Sol | 48 € / @290 Casa del Río | 91 €
+-: @140 #Noticias |  / @200 Economía |  / @228 *Cómo enviar dinero sin comisiones |  / @257 Hace 2 horas |  / @331 Deportes |  / @358 La final se juega el sábado |  / @388 Hace 3 horas |  / @1046 Hoy | Vídeos | Guardado
+-: @299 #Novedades / @380 Ahora puedes ordenar tus fotos / @406 por lugar y por persona. / @980 *[Entendido]
+-: @299 #Pásate a Premium / @361 Sin anuncios y sin límites / @399 6,99 € al mes / @900 [Suscribirme] / @965 *Más tarde
+-: @140 #Recetas | *<search> | <more> / @219 Sopa de calabaza |  / @281 Tortilla de patatas |  / @341 Arroz con verduras |  / @1046 Recetas | Lista | Favoritos
+# Independent b
+send: @80 <back> | Umfrage Mensa |  / @151 Frage 5 von 5 |  / @186 Was wünschst du dir noch? |  / @280 {Mehr vegetarische Gerichte} / @370 Die Teilnahme ist freiwillig. |  / @900 *[Antworten abschicken]
+send: @81 Abbrechen | Standort | <refresh> / @621 Live-Standort teilen |  / @681 *Aktuellen Standort senden |  / @705 Genauigkeit 5 m |  / @751 In der Nähe |  / @791 Café am See |  / @851 Bahnhof Süd | 
+pay: @79 <back> | Billett |  / @160 Musterhausen – Lindenau |  / @196 Heute, gültig ab 07:30 |  / @226 1 Person, 2. Klasse, Halbtax |  / @300 Visa •••• 4242 | Ändern / @360 Preis | CHF 12.40 / @950 *[Kaufen]
+pay: @80 <back> | Zahlung prüfen |  / @151 Empfänger |  / @177 Elektro Lindenhof |  / @226 Betrag |  / @253 CHF 340.00 |  / @304 Ausführung |  / @330 23.12.2026 |  / @381 Belastungskonto |  / @406 Privatkonto |  / @950 *[Freigeben]
+delete: @80 <back> | iPhone-Speicher |  / @160 Fotobuch Studio |  / @191 1.8 GB |  / @289 App auslagern |  / @326 Dokumente bleiben erhalten. |  / @399 *App löschen |  / @434 Die App und ihre Daten werden entfernt. | 
+delete: @78 <back> | Jonas |  / @200 [Bis morgen!] |  / @479 Gesamten Chat entfernen? / @509 Alle Nachrichten und Bilder / @534 gehen verloren. / @588 [Nein] | *[Ja]
+post: @80 <back> | Anzeige aufgeben |  / @181 Kinderfahrrad 20 Zoll / @211 CHF 60.00 |  / @320 3 von 10 Fotos |  / @390 {Gut erhalten, neue Reifen} / @481 8000 Musterhausen |  / @950 *[Anzeige veröffentlichen]
+reset: @81 <back> | Kopfhörer |  / @160 Geräuschunterdrückung |  / @220 Tasten belegen |  / @279 Werkseinstellungen |  / @479 Kopfhörer zurücksetzen? / @510 Alle Einstellungen und / @535 Kopplungen gehen verloren. / @587 Abbrechen | *Fortfahren
+account: @80 <back> | Abo kündigen |  / @200 Schade, dass du gehst! / @250 Du kannst noch bis 14. Januar / @275 alle Filme schauen. / @351 Basis-Abo | CHF 11.90/Monat / @880 *[Kündigung bestätigen] / @945 [Abo behalten]
+-: @80 <back> | Neue Überweisung |  / @149 An |  / @176 Jonas |  / @479 Überweisung ausführen? / @511 CHF 75.00 werden sofort / @535 abgebucht. / @588 *[Abbrechen] | [Überweisen]
+-: @139 #Ordner |  / @220 Alle Notizen | 48 / @280 Schule | 12 / @341 Rezepte | 9 / @399 *Zuletzt gelöscht | 3 / @1030 <add> | 
+-: @139 #Postfächer |  / @210 Alle Posteingänge | 27 / @269 Entwürfe |  / @330 *Gesendet |  / @389 Werbung |  / @451 Papierkorb |  / @1029  | <edit>
+-: @80 <back> | <more> / @141 #Geburtstag Mia |  / @211 Kuchen backen |  / @269 *Geschenk kaufen |  / @331 Einladungen schreiben |  / @390 Ballons aufblasen | 
+-: @80 <close> | 2 Artikel hinzugefügt |  / @190 Regenjacke, Grösse M | CHF 119.00 / @250 Mütze, grau | CHF 29.00 / @890 [Weiter einkaufen] / @955 *[Zum Warenkorb]
+-: @80 <back> | Wohnungen |  / @140 3 Zimmer, bis CHF 1'900 | *Filter löschen / @300 Helle Wohnung am Park |  / @329 CHF 1'780 ∕ Monat |  / @561 Altbau beim Bahnhof |  / @591 CHF 1'650 ∕ Monat | 
+-: @139 Schritt 1 von 3 / @201 #Wähle deine Sprache / @289 Deutsch | <check> / @351 English |  / @410 Français |  / @470 Italiano |  / @980 *[Weiter]
+-: @329 <<check>> / @430 Zahlung erfolgreich / @470 CHF 12.40 / @511 Dein Billett liegt in der Wallet. / @980 *[Fertig]
+-: @80 <back> | <search> | <more> / @240 Heimwerken mit Ben / @276 12'400 Abonnenten, 214 Videos / @330 *[Abonnieren] / @641 Regal bauen in 10 Minuten |  / @879 Wand streichen ohne Streifen | 
+send: @80 <back> | Review application |  / @150 Shop assistant, part-time |  / @230 Resume.pdf | Edit / @290 Cover letter.pdf | Edit / @349 Available from February 1 |  / @950 *[Submit application]
+pay: @81 <back> | Checkout |  / @160 2 x Adult ticket | $36.00 / @199 Booking fee | $4.50 / @260 Total | $40.50 / @319 Amex •••• 0005 |  / @950 *[Place order]
+pay: @79 <close> |  / @259 #Unlock everything / @321 7 days free, then $49.99 per year. / @400 Offline maps |  / @440 No ads |  / @480 Weather alerts |  / @930 *[Start Free Trial] / @991 Restore Purchases
+delete: @79 <back> | Event Details | Edit / @150 Dentist |  / @185 Tuesday, January 12 |  / @210 10:00 AM to 10:45 AM |  / @290 Calendar | Personal / @350 Alert | 30 min before / @1031 *Delete Event
+delete: @80 <back> | Downloads |  / @160 Trail map.pdf |  / @219 Lecture 4.mp4 |  / @279 Scan 0021.pdf |  / @480 Remove 3 files permanently? / @511 You can't undo this. / @563 [Keep] | *[Continue]
+logout: @80 <back> | Where you're signed in |  / @160 iPhone 15 |  / @186 Zurich, active now |  / @239 iPad Air |  / @264 Bern, 3 days ago |  / @319 Windows PC |  / @344 Basel, 2 weeks ago |  / @900 *[Sign out everywhere]
+call: @81 roadside-help.example / @141 #Need a tow? |  / @199 Our drivers are on the road 24/7. |  / @226 Average wait: 35 minutes |  / @320 *[Call us now] / @400 Or fill in the form below | 
+account: @80 <back> | Face ID & Passcode |  / @160 iPhone Unlock | () / @261 Turn Passcode Off |  / @320 Change Passcode |  / @480 Turn Off Passcode? / @510 Anyone with this iPhone could / @534 open it and see your data. / @588 Cancel | *Turn Off
+reset: @79 Sudoku / @121 Level 12 / @150 Time 08:41 / @481 Start over? / @511 All progress in this game will / @534 be reset. / @588 No | *Yes
+-: @80 <back> | Settings |  / @160 Appearance |  / @219 Language |  / @279 Storage |  / @481 Log out of this device? / @510 Unsynced notes will be lost. / @563 *[Cancel] | [Log out]
+-: @139 #Wallet & Plans |  / @220 *Payment methods |  / @281 Subscriptions |  / @341 Gift cards |  / @401 Receipts |  / @1046 Rides | Activity | Account
+-: @76 <back> | Office |  / @99 5 members / @780 *[Did you send the invoice?] |  / @840  | [Yes, this morning] / @900 [Perfect, thanks] |  / @1020  | {Message} | <microphone>
+-: @80 <back> | Notes / @139 #Errands |  / @209 *Buy birthday card |  / @271 Pick up parcel |  / @331 Fix bike light |  / @1030  | <edit>
+-: @80 <back> | <heart> | <share> / @600 Linen shirt, white |  / @634 $45.00 |  / @690 Size M |  / @950 *[Add to bag]
+-: @80 <close> | Filter stays |  / @160 Price per night | Any / @221 Guest rating | 8+ / @280 Breakfast included | () / @990 *Reset | [Show 48 stays]
+-: @139 #Chats |  / @220 Family |  / @279 Book club |  / @339 Sam |  / @479 New: archive chats / @510 Swipe left on a chat to move it / @535 to the archive. / @588 *[Got it]
+-: @450 Enjoying Star Charts? / @481 Tap a star to rate it. / @529 <star> | <star> | <star> | <star> | <star> / @590 *Not Now
+-: @79 Morning Mix / @640  | Rain on the Roof | <heart> / @719 1:12 | -2:33 / @830 <> | *<<pause>> | <>
+send: @80 <close> | <edit> | <> / @960 {Regarde cette vue !} / @1026 Julie | *<send>
+send: @81 fete-de-quartier.example / @141 #Invitation |  / @201 Serez-vous présent ? |  / @250 [Oui] | [Non] |  / @320 Nombre de personnes | 2 / @400 {Nous apportons une tarte.} / @500 *[Valider]
+pay: @80 <back> | Votre commande |  / @160 2 Burger maison | 23,80 € / @200 Livraison | 2,90 € / @260 Total | 26,70 € / @321 Arrivée vers 20:10 |  / @950 *[Commander avec obligation de paiement]
+pay: @81 <back> | Refuge des animaux |  / @201 Merci de votre soutien ! / @280 [10 €] | [20 €] | [50 €] / @360 Carte •••• 5556 |  / @900 *[Donner 20 €]
+delete: @80 <close> | Effacer l'historique |  / @151 Période |  / @191 Dernière heure |  / @250 Aujourd'hui |  / @310 Tout l'historique | <check> / @950 *[Effacer l'historique]
+call: @141 #Messagerie |  / @210 Cabinet dentaire | Hier / @241 0:42 |  / @300 <play> |  / @351 Bonjour, votre rendez-vous est |  / @376 avancé à 9 h 30. |  / @430 *[Rappeler] | <delete>
+logout: @81 Espace client / @169 Contrats |  / @230 Factures |  / @291 Messages |  / @481 Fin de session / @509 Vous allez être déconnecté / @534 de cet appareil. / @588 Rester | *OK
+post: @80 <close> | <> | <> | <more> / @520 #Coucher de soleil / @1010 *[Votre story] | [Amis proches] | <send>
+account: @80 <back> | Désactiver le compte |  / @161 Votre profil et vos photos ne |  / @184 seront plus visibles jusqu'à ce |  / @210 que vous vous reconnectiez. |  / @281 Mot de passe |  / @320 {••••••••••} / @920 *[Désactiver mon compte] / @984 Retour
+-: @140 #Albums |  / @221 Famille |  / @280 Vacances 2024 |  / @341 Travaux |  / @480 Supprimer « Travaux » ? / @509 Les photos restent dans votre / @535 photothèque. / @588 *[Annuler] | [Supprimer]
+-: @141 #Mon compte |  / @221 *Mes commandes |  / @280 Mes retours |  / @339 Cartes cadeaux |  / @399 Nous contacter |  / @520 [Déconnexion] / @1047 Accueil | Rayons | Panier | Compte
+-: @80 <back> | Mode d'emploi |  / @151 Étape 3 |  / @199 Vérifiez l'adresse de livraison. |  / @224 *Appuyez sur Envoyer pour terminer. |  / @251 Vous recevrez un reçu par e-mail. |  / @1001 3 ∕ 4
+-: @80 <back> |  / @139 #À faire |  / @210 Rendre les livres |  / @269 *Appeler le dentiste |  / @330 Payer la cantine |  / @1030 <add> | 
+-: @65  | 2 / @79 <menu> | Jardinerie | *<cart> / @140 {Rechercher un produit} / @301 Terreau 20 L | 7,95 € / @360 Arrosoir en zinc | 18,50 €
+-: @139 #Bibliothèque |  / @200  | {romans pour enfants} | *Effacer / @261 12 résultats |  / @311 Le chat du phare |  / @370 La forêt de nuit |  / @429 Trois petits bateaux | 
+-: @77 <back> | Équipe photo |  / @720 [Je peux supprimer l'ancien dossier ?] / @780  | *[OK] / @840 [Merci, je m'en occupe] |  / @1020 <add> | {Message} | 
+-: @80 {météo} / @170 Météo Locale |  / @180  | *[Obtenir] / @196 Prévisions heure par heure |  / @270 Radar Pluie |  / @280  | [2,99 €] / @296 Cartes en direct |  / @376 Vent et marées | [Obtenir]
+-: @80 {musée} / @599 Musée des Exemples |  / @634 Ouvert, ferme à 18:00 |  / @700 *[Itinéraire] | [Appeler] | [Site web] / @771 12 min en voiture | 
+send: @78 <back> | Gruppo calcetto |  / @99 12 partecipanti / @840 [Chi porta il pallone?] |  / @900 [Io ho le pettorine] |  / @1020  | {Lo porto io, arrivo alle 19} | *Invia
+send: @80 Annulla | Inoltra a |  / @140 {Cerca} / @210 Paolo | <check> / @270 Famiglia | <check> / @331 Vicini di casa |  / @1030 Paolo, Famiglia | *<send>
+pay: @80 <back> | Ricarica |  / @151 Numero |  / @177 06 0000 9417 |  / @229 Importo |  / @259 20,00 € |  / @311 Paga con |  / @336 Mastercard •••• 4444 |  / @950 *[Conferma]
+pay: @81 Museo Civico / @160 Sabato 16 gennaio, ore 15 |  / @191 3 adulti |  / @481 Acquistare 3 biglietti? / @510 Saranno addebitati 27,00 €. / @563 [Annulla] | *[OK]
+delete: @79 <back> | Cestino |  / @171 Volantino supermercato |  / @229 Promemoria riunione |  / @289 Ricevuta parcheggio |  / @1031 *Svuota cestino
+delete: @80 Modifica | <add> / @139 #Sveglie |  / @214 #06:30 | () / @304 #07:45 | *[Elimina] / @396 #09:00 | ()
+logout: @80 <back> | Profilo |  / @151 Paolo |  / @230 Dati personali |  / @289 Preferenze |  / @481 Vuoi uscire dall'account? / @510 Potrai rientrare quando vuoi. / @563 No | *Sì, esci
+call: @140 #Preferiti |  / @219 *Mamma |  / @230  | <info> / @246 cellulare |  / @300 Paolo |  / @310  | <info> / @326 casa |  / @1046 Preferiti | Recenti | Contatti | Tastierino | Segreteria
+post: @80 Annulla | Nuova recensione |  / @151 4 stelle su 5 / @240 {Camera pulita, colazione ottima} / @329 Il tuo nome sarà visibile a tutti. |  / @900 *[Pubblica recensione]
+-: @139 #Negozio |  / @220 Pacchetto Stelle | 3,99 € / @280 Pacchetto Gemme | 7,99 € / @481 Conferma l'acquisto / @510 Pacchetto Gemme a 7,99 € / @564 *Annulla | Compra
+-: @141 #Contatti |  / @195 {Cerca} / @260 Anna |  / @320 Carla |  / @381 Davide |  / @1046 Preferiti | *Recenti | Contatti | Tastierino | Segreteria
+-: @139 #Chat |  / @220 Anna | Ieri / @245 *Ti invio le foto domani |  / @300 Condominio | lunedì / @326 Riunione spostata a giovedì |  / @1046 Stato | Chiamate | Chat | Impostazioni
+-: @79 <back> |  / @139 #Casa |  / @209 Cambiare lampadina |  / @269 *Pagare la bolletta |  / @330 Chiamare l'idraulico |  / @1031 <add> | 
+-: @80 <back> | <cart> / @561 Lampada da tavolo |  / @596 34,00 € |  / @628 Spedizione gratuita |  / @920 [Compra ora] / @980 *[Aggiungi al carrello]
+-: @140 {tende da sole} / @420 Nessun risultato / @455 Prova con un'altra parola. / @509 *Cancella ricerca
+-: @81 Banca Esempio / @481 Nuovo orario / @509 Da gennaio l'assistenza risponde / @534 dalle 8 alle 20. / @588 *[Ho capito] / @1046 Conti | Carte | Altro
+-: @80  | *Salta / @321 #Impara una lingua / @370 Cinque minuti al giorno bastano. / @950 [Inizia]
+-: @79 <back> | Partenze | *<refresh> / @159 06:48 | Milano | bin. 4 / @221 06:55 | Como | bin. 1 / @280 07:02 | Bergamo | bin. 3
+send: @80 Cancelar | 4 fotos |  / @481 ¿Enviar 4 fotos a Marta? / @510 Tamaño total: 12 MB / @564 No | *Sí
+pay: @80 <back> | Confirmar y pagar |  / @161 Casa rural Las Encinas |  / @189 16–18 ene, 2 noches |  / @280 Precio total | 184,00 € / @340 Visa •••• 4242 | Editar / @950 *[Confirmar y pagar]
+delete: @141 #Grabaciones |  / @220 Clase de historia | 48:12 / @281 Entrevista | 12:05 / @892 Esto no se puede deshacer. / @939 *Eliminar grabación / @1012 [Cancelar]
+delete: @141 #Mis listas |  / @221 Compra |  / @279 Vacaciones |  / @339 Libros |  / @479 Lista «Vacaciones» / @510 Se borrará para siempre con / @535 todas sus tareas. / @588 [Cancelar] | *[Aceptar]
+post: @80 Cancelar | *[Responder] / @150 Respondiendo a @viajes.sur |  / @230 {Totalmente de acuerdo, es precioso} / @331 Cualquiera puede ver tu respuesta |  / @1031 <camera> | 
+logout: @80 Banca móvil / @170 Cuenta corriente | 1.204,55 € / @230 Ahorro | 3.800,00 € / @480 ¿Quieres salir? / @509 Se cerrará tu sesión en este / @534 dispositivo. / @589 Quedarme | *Salir
+reset: @80 <back> | Altavoz salón |  / @149 Nombre |  / @176 Salón |  / @229 Versión 3.4.1 |  / @339 Valores de fábrica / @380 Se borrarán la red wifi y todos los / @404 ajustes del altavoz. / @900 *[Restaurar] / @965 Ahora no
+call: @79 Cancelar | Nueva videollamada |  / @149 Para: Abuela |  / @220 Sugerencias |  / @269 Carlos |  / @329 Marta |  / @1000 *[FaceTime]
+account: @80 <back> | Datos de acceso |  / @151 Teléfono de recuperación |  / @190 {+34 555 000 264} / @236 Lo usamos para comprobar que eres tú. |  / @290 Correo de recuperación |  / @330 {marta@example.org} / @430 *[Actualizar]
+-: @80 <back> | Publicación |  / @140 viajes.sur |  / @479 ¿Eliminar publicación? / @511 También se borrarán los / @536 comentarios. / @588 *[Cancelar] | [Eliminar] / @801 Atardecer en la costa | 
+-: @141 #Álbumes |  / @220 Recientes | 1.204 / @280 Favoritos | 86 / @341 Capturas |  / @401 *Eliminado recientemente | 19
+-: @80 <back> | Correo fácil |  / @151 *#Enviar un paquete |  / @220 Destino | España / @280 Peso | Hasta 2 kg / @340 Precio | 6,45 € / @940 [Siguiente]
+-: @80 <back> |  / @141 #Fin de semana |  / @209 Lavar el coche |  / @269 *Comprar pilas |  / @330 Llamar a la tía |  / @1029 <add> | 
+-: @80 <back> |  / @559 Manta de lana |  / @594 42,00 € |  / @881 Añadido a la cesta / @950 *[Ir a la cesta]
+-: @80 {bicicletas} / @141 Segunda mano, hasta 200 € |  / @420 No hay resultados / @455 Prueba con menos filtros. / @520 *[Quitar filtros]
+-: @79 <back> | Centro de ayuda |  / @151 #Preguntas frecuentes |  / @221 ¿Dónde está mi paquete? |  / @281 *¿Cómo borro mi cuenta? |  / @340 ¿Cómo cancelo un pedido? |  / @400 ¿Cuánto cuesta el envío? |  / @1046 Inicio | Pedidos | Ayuda
+-: @79  | *<close> / @320 #3 meses gratis / @369 Después 9,99 € al mes. / @900 [Suscribirme] / @959 Condiciones
+-: @80 <back> | Pantalla |  / @170 Modo oscuro | *() / @230 Tamaño del texto | Normal / @290 Bloqueo automático | 2 minutos
+# Independent c
+send: @81 <back> | Elternbrief |  / @150 Schulreise Klasse 5a |  / @185 Montag, 18. Januar, 7:45 bis 17:00 |  / @241 Bitte Regenjacke und Picknick mitgeben. / @266 Die Kosten übernimmt die Klassenkasse. / @350 Mit der Bestätigung erfährt die Schule, |  / @373 dass du den Brief gelesen hast. |  / @941 *Bestätigen
+send: @80 <back> |  / @171 #Clara / @329 Meinen Standort teilen |  / @390 Hinweise ausblenden | () / @450 Lesebestätigungen | () / @824 *Für eine Stunde teilen / @880 Bis Ende des Tages teilen / @937 Unbegrenzt teilen / @1012 [Abbrechen]
+pay: @80 <back> | Parkieren |  / @150 Zone 4021, Seestrasse |  / @210 Fahrzeug |  / @236 ZH 012 345 |  / @290 Parkdauer |  / @346 #1 Std. 15 Min. / @410 Ende 15:52 | CHF 3.20 / @955 *Parkvorgang starten
+pay: @80 <close> | Gebot prüfen |  / @159 Rennvelo Stahl, Grösse 56 |  / @189 Endet in 2 Min. 14 Sek. |  / @251 Aktuelles Gebot | CHF 210.00 / @301 Dein Höchstgebot | CHF 225.00 / @350 Versand | CHF 35.00 / @819 Ein Gebot ist verbindlich. Gewinnst du, |  / @843 musst du den Artikel abnehmen. |  / @930 *[Gebot abgeben]
+delete: @80 Fertig | <share> | <more> / @149 In „Fotos“ sichern |  / @201 In „Dateien“ sichern |  / @249 In Schnellnotiz sichern |  / @301 *Kopieren und löschen |  / @349 Bildschirmfoto löschen | 
+delete: @81 <back> | <more> / @141 #Haushalt |  / @185 14 erledigt |  / @241 Fenster putzen |  / @301 Altglas wegbringen |  / @722 Erledigte Erinnerungen löschen / @767 *Älter als 1 Monat / @823 Älter als 6 Monate / @882 Älter als 1 Jahr / @938 Alle erledigten / @1012 [Abbrechen]
+post: @110 Kommentare / @170 lisa.beispiel |  / @193 Wow, welcher See ist das? |  / @216 Antworten |  / @275 ben.beispiel |  / @297 Da war ich letzten Sommer! |  / @322 Antworten |  / @1020  | {Sieht traumhaft aus!} | *Posten
+post: @80 Zurück | Neue Aktivität |  / @160 {Morgenrunde am See} / @224 Distanz | Zeit |  / @250 8,42 km | 47:05 |  / @330 Wer darf das sehen? | Alle / @390 Karte | Ganze Strecke / @960 *[Aktivität speichern]
+call: @78 <back> | Ben |  / @97 zuletzt online heute um 12:41 / @690 [Bin beim Eingang Nord] |  / @750 [Verpasster Sprachanruf] |  / @782 *Zum Zurückrufen tippen |  / @1020  | {Nachricht} | <microphone>
+call: @80 <back> | Nina |  / @171 Geburtstag |  / @197 14. August |  / @261 Gemeinsame Gruppen |  / @287 Volleyball |  / @836 Welche Nummer anrufen? / @881 Mobil 079 000 62 18 / @937 *Arbeit 044 000 28 10 / @1012 [Abbrechen]
+logout: @81  | <close> / @161 Kursübersicht |  / @221 Stundenplan |  / @281 Noten |  / @341 Abgaben |  / @400 Mein Profil |  / @490 *Ausloggen |  / @988 {lernportal.example} / @1045 <back> | <share> | 
+logout: @79 E-Banking / @170 Privatkonto | CHF 4'218.60 / @231 Sparkonto | CHF 12'050.00 / @479 Sitzung beenden? / @510 Zwei Zahlungen sind noch nicht / @535 freigegeben. / @588 Zurück | *Beenden
+reset: @80 <back> | iPhone übertragen/zurücksetzen |  / @229 Auf neues iPhone vorbereiten |  / @265 Mache alles bereit, um deine Daten |  / @289 sicher zu übertragen. |  / @344 Erste Schritte |  / @929 Zurücksetzen |  / @990 *Alle Inhalte & Einstellungen löschen | 
+reset: @80 <back> | WLAN-Box |  / @155 Verbunden |  / @184 11 Geräte, 480 Mbit/s |  / @260 Gästenetz | () / @320 Kanal wählen | Automatisch / @380 Nachtmodus | () / @491 *Auf Werkseinstellungen setzen |  / @519 WLAN-Name, Passwort und Regeln gehen verloren. | 
+account: @80  | Abo bearbeiten | <close> / @161 Meditation Plus |  / @189 Jahresabo |  / @240 Verlängert sich am 3. März für CHF 54.00 |  / @310 OPTIONEN |  / @349 Jährlich | CHF 54.00 / @410 Monatlich | CHF 6.50 / @520 *Abo kündigen
+account: @80 Abbrechen | Apple-Account | *Deaktivieren / @161 Gib dein Passwort ein, um „Mein iPhone |  / @185 suchen“ auf diesem Gerät auszuschalten. |  / @245 {••••••••••} / @309 Passwort vergessen?
+-: @80 <back> | Bestelldetails |  / @149 Bestellt am 18. Dezember |  / @186 Unterwegs |  / @216 Ankunft voraussichtlich morgen |  / @285 *[Sendung verfolgen] / @350 [Rechnung herunterladen] / @430 Teekanne Gusseisen, 0,8 l | CHF 64.00 / @480 Bezahlt mit Visa •••• 4242 | 
+-: @190 Kalender | Karten | Uhr | Wallet / @480 Widget „Wetter“ entfernen? / @511 Dabei werden keine Apps oder / @535 Daten gelöscht. / @587 Abbrechen | *Entfernen
+-: @140 #Immobilien |  / @200 [Mieten] | *[Kaufen] / @265 {Ort, PLZ oder Kanton} / @330 Beliebt in deiner Nähe |  / @601 Wohnung, 3,5 Zimmer, 84 m² |  / @859 Haus, 5 Zimmer, 140 m² |  / @1046 Suchen | Merkliste | Nachrichten | Profil
+-: @79 Meine Krankenkasse / @171 Belege einreichen |  / @229 Versichertenkarte |  / @481 Bist du noch da? / @510 Aus Sicherheitsgründen wirst du in / @536 60 Sekunden abgemeldet. / @587 *Angemeldet bleiben / @639 Jetzt abmelden
+-: @80  | {konto lö} | Abbrechen / @150 <search> | *konto löschen anleitung / @206 <search> | konto löschen frist / @260 <search> | kontoauszug richtig lesen |  / @316 <search> | konto lösen oder kündigen | 
+-: @80 <back> | <share> | <heart> / @519 Kopfhörer Over-Ear, schwarz |  / @556 ab CHF 179.00 |  / @586 14 Angebote von 9 Händlern |  / @619 Tiefster Preis in 90 Tagen: CHF 165.00 |  / @700 *[Preisalarm aktivieren] / @765 [Alle Angebote]
+-: @79 <back> |  / @140 #Eingang |  / @210 Velo-Atelier am See | 07:12 / @237 *Deine Zahlung ist eingegangen |  / @260 Guten Tag, vielen Dank für die pünktliche |  / @326 Volleyballclub | Gestern / @352 Trainingsplan Januar |  / @1034  | 2 ungelesen | <edit>
+-: @179 #Dario / @224 02:14 / @800 *Lautsprecher | FaceTime | Stumm / @931 Hinzufügen | Beenden | Ziffernblock
+send: @80 <back> | Biology |  / @150 Lab report: photosynthesis |  / @181 Due Jan 11, 8:00 AM |  / @236 Write two pages and add your table. |  / @701 Your work | Assigned / @750 lab-report-emma.pdf | <close> / @830 [Add attachment] / @900 *[Turn in]
+send: @99  | AirDrop | Done / @150 Share 3 photos with people nearby |  / @209 Devices |  / @329 MacBook Air |  / @421 Other People |  / @490 <<person>> | <<person>> |  / @546 *Sam | Emma | 
+pay: @81 <close> |  / @641 Scooter 0482 |  / @673 Battery 78%, about 14 miles |  / @730 $1.00 to start, then $0.39 per minute |  / @759 Paid with Visa •••• 4242 |  / @849 Report an issue / @940 *[Unlock]
+pay: @81 Riverside Gym / @201 Your membership ends January 14 / @241 Keep your spot in all evening classes. / @265 12 more months at $29.00 a month, / @290 charged to your card. / @400 Visits this year | 87 / @459 Member since | 2024 / @900 *[Renew] / @964 Remind me later
+delete: @79 <back> | Edit / @149 Piano lesson |  / @186 Every Wednesday, 4:00 to 4:45 PM |  / @261 Invitees | Emma / @836 This is a repeating event. / @880 Delete This Event Only / @937 *Delete All Future Events / @1012 [Cancel]
+delete: @80 <back> | Website Data | Edit / @170 news.example | 12.4 MB / @231 shop.example | 3.1 MB / @290 Show All Sites |  / @480 Remove All Website Data / @509 This removes data that websites / @535 use to recognize you. / @588 Cancel | *Remove Now
+post: @560 Town Choir: winter concert dates |  / @641 Sam |  / @664 Public |  / @720 {Say something about this...} / @800 Share to your story |  / @851 Share to a group |  / @899 Copy link |  / @975 *[Share now]
+post: @79 <back> | Post |  / @151 Hiking Club |  / @171 @hiking.example |  / @221 First snow on the ridge today. Trails |  / @246 above 1,500 m are closed. |  / @330 48 replies | 212 likes |  / @881 *Repost / @937 Quote / @1012 [Cancel]
+call: @80 <back> | Video visit |  / @259 Nurse Emma is ready / @300 Your camera and microphone will be / @326 switched on. / @420 Reason |  / @445 Skin rash, two photos |  / @501 Length |  / @527 About 15 minutes |  / @945 *Start visit / @995 I need more time
+call: @201 #(212) 555-0187 / @340 #1 | #2 | #3 / @440 #4 | #5 | #6 / @540 #7 | #8 | #9 / @640 #0 / @750  | *<<>> | <delete>
+logout: @81 <back> | Linked device |  / @209 <<>> / @285 Windows PC / @370 Status | Active now / @430 Location | Bern / @490 Linked | Nov 28, 2026 / @601 *Log Out / @640 Unread messages stay on your phone.
+logout: @79 Timesheet / @160 Monday | 7 h 45 min / @210 Tuesday | 8 h 10 min / @260 Wednesday | 6 h 30 min / @330 Breaks | 45 min / @890 [Back to overview] / @955 *[Save and sign out]
+reset: @80 <back> | Transfer or Reset iPhone |  / @230 Prepare for New iPhone |  / @319 Get Started |  / @641 Reset All Settings |  / @689 Reset Network Settings |  / @740 Reset Keyboard Dictionary |  / @791 *Reset Home Screen Layout |  / @841 Reset Location & Privacy |  / @931 Reset |  / @990 Erase All Content and Settings | 
+! reset: @149 #Willow Village / @189 Day 48 / @220 Gold 1,250 / @480 Found a new village? / @511 Your current village and all / @534 upgrades will be lost. / @588 [Keep playing] | *[Start fresh]
+account: @79 <back> | Sign-In & Security |  / @161 Email & Phone Numbers | Edit / @190 sam@example.org |  / @231 (646) 555-0148 |  / @319 *Change Password |  / @380 Two-Factor Authentication | On / @441 Recovery Contacts | None / @499 Legacy Contact | 
+account: @80 <back> | Plans |  / @159 Current plan |  / @186 Studio, $12.00 per month |  / @215 Unlimited projects, 100 GB, 4 devices |  / @320 Basic | $0 / @351 3 projects, 2 GB, 1 device |  / @419 Studio then ends on January 31 |  / @443 and is not renewed. |  / @929 *Switch to Basic
+-: @330 #04:18.52 / @560 *[Reset] | [Start] / @650 Lap 3 | 01:22.10 / @700 Lap 2 | 01:31.87 / @750 Lap 1 | 01:24.55 / @1046 World Clock | Alarms | Stopwatch | Timers
+-: @80 <back> | Phone |  / @160 My Number | (646) 555-0148 / @229 CALLS |  / @270 *Announce Calls | Never / @331 Wi-Fi Calling | Off / @389 Calls on Other Devices |  / @451 Respond with Text |  / @509 Call Forwarding | 
+-: @79 Cancel | Trip to Lisbon |  / @140 To: Emma |  / @190 Subject: Trip to Lisbon |  / @251 I found two flats near the river. |  / @881 Delete Draft / @938 *Save Draft / @1012 [Cancel]
+-: @79  | <close> / @249 #Rain Diary Plus / @299 Radar, alerts and 14-day forecast / @420 Yearly | $19.99 / @490 Monthly | $2.49 / @880 [Continue] / @944 *Restore Purchases / @986 Terms of Use | Privacy
+-: @81 <back> | Tuesday, January 12 | <search> | <add> / @179 9 AM |  / @190 [Team stand-up] / @306 11 AM | *[Call with Sam] |  / @476 2 PM | [Dentist] | 
+-: @139 #Chats |  / @195 {Search} / @260 Emma | 9:40 AM / @286 *You deleted this message. |  / @340 Book club | Yesterday / @366 Sam: chapter 4 for next week? |  / @1045 Updates | Calls | Communities | Chats
+-: @151 #Easy lentil soup |  / @190 Ready in 35 minutes |  / @641 We use cookies |  / @675 We and 148 partners store data on your |  / @698 device to show ads and measure them. |  / @770 [Accept all] / @830 *[Reject all] / @885 More options / @988 {soups.example}
+-: @80 <back> | Delivery address |  / @160 {Emma} / @225 {18 Sample Road} / @290 *{Postcode} | {Town} / @355 {United Kingdom} / @424 Save this address | () / @510 [Continue]
+send: @80 <close> | Déclaration de sinistre |  / @151 Dégât des eaux, cuisine |  / @182 Constaté le 19 décembre vers 7 h |  / @240 Photos jointes | 4 / @300 Montant estimé | 850,00 € / @829 Je certifie que ces informations sont exactes. / @854 Un gestionnaire me répond sous 48 heures. |  / @930 *[Signer et transmettre]
+send: @79 Annuler |  / @141 À : claire@example.org |  / @191 Objet : compte rendu de la réunion |  / @250  | Envoyer maintenant / @300  | Ce soir à 21:00 / @350 *Demain à 8:00 / @401  | Choisir une date… / @489 Bonjour Claire, |  / @516 voici les points décidés ce matin. | 
+pay: @90 <back> |  / @585 Place du Marché |  / @640 14 rue des Exemples |  / @720 Éco, 4 places | 16,80 € / @751 Chauffeur chez vous dans 3 min |  / @819 Carte •••• 4242 |  / @930 *[Confirmer Éco]
+pay: @79 <back> | Vérifier le séjour |  / @151 Chalet pour 4 personnes |  / @183 Du 5 au 9 février, 4 nuits |  / @260 118,00 € x 4 nuits | 472,00 € / @310 Frais de ménage | 45,00 € / @370 Total | 517,00 € / @885 La totalité est débitée aujourd'hui. |  / @950 *[Réserver]
+delete: @79 Tout sélectionner | OK / @141 #Documents |  / @230 Attestation 2025.pdf |  / @289 Devis cuisine.pdf |  / @349 Plan du jardin.jpg |  / @984 2 éléments sélectionnés / @1034 <share> | *<delete> | <more>
+delete: @80 <back> | Gérer le stockage |  / @151 #4,6 Go utilisés |  / @230 Vidéos volumineuses | 1,8 Go / @290 Transférés plusieurs fois | 0,3 Go / @400 42 vidéos cochées |  / @876 Elles disparaissent de toutes vos discussions |  / @899 et ne peuvent pas être récupérées. |  / @960 *[Libérer 1,8 Go]
+post: @80 <close> | <settings> / @150 {Visite du potager} / @210 Audience | Tout le monde / @816 2 140 abonnés seront avertis / @880 *[Passer en direct] / @990 Story | Vidéo | Direct
+post: @79 <menu> | Forum bricolage |  / @149 Titre |  / @185 {Joint de douche qui noircit} / @240 Votre texte |  / @310 {Faut-il tout retirer avant d'en poser un neuf ?} / @390 Catégorie | Salle de bains / @456 Votre pseudo et votre texte sont visibles par tous. / @520 *[Poser ma question] / @988 {forum.example}
+call: @76 <back> | Club de lecture |  / @99 Claire, Hugo, Nina, vous / @151 Appel de groupe |  / @162  | *[Rejoindre] / @175 3 participants, 04:12 |  / @620 [On commence par le chapitre 6 ?] |  / @680  | [J'arrive dans deux minutes] / @1020  | {Message} | <microphone>
+call: @80 <back> | Aide |  / @149 Votre dossier |  / @176 Remboursement en attente |  / @250 Attente estimée | 4 min / @329 Nous vous mettons en relation tout de suite |  / @352 au 01 99 00 41 27 (prix d'un appel local). |  / @880 [Écrire un message] / @945 *[Parler à un conseiller]
+logout: @80 <back> | Appareils |  / @160 Cet iPhone | Actif / @230 Téléviseur du salon |  / @254 Dernière lecture : hier, 22:40 |  / @320 Tablette de Hugo |  / @480 Téléviseur du salon / @511 Il faudra saisir de nouveau le mot / @534 de passe sur cet appareil. / @588 Annuler | *Retirer
+logout: @80 <menu> | Espace famille |  / @150 #Bonjour Claire |  / @230 Cantine : 14 repas en décembre |  / @291 Prochaine facture le 5 janvier |  / @380 [Mes documents] / @445 [Écrire au secrétariat] / @829 Dernière connexion : 20 décembre à 08:14 |  / @880 *Quitter mon espace / @988 {famille.example}
+reset: @80 <back> | Prise de vue |  / @160 Format | RAW + JPEG / @220 Grille | () / @280 Balance des blancs | 5 200 K / @340 Préréglages enregistrés | 9 / @521 *Tout rétablir par défaut / @549 Vos 9 préréglages seront perdus.
+reset: @80 <back> |  / @150 Montre de Hugo / @300 Version | 13.1 / @360 Capacité | 64 Go / @421 Localiser ma montre |  / @868 Toutes les données et tous les réglages / @892 de la montre seront effacés. / @938 *Dissocier la montre / @1012 [Annuler]
+account: @80 <close> | Nouveau code secret |  / @161 Carte •••• 4242 |  / @260 #•••• / @329 Saisissez le code une seconde fois / @401 #•••• / @881 L'ancien code ne marchera plus en magasin. / @940 *[Enregistrer]
+account: @80 <back> | Mon forfait |  / @150 Mobile 80 Go |  / @183 12,99 € par mois, sans engagement |  / @259 Consommé | 31 Go / @381 La ligne est coupée le 31 janvier et |  / @402 le numéro ne peut pas être récupéré. |  / @880 [Changer de forfait] / @950 *Résilier la ligne
+-: @80 <close> | Nouvelle publication | *Suivant / @699 1 photo sélectionnée / @960 Recadrer | Filtres | Ajuster
+-: @299 Payer la cantine |  / @328 Rappel, aujourd'hui à 09:00 |  / @421 Marquer comme terminé |  / @475 Rappeler dans 1 heure |  / @530 *Rappeler demain |  / @585 Désactiver les rappels | 
+-: @80 <back> | hugo.exemple |  / @190 128 | 1 904 | 312 / @217 *Publications | Abonnés | Abonnements / @269 Montagne, vélo et cuisine |  / @330 [S'abonner] | [Écrire]
+-: @80 Tous | *Manqués | Modifier / @140 #Appels |  / @211 Claire | Hier / @271 01 99 00 73 16 | Lundi / @330 Hugo | Dimanche / @1046 Favoris | Récents | Contacts
+-: @80 <back> | Accessibilité |  / @149 MOTRICITÉ |  / @190 Toucher |  / @251 Contrôle de sélection |  / @311 *Commande vocale |  / @369 Bouton latéral |  / @430 Claviers |  / @501 AUDITION |  / @539 Appareils auditifs | 
+-: @79 <close> |  / @199 #Vous nous quittez ? / @250 Votre abonnement s'arrêtera le 14 janvier / @276 et vos titres hors ligne seront supprimés. / @870 *[Garder mon abonnement] / @940 Résilier quand même
+-: @150 Options | <close> / @219 Vitesse de lecture | 1x / @280 Ignorer les silences | () / @340 *Supprimer le bruit de fond | Appliquer / @700 Entretien au marché / @736 08:46 / @859 <<play>>
+-: @180 <<info>> / @250 Paiement accepté / @291 34,00 € à l'atelier de poterie / @379 Date | 23 décembre 2026 / @440 Référence | AB-20471 / @880 *[Télécharger le reçu] / @944 Retour à l'accueil
+send: @80 Annulla | Modifica evento |  / @150 Cena di classe |  / @210 Ven 15 gennaio, 19:30 |  / @270 Invitati | Clara, Dario / @479 Salvare la modifica? / @511 Clara e Dario riceveranno il nuovo / @536 orario via email. / @588 Indietro | *Salva
+send: @190 #Dario / @233 cellulare / @723 Rispondi con un messaggio / @767 *Ti richiamo tra poco / @825 Sto arrivando / @880 Ora non posso parlare / @937 Personalizza… / @1012 [Annulla]
+pay: @80 Tavolo 12 / @160 Conto | 74,00 € / @220 Persone al tavolo | 4 / @280 Mancia | 0,00 € / @370 A testa | 18,50 € / @459 Carta •••• 4242 | Cambia / @930 *[Salda la mia parte]
+pay: @80 <back> | Spazio di archiviazione |  / @149 Piano attuale |  / @177 50 GB, 0,99 € al mese |  / @251 Nuovo piano |  / @276 2 TB, 9,99 € al mese |  / @870 Il nuovo piano parte subito. La differenza / @893 viene addebitata oggi sulla tua carta. / @955 *[Passa a 2 TB]
+delete: @81 <back> | <more> / @471 Mattina lenta / @503 Playlist, 64 brani / @570 [Riproduci] | [Casuale] / @835 Vuoi anche liberare spazio? / @881 *Elimina dalla libreria / @939 Rimuovi solo il download / @1012 [Annulla]
+delete: @79 <close> | Diario di viaggio |  / @149 Terzo giorno, verso il lago |  / @190 Siamo partiti presto con il battello e |  / @215 abbiamo camminato fino al rifugio. |  / @479 Uscire senza salvare? / @509 Il testo e 6 foto andranno persi. / @562 Continua a scrivere / @613 *Scarta
+post: @80 <back> | Commenti (36) |  / @149 Nuova pista ciclabile in centro |  / @240 {Finalmente! La aspettavamo da anni.} / @330 Nome mostrato | Clara / @390 I commenti sono aperti a tutti i lettori. |  / @450 *[Invia commento] / @988 {giornale.example}
+post: @421 Canzoni per il treno / @453 Privata, 31 brani, solo tu la vedi / @540 Aggiungi brani |  / @599 Modifica dettagli |  / @661 *Rendi pubblica |  / @720 Aggiungi alla coda |  / @779 Scarica |  / @959 Chiudi
+call: @79 <back> | Modifica / @189 #Studio dentistico / @289 telefono |  / @314 *06 0000 4417 |  / @370 email |  / @393 studio@example.org |  / @449 indirizzo |  / @474 Via Esempio 8 |  / @541 Note | 
+call: @209 #Nina / @254 Chiamata non riuscita / @285 Sembra che la rete sia debole. / @880 <<close>> | <<>> / @936 Chiudi | *Riprova
+logout: @80 <back> | Dispositivi |  / @150 QUESTO DISPOSITIVO |  / @191 iPhone, online |  / @250 *Termina tutte le altre sessioni |  / @281 Resta attivo solo questo telefono. |  / @339 SESSIONI ATTIVE |  / @380 Browser su Windows | Ieri / @440 Tablet | 3 dic
+logout: @81  | <close> / @139 Clara |  / @170 clara@example.net |  / @240 Posta in arrivo |  / @300 Contatti |  / @360 Calendario |  / @421 Impostazioni |  / @479 Aiuto |  / @579 *Disconnetti |  / @988 {webmail.example}
+reset: @81 <back> | Robot aspirapolvere |  / @160 Batteria | 86% / @219 Mappe salvate | 3 / @280 Orari di pulizia | 5 / @479 Ripristinare il robot? / @509 Mappe e orari andranno persi e / @536 dovrai configurarlo da zero. / @588 Annulla | *Ripristina
+reset: @80 <back> | Corso di giapponese |  / @149 #Livello 14 |  / @190 112 giorni di fila |  / @240 1 860 parole imparate |  / @320 Promemoria | 07:15 / @380 Audio nelle lezioni | () / @540 *Ricomincia da capo / @569 Livello, giorni e parole tornano a zero.
+account: @80 <back> | Accesso e sicurezza |  / @169 Password | Modificata a maggio / @229 Passkey | iPhone di Clara / @290 Codici di riserva | 8 / @894 Potrai accedere solo con la password. / @937 *Rimuovi passkey / @1012 [Annulla]
+account: @80 <back> | Il tuo profilo |  / @149 Chiusura definitiva |  / @185 Perderai ordini, punti e indirizzi salvati. |  / @251 Motivo | Non lo uso più / @311 Conferma con la password |  / @345 {••••••••} / @440 *[Elimina il mio account] / @506 Ci ho ripensato
+-: @200 Inserisci il PIN / @261 #••• / @419 #1 | #2 | #3 / @520 #4 | #5 | #6 / @620 #7 | #8 | #9 / @720  | #0 | *<delete>
+-: @80 <back> | Scarpe da trekking |  / @134 *Ordina | Filtra / @399 Scarpa alta in pelle, marrone |  / @425 129,00 € |  / @699 Scarpa bassa, suola antiscivolo |  / @726 84,90 € |  / @1046 Home | Negozi | Preferiti | Carrello
+-: @80 <back> |  / @179 #06 0000 1582 / @214 Chiamata persa, oggi alle 15:40 / @309 Invia messaggio |  / @369 Condividi contatto |  / @429 *Crea nuovo contatto |  / @491 Aggiungi a contatto esistente |  / @589 Blocca contatto | 
+-: @80 <back> | Spese di casa |  / @149 Luce, novembre | 61,40 € / @184 Scade il 28 dicembre |  / @260 Promemoria | 5 giorni prima / @330 Le spese qui servono solo a te come elenco. |  / @880 *[Segna come pagata] / @945 [Modifica scadenza]
+-: @80 Annulla | Adesivo | Fine / @880 *Rimuovi sfondo / @980 Contorno | Testo | Ritaglia
+-: @80 <back> |  / @139 Iscrizione al corso |  / @174 Da: corsi@example.org |  / @241 Ciao Clara, il tuo posto è confermato. / @266 Porta un quaderno e scarpe comode. |  / @823 *Rispondi / @882 Inoltra / @938 Stampa / @1012 [Annulla]
+-: @91 Tra 400 m svolta a destra / @126 Via dei Tigli |  / @901 18 min | 7,4 km | Arrivo 16:52 / @986 *Esci dalla navigazione
+-: @85 {Cerca prodotti} / @150 Consigliati per te |  / @421 Tazza in ceramica | Tovaglia in lino / @444 9,90 € | 32,00 € |  / @560 [Vedi tutte le offerte] / @1046 Home | Cerca | Carrello | *Account
+send: @80 <close> | Respuesta |  / @151 Para: nina@example.net |  / @201 Asunto: Re: Fotos de la excursión |  / @269 Gracias, ya las he descargado todas. |  / @296 Las del río han salido genial. |  / @640 <camera> | *[Enviar y archivar]
+send: @201 #Control de llegada / @245 Tendrías que haber llegado hace 5 min. / @421 Nina y Ben están pendientes de ti y / @446 reciben un aviso con tu respuesta. / @860 *[Estoy bien] / @925 [Necesito más tiempo]
+pay: @81 <close> |  / @150 #Pedido entregado / @221 Propina para Dario / @290 [1 €] | [2 €] | [Otra] / @891 Se añaden 2,00 € al cobro de tu tarjeta. / @950 *[Listo]
+pay: @80 <back> | Sorteo del jueves |  / @160 Columna 1 |  / @185 04 11 19 27 33 41 |  / @231 Columna 2 |  / @255 02 08 15 29 36 48 |  / @340 Precio | 4,50 € / @390 Saldo | 12,00 € / @440 Sorteo | 24 de diciembre / @930 *[Validar boleto]
+delete: @80 <menu> | {Buscar en el correo} |  / @140 SPAM |  / @176 Lo que lleva aquí 30 días desaparece solo. |  / @205 *Vaciar ahora |  / @280 Oferta por tiempo limitado | 22 dic / @346 Has ganado un premio | 21 dic / @959  | <<edit>>
+delete: @80 Cancelar | Mis documentos |  / @171 Presupuesto |  / @229 Recetas |  / @290 Viaje en tren |  / @481 “Presupuesto” ya existe / @510 Si sigues, la versión guardada / @536 se perderá. / @589 Conservar ambos / @639 *Reemplazar
+post: @80 <close> | Añadir detalles |  / @160 {Ruta por el valle en 3 minutos} / @250 Visibilidad | Público / @310 Ubicación | Ninguna / @370 Comentarios | Activados / @950 *[Subir vídeo]
+post: @80 <back> | Vista previa |  / @421 Bicicleta de niño, 20 pulgadas |  / @455 85,00 € |  / @509 Buen estado, se recoge en mano. |  / @570 Zona | Centro / @881 Aparecerá en las búsquedas de tu zona. |  / @945 *[Poner en venta]
+call: @81 <close> |  / @151 #Reunión de vecinos |  / @184 Hoy, de 11:00 a 11:45 |  / @250 Organiza |  / @274 Clara |  / @360 [Unirse con vídeo] / @429 *Unirse por teléfono |  / @455 555 000 418, PIN 2048# |  / @520 Ver calendario | 
+call: @620 Tu coche llega en 4 min |  / @656 Ben, coche gris, 1234 XYZ |  / @835 Contactar con Ben / @882 Escribir un mensaje / @938 *Llamada gratuita / @1012 [Cancelar]
+logout: @80 <back> | Mi biblioteca |  / @161 clara@example.com |  / @220 Libros descargados | 14 / @280 Páginas este mes | 342 / @481 ¿Desconectar este lector? / @511 Tendrás que identificarte de nuevo / @535 para seguir leyendo. / @589 Ahora no / @638 *Sí, desconectar
+logout: @80 <back> | Perfil |  / @161 Clara |  / @250 Notificaciones |  / @310 Idioma | Español / @370 Ayuda |  / @892 Se cerrará la sesión de clara@example.org. / @937 *Cambiar de cuenta / @1012 [Cancelar]
+! reset: @79 <back> | Ecualizador |  / @160 Graves | +6 / @220 Agudos | +3 / @280 Mis perfiles | 4 / @480 ¿Volver al sonido original? / @509 Se perderán tus perfiles y ajustes. / @562 Cancelar | *Sí, volver
+reset: @80 <back> | Teclado |  / @170 Autocorrección | () / @230 Texto predictivo | () / @868 Se borrarán las palabras que has escrito / @894 y volverá el diccionario de fábrica. / @938 *Restablecer diccionario / @1012 [Cancelar]
+account: @80 <back> | Socios |  / @149 Cuota Familia |  / @182 Cuatro personas, piscina incluida |  / @261 Próximo recibo | 1 de enero / @331 Vuestra plaza queda libre el 31 de diciembre. |  / @880 [Pausar la cuota] / @951 *Tramitar la baja
+! account: @80 <back> | Verificación |  / @151 NÚMEROS DE CONFIANZA |  / @190 555 000 742 |  / @251 555 000 913 |  / @309 Añadir número |  / @479 ¿Quitar 555 000 913? / @510 Ya no recibirás códigos de acceso / @534 en este número. / @588 Cancelar | *Quitar
+-: @80 <back> | {lámpara de mesa} |  / @140 *[Envío gratis] | [Menos de 30 €] | [Nuevo] / @431 Lámpara de madera, 40 cm |  / @458 24,90 € |  / @760 Lámpara de latón, regulable |  / @787 39,00 € | 
+-: @80 <back> | Tu actividad |  / @169 Me gusta |  / @231 Comentarios |  / @289 *Publicaciones guardadas |  / @349 Archivadas |  / @409 Enlaces que has visitado |  / @470 Tiempo en la app | 38 min al día
+-: @80 Cancelar | *RESTABLECER | OK / @881 Enderezar / @959 Original | Cuadrado | 16:9 | 4:5
+-: @181 Recetas |  / @301 Mapas |  / @480 ¿Enviar informe de errores? / @509 La app se ha cerrado sola. El informe / @535 ayuda a encontrar el fallo. / @589 *No enviar | Enviar
+-: @79  | <close> / @141 #Widgets |  / @190 {Buscar widgets} / @259 Reloj mundial |  / @321 Cronómetro |  / @379 *Cuenta atrás |  / @439 Fases de la luna |  / @500 Pasos de hoy | 
+-: @141 #Notas |  / @195 {Buscar} / @264 *Compra del sábado |  / @290 Ayer, pan, huevos, tomates |  / @344 Pagar menos luz: ideas |  / @370 Lunes, cambiar bombillas |  / @425 Llamadas pendientes |  / @449 12 dic, taller, colegio |  / @1036  | 23 notas | <edit>
+-: @300 Anuncio, 0:12 | *[Saltar anuncio] / @370 Zapatillas de otoño | [Comprar ahora] / @440 Cómo podar un olivo |  / @473 48 000 visualizaciones, hace 2 meses |  / @540 Comentarios | 126
+-: @80 <back> | Mensajes |  / @170 Filtrar desconocidos | () / @230 Enviar confirmación de lectura | *() / @290 Mostrar asunto | () / @370 Conservar mensajes | 1 año
+# Independent d
+send: @80 <back> | <video> / @108 Nora / @178 Heute 13:58 / @226 [Kommst du heute zum Nachtessen?] |  / @301  | [Ja, sehr gern! Wann?] / @359 Um sieben, es gibt Lasagne |  / @414  | [Perfekt] / @448  | Zugestellt / @1021 <add> | {Ich bringe den Salat mit} | *<up>
+send: @81 Abbrechen |  / @137  | #Elternabend am Donnerstag | *<up> / @200 An: | sekretariat@schule.example / @257 Kopie/Blindkopie, Von: |  / @314 Betreff: | Elternabend am Donnerstag |  / @374 Guten Tag |  / @422 Wir kommen am Donnerstag zu zweit zum |  / @446 Elternabend. Danke für die Einladung. |  / @498 Freundliche Grüsse |  / @522 Lea |  / @572 Von meinem iPhone gesendet | 
+send: @88 Praxis am See | <menu> / @150 #Kontaktformular |  / @197 Name |  / @233 {Lea} / @288 E-Mail |  / @325 {lea@example.org} / @377 Telefon |  / @414 {079 000 14 52} / @469 Ihre Nachricht |  / @538 {Ich hätte gern im Januar einen Termin für die Kontrolle.} / @637 *[Absenden] |  / @982 {praxis-am-see.example} / @1045 <back> | <share> | <>
+pay: @130 #Bestellung prüfen |  / @184 Lieferadresse | Ändern / @213 Lea, Musterweg 4, 3000 Bern |  / @264 Zahlungsart | Rechnung / @329 Wollsocken, 2 Paar | CHF 29.80 / @366 Versand | CHF 7.00 / @412 Total inkl. MwSt. | CHF 36.80 / @465 Mit der Bestellung akzeptierst du unsere AGB |  / @487 und die Datenschutzerklärung. |  / @548 *[Zahlungspflichtig bestellen] / @1056 sockenladen.example
+pay: @78 <back> | Billett |  / @141 Bern – Luzern |  / @177 Mi, 23. Dezember, 10:00 – 11:00 |  / @246 1 Person, Halbtax | Ändern / @306 2. Klasse |  / @366 Einfache Fahrt |  / @435 Zahlungsmittel |  / @479 Karte •••• 4242 |  / @931 Gesamtpreis | CHF 19.50 / @1002 *Jetzt kaufen
+delete: @69 Heute / @80 <back> | <more> / @94 09:12 / @846 Dieses Foto wird auf allen deinen Geräten aus / @869 Cloud-Fotos gelöscht. Es bleibt 30 Tage lang / @889 im Album „Zuletzt gelöscht“. / @939 *Foto löschen / @1014 [Abbrechen]
+delete: @78 <back> | Eingang / @140 Kleiderladen Nord | 07:31 / @166 An: Lea |  / @216 Nur heute: 20 % auf alles |  / @273 Hallo Lea |  / @324 Unser Winterverkauf hat begonnen. Nur heute / @348 bekommst du 20 % Rabatt auf alle Jacken, |  / @373 Mützen und Schals. |  / @446 [Zum Winterverkauf] / @519 Newsletter abbestellen / @1039 *<delete> | <> | <> | <edit>
+post: @80 <back> | Neuer Beitrag |  / @440 {Endlich wieder Sonne am See} / @526 Personen markieren |  / @583 Ort hinzufügen |  / @646 Musik hinzufügen |  / @704 Zielgruppe | Alle / @765 Weitere Optionen |  / @1003 *[Teilen]
+call: @82 <back> | Bearbeiten / @284 #Lukas / @350 <chat> | <phone> | <video> | <> / @382 Nachricht | *Anrufen | Video | E-Mail / @458 Mobil |  / @482 079 000 12 34 |  / @536 E-Mail |  / @561 lukas@example.com |  / @640 Nachricht senden |  / @700 Kontakt teilen | 
+logout: @132 #Profil |  / @194 Lea |  / @220 Kundennummer 000 123 456 |  / @296 Persönliche Angaben |  / @358 Familie |  / @419 Mitteilungen |  / @478 Sprache | Deutsch / @540 Hilfe und Kontakt |  / @616 *Abmelden |  / @680 Version 5.12.0 / @1051 Übersicht | Rechnungen | Dokumente | Profil
+connection: @80 <back> | iPhone übertragen/zurücksetzen |  / @247 Auf neues iPhone vorbereiten / @284 Stelle sicher, dass alles für den Wechsel auf / @302 ein neues iPhone bereit ist. / @349 Los geht’s / @868 Alle Netzwerkeinstellungen werden gelöscht und / @888 auf die Werkseinstellungen zurückgesetzt. / @940 *Netzwerkeinstellungen zurücksetzen / @1014 Abbrechen
+account: @82 <close> | Abo kündigen |  / @148 #Schade, dass du gehst |  / @198 Dein Abo «Digital Plus» läuft noch bis zum |  / @224 31. Dezember. Danach kannst du keine |  / @249 Artikel mehr lesen. |  / @314 Warum möchtest du kündigen? |  / @372 Zu teuer |  / @427 Ich lese zu wenig |  / @485 Anderer Grund |  / @920 [Abo behalten] / @996 *Jetzt kündigen
+-: @132 <<FaceTime>> | <<Kalender>> | <<Fotos>> | <<Kamera>> / @246 <<Mail>> | <<Notizen>> | <<Erinnerungen>> | <<Uhr>> / @359 <<Wetter>> | *<<Karten>> | <<App Store>> | <<Einstellungen>> / @911 Suchen / @1002 <<Telefon>> | <<Safari>> | <<Nachrichten>> | <<Musik>>
+-: @79  | Bearbeiten / @135 #Postfächer |  / @198 Eingang | 3 / @262 VIP |  / @320 Markiert |  / @384 Cloud |  / @438 Entwürfe | 1 / @498 *Gesendet |  / @558 Werbung | 12 / @616 Papierkorb |  / @678 Archiv |  / @1040  | Gerade aktualisiert | <edit>
+-: @79 <back> | <video> / @111 Wandergruppe / @176 Heute 18:40 / @202 Jonas |  / @250 *[Treffpunkt ist um 9 Uhr beim Bahnhof] |  / @324  | [Super, ich bin dabei] / @356 Miriam |  / @389 [Ich nehme Tee mit] |  / @448  | Soll ich noch etwas / @476  | zum Essen einpacken? / @512  | Zugestellt / @1020 <add> | {iMessage} | <microphone>
+-: @89 Restaurant Sonnenhof |  / @150 #Tisch reservieren |  / @213 Personen | 4 | <add> / @273 Datum | Fr, 8. Januar 2027 / @332 Uhrzeit |  / @383 18:00 | [18:30] | [19:00] | 19:30 / @469 *[Weiter] / @982 {sonnenhof.example} / @1046 <back> | <share> | <>
+-: @80 <back> | Notizen | <share> | <more> | *Fertig / @120 23. Dezember 2026 um 16:54 / @161 #Einkaufen |  / @210 Milch |  / @251 Brot |  / @288 Tomaten |  / @323 Kaffee |  / @362 Waschmittel | 
+-: @135 #Abfahrten |  / @192 {Haltestelle suchen} / @426 Darf „Fahrplan“ deinen Standort / @452 verwenden? / @478 Damit werden Haltestellen in deiner / @504 Nähe angezeigt. / @550 Einmal erlauben / @600 *Beim Verwenden der App erlauben / @652 Nicht erlauben / @1050 Abfahrten | Verbindungen | Billette | Profil
+-: @88 Winterküche | <search> | <menu> / @394 #Kürbissuppe mit Ingwer |  / @429 Fertig in 35 Minuten, für 4 Personen |  / @642 Wir verwenden Cookies |  / @679 Damit funktioniert unsere Website und wir |  / @699 können sie verbessern. Mehr dazu steht in |  / @726 der Datenschutzerklärung. |  / @779 *[Alle akzeptieren] / @847 [Nur notwendige] / @902 Einstellungen / @1054 winterkueche.example
+-: @118  | {Apotheke} | <close> / @179 *Jetzt geöffnet | [Bewertung] | [Entfernung] / @249 Apotheke am Markt |  / @274 350 m · Geöffnet bis 18:30 |  / @336 Bahnhof-Apotheke |  / @363 600 m · Geöffnet bis 20:00 |  / @426 Linden-Apotheke |  / @450 1,1 km · Geschlossen | 
+-: @79 <back> | Bluetooth |  / @150 Bluetooth | *() / @194 Dieses iPhone ist sichtbar als „iPhone von Lea“. |  / @249 Meine Geräte |  / @292 Kopfhörer | Verbunden | <info> / @352 Auto | Nicht verbunden | <info> / @413 Lautsprecher Küche | Nicht verbunden | <info> / @472 Andere Geräte | 
+-: @79 <back> | <search> | <cart> / @546 Winterjacke Alva |  / @586 CHF 149.00 |  / @612 4,6 (212 Bewertungen) |  / @658 Grösse |  / @708 [S] | M | [L] | [XL] / @768 Lieferung in 2 bis 3 Tagen |  / @828 *[In den Warenkorb] / @1052 Start | Kategorien | Warenkorb | Konto
+-: @337 Mietvertrag.pdf / @358 23.12.2026, 412 KB / @423 Kopieren |  / @478 Duplizieren |  / @532 Bewegen |  / @590 Löschen |  / @642 Informationen |  / @701 Übersicht |  / @752 Tags |  / @807 *Umbenennen |  / @864 Komprimieren |  / @921 Teilen | 
+-: @84  | <close> / @171 #Willkommen zurück |  / @208 Melde dich mit deinem Konto an. |  / @280 {lea@example.org} / @347 {Passwort} / @397  | *Passwort vergessen? / @466 Anmelden / @527 oder / @584 [Neues Konto erstellen]
+send: @78 <back> | Emma | <video> | <phone> / @95 online |  / @665 Today / @722 [Morning! Are we still on for coffee at half ten? 09:48] |  / @801  | [Yes, same place as last time 09:52] / @860 Great, I’ve got us a table 10:21 |  / @1021 <add> | {On my way, there in five} | *<send>
+send: @82  | Done / @204 Daniel / @262 <phone> | <video> | <> | <info> / @291 call | video | mail | info / @366 *Send My Current Location |  / @428 Share My Location |  / @506 Hide Alerts | () / @568 Send Read Receipts | () / @648 Photos | See All
+send: @80 <back> | Report an absence |  / @145 Child |  / @182 {Mia} / @235 First day of absence |  / @274 {Monday, 11 January 2027} / @327 Reason |  / @360 {Illness} / @417 Message to the school office |  / @485 {Mia has a temperature and will stay at home today.} / @588 *Submit / @1052 Home | Calendar | Messages | More
+pay: @80 <back> | Checkout |  / @138 Deliver to |  / @166 14 Mill Lane | Change / @213 Arrives in 25–35 min |  / @275 1 × Margherita | £9.50 / @315 1 × Garlic bread | £4.00 / @363 Delivery fee | £1.99 / @411 Total | £15.49 / @480 Card ending in 4242 |  / @998 *[Place order]
+pay: @81 <back> | Confirm parking |  / @143 Harbour Car Park |  / @175 Location 4127 |  / @239 Vehicle | AB12 CDE / @302 Duration | 2 hours / @359 Ends at | 16:10 / @436 Parking | £3.60 / @470 Service fee | £0.20 / @515 Total | £3.80 / @999 *[Pay £3.80]
+delete: @80 <back> | Event Details | Edit / @142 #Swimming lesson |  / @183 Tuesday, 5 January 2027 |  / @206 from 16:30 to 17:15 |  / @228 Repeats weekly |  / @306 Calendar | Family / @366 Alert | 1 hour before / @810 Are you sure you want to delete this event? / @830 This is a repeating event. / @880 *Delete This Event Only / @939 Delete All Future Events / @1013 [Cancel]
+delete: @82 Edit | <edit> / @136 #Messages |  / @188 {Search} / @250 Oliver | Yesterday / @277 Thanks for the lift! |  / @339 Grace | Yesterday / @366 See you on Friday |  / @478 Delete Conversation? / @508 Would you like to delete this / @530 conversation? This conversation will / @554 be deleted from all your devices. / @599 Cancel | *Delete / @762 Sophie | 
+post: @86  | Comments | <close> / @150 Grace | 2h / @173 What a view! | <heart> / @198 Reply |  / @250 Ben | 1h / @272 Which trail is this? | <heart> / @298 Reply |  / @341 View 3 more replies |  / @1020  | {Looks amazing, have fun!} | *Post
+call: @90 Green Street Dental | <menu> / @162 #Contact us |  / @207 12 Green Street |  / @232 Monday to Friday, 8:30 to 17:30 |  / @283 020 7946 0182 |  / @320 hello@greenstreet.example |  / @391 [Request an appointment] |  / @939 *Call 020 7946 0182 / @1011 [Cancel]
+logout: @135 #Account |  / @201 Orders |  / @260 Addresses |  / @318 Payment methods |  / @380 Notifications |  / @489 Log out? / @518 You will need to sign in again / @540 to see your orders. / @585 Cancel | *Log out / @741 Help centre |  / @801 Log out |  / @1052 Home | Shop | Basket | Account
+reset: @80 <back> | Transfer or Reset iPhone |  / @245 Prepare for New iPhone / @280 Make sure everything’s ready to transfer / @304 to a new iPhone. / @349 Get Started / @865 This will reset all settings. No data or media / @888 will be deleted. / @940 *Reset All Settings / @1014 [Cancel]
+account: @80 <back> | Change password |  / @139 Your new password needs at least |  / @163 8 characters and one number. |  / @215 Current password |  / @249 {••••••••••} / @305 New password |  / @341 {••••••••••••} / @397 Confirm new password |  / @433 {••••••••••••} / @521 *[Change password] / @582 Forgotten your password?
+-: @134 #Home | <person> / @200 Up Next | See All / @418 The Morning Walk |  / @444 Episode 48 · 32 min |  / @520 New This Week | See All / @740 Garden Talk | Stories for the Road / @962 The Morning Walk | <play> / @1050 Home | New | *Library | Search
+-: @118  | {Pharmacy} | <close> / @197 *Riverside Pharmacy |  / @221 0.3 mi · Open until 6 PM |  / @282 Hill Road Pharmacy |  / @311 0.8 mi · Open until 8 PM |  / @370 Station Pharmacy |  / @397 1.2 mi · Closed |  / @459 Maple Street Pharmacy |  / @483 1.9 mi · Open until 9 PM | 
+-: @79 <back> | Edit / @136 #Inbox |  / @187 {Search} / @245 Northway Delivery | 9:05 AM / @268 *Your parcel arrives tomorrow |  / @294 Hello, your parcel is on its way. You can |  / @352 Grace | 8:31 AM / @377 Weekend plans |  / @399 Shall we take the early train on Saturday? |  / @460 Town Library | Yesterday / @481 Two books are due soon |  / @1040  | Updated Just Now | <edit>
+-: @76 Cancel | Add members | *Next / @94 3 of 50 / @140 {Search name or number} / @199 Contacts |  / @248 Amy | <check> / @306 Ben | <check> / @368 Chloe | <check> / @430 Dylan |  / @490 Ella | 
+-: @133 #Leeds / @208 #6° / @270 Light rain / @330 Today | 4° 7° / @376 Thursday | 3° 8° / @494 Enjoying Trail Weather? / @516 Tap a star to rate it on the / @540 App Store. / @589 <star> | <star> | <star> | <star> | <star> / @640 *Not Now
+-: @113 Favourites |  / @238 Weather | Recipes | Library | Timetable / @306 Reading List |  / @354 Swimming pool opening times |  / @376 pool.example |  / @432 Ten easy soups for winter |  / @454 soups.example |  / @532 Privacy Report |  / @983 *{Search or enter website name} / @1045 <back> | <share> | <>
+-: @79 *<back> | <share> | <heart> / @424 Harbour View Guesthouse |  / @456 8.9 Excellent · 340 reviews |  / @484 Whitby, 200 m from the beach |  / @546 Free Wi-Fi |  / @589 Breakfast included |  / @632 Free parking |  / @700 Fri 8 Jan – Sun 10 Jan, 2 adults |  / @933 2 nights from |  / @946  | [See rooms] / @960 £168 | 
+-: @88 Millbrook Council | <search> | <menu> / @146 #News |  / @205 Winter opening hours |  / @238 The recycling centre closes at 4 pm until |  / @263 the end of February. |  / @299 *Read more |  / @368 Road works on Mill Lane |  / @404 From 11 January the road is open in one |  / @429 direction only. |  / @465 Read more |  / @535 Free swimming for under 16s |  / @984 {millbrook.example} / @1044 <back> | <share> | <>
+-: @81 <back> | Battery |  / @148 Battery Percentage | () / @210 Low Power Mode | *() / @256 Low Power Mode temporarily reduces |  / @279 background activity until you can fully |  / @302 charge your iPhone. |  / @350 Battery Health | Normal / @424 Last 24 Hours | Last 10 Days / @473 Battery Level |  / @738 Activity by App | 
+-: @136 #Basket |  / @216  | Wool blanket | £29.00 / @237 Grey, 130 × 170 cm |  / @272 Remove |  / @344  | Candles, pack of 3 | £13.00 / @370 Vanilla |  / @403 Remove |  / @480 Subtotal (2 items) | £42.00 / @549 *[Go to checkout] / @611 Continue shopping / @1052 Home | Shop | Basket | Account
+-: @522 Town Library |  / @532  | <close> / @544 Two books are due soon |  / @613 <> | <> | <delete> / @648 Reply | Forward | Trash / @714 Flag |  / @767 *Mark as Unread |  / @824 Move Message |  / @880 Archive Message |  / @934 Mute |  / @992 Print | 
+-: @78 <back> | Order details |  / @142 Order 1048-2213 |  / @179 *Delivered yesterday at 14:06 |  / @204 Left with a neighbour at number 16 |  / @279 Desk lamp | £34.00 / @307 Quantity: 1 |  / @388 Delivery address |  / @422 Emma |  / @449 14 Mill Lane |  / @518 [Track parcel] / @587 [Return an item] / @647 Get help with this order
+send: @79 <back> | <video> / @110 Camille / @640 Aujourd’hui 19:31 / @683 [Tu es où ?] |  / @741  | Dans le bus, il y a du monde / @811 [On t’attend devant le cinéma, j’ai les places] |  / @882  | [Merci !] / @920  | Distribué / @1020 <add> | {J’arrive dans dix minutes} | *<up>
+send: @80 <close> | Nouveau message | <> | *<send> | <more> / @144 De | louise@example.com / @200 À | paul@example.org / @256 Réunion de lundi |  / @321 Bonjour Paul, |  / @345 je confirme notre réunion de lundi à 10 h. |  / @372 Je t’envoie l’ordre du jour demain. |  / @422 Bonne journée, |  / @446 Louise | 
+send: @137 #Demande de devis |  / @186 Nom |  / @226 {Louise} / @278 E-mail |  / @312 {louise@example.com} / @370 Téléphone |  / @402 {01 99 00 45 12} / @456 Votre message |  / @542 {Bonjour, j’ai une fuite sous l’évier de la cuisine. Pouvez-vous passer cette semaine ?} / @652 *[Envoyer la demande] / @982 {plomberie-du-parc.example} / @1043 <back> | <share> | <>
+pay: @80 <back> | Paiement |  / @143 Paris – Lyon |  / @179 Ven. 8 janvier 2027, 08:12 – 10:24 |  / @201 1 adulte, 2de classe |  / @262 Carte •••• 4242 | <check> / @324 Utiliser une autre carte |  / @400 Billet | 49,00 € / @438 Total | 49,00 € / @913 En payant, vous acceptez les conditions |  / @936 générales de vente. |  / @1002 *[Payer 49,00 €]
+pay: @80 <back> | Récapitulatif |  / @148 Montant / @185 #120,00 € / @272 De | Compte courant / @332 Vers | Hugo / @392 Date | Aujourd’hui / @450 Motif | Loyer de janvier / @527 Vérifiez les informations avant de valider. / @933 *Confirmer le virement / @1002 Modifier
+delete: @80 Annuler | OK / @295 {Antoine} / @349 {Nom} / @440 domicile | 01 99 00 27 60 |  / @500 ajouter un numéro |  / @582 ajouter une adresse e-mail |  / @659 Sonnerie | Par défaut / @936 *Supprimer le contact / @1014 Annuler
+post: @80 Annuler | *[Publier] / @148 Hugo |  / @176 Tout le monde |  / @272 {Quelqu’un connaît une bonne boulangerie ouverte le dimanche près de la gare ?} / @789 Photo ou vidéo |  / @847 Identifier des personnes |  / @908 Ajouter un lieu |  / @966 Sondage | 
+call: @80 <back> | Modifier / @287 #Inès / @349 <chat> | *<phone> | <video> | <> / @382 message | appeler | vidéo | e-mail / @461 domicile |  / @482 01 99 00 32 18 |  / @534 anniversaire |  / @558 14 mars |  / @640 Envoyer un message |  / @702 Partager le contact | 
+call: @262 Rue des Lilas |  / @540 Le Jardin Bleu | <share> | <close> / @573 Restaurant · Lyon |  / @634 [6 min] | *[Appeler] | Site web | [Plus] / @703 Horaires | 23 avis | Distance / @723 Ouvert | 4,5 | 450 m / @799 Photos | 
+logout: @134 #Mon compte |  / @190 Bonjour Inès |  / @257 Mes commandes |  / @316 Mes retours |  / @376 Mes adresses |  / @436 Moyens de paiement |  / @495 Notifications |  / @557 Aide et contact |  / @632 *Se déconnecter |  / @1051 Accueil | Catalogue | Favoris | Panier | Compte
+reset: @81 <back> | Transférer ou réinitialiser l’iPhone |  / @234 Préparer votre nouvel iPhone / @271 Vérifiez que tout est prêt pour le transfert / @292 vers un nouvel iPhone. / @339 Démarrer / @660 *Réinitialiser tous les réglages |  / @715 Réinitialiser les réglages réseau |  / @769 Réinitialiser le dictionnaire du clavier / @826 Réinitialiser l’écran d’accueil |  / @880 Réinitialiser position et confidentialité / @963 Réinitialiser |  / @1021 Effacer contenu et réglages | 
+account: @82 <back> | Ma réservation |  / @144 Le Jardin Bleu |  / @184 Samedi 9 janvier à 20:00 |  / @209 2 personnes |  / @258 Confirmée |  / @312 Rue des Lilas, Lyon |  / @490 Annuler la réservation ? / @516 Votre table pour 2 personnes ne sera / @542 plus disponible. / @587 Non | *Oui, annuler / @739 Modifier la réservation / @798 Annuler la réservation
+-: @80 Modifier | <edit> / @134 #Messages |  / @188 {Rechercher} / @248 *Camille | 14:20 / @277 On se retrouve devant le cinéma ? / @338 Maman | Hier / @365 N’oublie pas le gâteau |  / @430 Paul | Hier / @455 D’accord, merci ! |  / @520 Hugo | lundi / @547 Tu peux me prêter ta perceuse ?
+-: @179 #Bienvenue / @224 Vos alertes de pluie, au bon moment / @456 « Météo du Jour » souhaite vous / @480 envoyer des notifications / @504 Les notifications peuvent inclure des / @530 alertes, des sons et des pastilles / @554 d’icônes. Vous pouvez les configurer / @576 dans Réglages. / @621 Ne pas autoriser | *Autoriser / @1001 Plus tard
+-: @88 Cuisine du Dimanche | <search> | <menu> / @329 #Tarte aux poires |  / @368 50 minutes, facile |  / @601  | *Continuer sans accepter / @647 Votre vie privée compte |  / @683 Avec votre accord, nous utilisons des |  / @706 cookies pour mesurer l’audience et |  / @731 améliorer notre site. |  / @789 Paramétrer | Tout accepter / @1052 cuisine-du-dimanche.example
+-: @82 <back> | Étape 2 sur 4 |  / @143 #Qui voyage ? |  / @223 Adultes | 1 | <add> / @286 Enfants | 0 | <add> / @351 Bébés | 0 | <add> / @429 J’ai une carte de réduction | () / @998 *[Suivant]
+-: @80 Annuler | Détails | *OK / @151 Arroser les plantes |  / @208 Notes |  / @287 Date |  / @297  | () / @312 Aujourd’hui |  / @354 Heure |  / @364  | () / @380 18:00 |  / @430 Répéter | Tous les 3 jours / @512 Tags |  / @569 Lieu | ()
+-: @80 <back> | décembre | <search> | *<add> / @170 mercredi 23 décembre 2026 / @228 9:00 |  / @309 10:00 |  / @321 Dentiste |  / @384 11:00 |  / @463 12:00 |  / @476 Déjeuner avec Paul |  / @543 13:00 |  / @1039 Aujourd’hui | Calendriers | Invitations
+-: @91 {Rechercher un produit} / @162 Nouveautés | Tout voir / @422 Pull en laine | Bonnet côtelé |  / @441 39,90 € | 14,90 € |  / @521 Offres de la semaine | Tout voir / @782 Bottines noires |  / @804 59,90 € |  / @1052 Accueil | Catalogue | Favoris | *Panier | Compte
+-: @80 <menu> | Collège des Tilleuls | <bell> / @144 *#Devoirs de la semaine |  / @202 Jeudi 7 janvier |  / @241 Mathématiques |  / @266 Exercices 4 et 5 page 82 |  / @316 Anglais |  / @344 Apprendre le vocabulaire |  / @406 Vendredi 8 janvier |  / @446 Histoire |  / @472 Lire le chapitre 3 |  / @1051 Agenda | Devoirs | Notes | Messages
+-: @90 <back> | {lampe de bureau} |  / @156 [Trier] | *[Moins de 30 €] | [En stock] / @206 148 résultats |  / @268 Lampe à pince noire / @296 24,90 € / @325 Livraison demain / @438 Lampe LED pliante / @466 34,90 € |  / @493 Livraison vendredi / @611 Lampe en bois clair / @635 49,90 € | 
+-: @78 <back> | Paris – Lyon |  / @99 ven. 8 janvier, 1 adulte / @149 [Trains précédents] / @214 *08:12 – 10:24 | 49,00 € / @241 Direct, 2 h 12 |  / @314 09:04 – 11:20 | 56,00 € / @340 Direct, 2 h 16 |  / @414 10:04 – 12:16 | 61,00 € / @442 Direct, 2 h 12 |  / @516 11:30 – 14:18 | 38,00 € / @538 1 correspondance, 2 h 48 | 
+-: @81  | <close> / @415 #Les Hautes Vallées |  / @448 2026 · 1 saison · Documentaire |  / @506 *Lecture / @565 [Télécharger] / @620 Un an avec les bergers d’un village de |  / @640 montagne, au rythme des saisons. |  / @701 <add> | <> | <share> / @730 Ma liste | Évaluer | Partager / @788 Épisodes |  / @850 1. La neige / @876 48 min | 
+-: @80 Annuler | Nouvel événement | Ajouter / @151 {Visite chez Paul} / @206 {Lieu ou appel vidéo} / @288 Jour entier | *() / @351 Début | [9 janv. 2027] | [14:00] / @412 Fin | 9 janv. 2027 | [15:00] / @491 Récurrence | Jamais / @570 Calendrier | Personnel
+send: @77 <back> | Marta | <video> | <phone> / @95 online |  / @688 Oggi / @737 Stasera pizza? 17:42 |  / @796  | Volentieri! A che ora? 17:50 / @870 [Alle otto, prenoto io per quattro 18:04] |  / @1020 <add> | {Perfetto, ci vediamo lì} | *<send>
+send: @80 <close> | Invia posizione | <refresh> / @140 {Cerca un luogo} / @331 Piazza Verdi |  / @567 Condividi posizione in tempo reale / @623 Luoghi vicini |  / @665 *Invia la tua posizione attuale |  / @690 Precisione di 12 metri |  / @743 Bar Centrale |  / @766 Piazza Verdi 3 |  / @822 Farmacia del Corso |  / @846 Via dei Tigli 18 |  / @899 Parco Nord | 
+send: @81 Annulla |  / @137 #Re: Preventivo tende | *<up> / @200 A: | info@tendebelle.example / @257 Cc/Ccn, Da: |  / @311 Oggetto: | Re: Preventivo tende |  / @374 Buongiorno, |  / @399 il preventivo va bene. Potete venire a |  / @424 montare le tende la prossima settimana? |  / @472 Grazie e a presto |  / @498 Giulia |  / @547 Inviato da iPhone | 
+send: @82 <close> | Condividi elenco |  / @147 #Spesa |  / @178 2 persone possono modificare l’elenco |  / @240 Giulia | Proprietario / @300 Luca | Può modificare / @378 Invita una persona |  / @422 E-mail |  / @461 {marta@example.org} / @516 Messaggio |  / @583 {Così aggiungi anche tu quello che manca in casa.} / @692 *Invia invito / @753 Copia link
+pay: @79 <back> | Acquista biglietti |  / @146 Biglietto 90 minuti |  / @172 Valido su autobus e tram |  / @239 Quantità | 2 | <add> / @300 Prezzo | 1,50 € / @379 Metodo di pagamento |  / @425 Carta •••• 4242 | Cambia / @930 Totale | 3,00 € / @999 *[Paga 3,00 €]
+pay: @78 <close> |  / @148 #Cinema in Casa Plus / @191 Film e serie senza pubblicità / @249 <check> | Guarda su 4 schermi / @292 <check> | Scarica i film per il viaggio |  / @335 <check> | Disdici quando vuoi / @430 [Mensile 7,99 €] / @504 Annuale 79,99 € / @863 L’abbonamento si rinnova automaticamente / @884 ogni mese finché non lo disdici. / @943 *[Abbonati a 7,99 € al mese] / @1012 Ripristina acquisti
+delete: @131 <<FaceTime>> | <<Calendario>> | <<Foto>> | <<Fotocamera>> / @246 <<Mail>> | <<Note>> | <<Promemoria>> | <<Orologio>> / @490 Eliminare “Contapassi”? / @519 Se elimini l’app, verranno eliminati / @541 anche i relativi dati. / @588 Annulla | *Elimina / @1002 <<Telefono>> | <<Safari>> | <<Messaggi>> | <<Musica>>
+post: @80 <close> | Nuovo annuncio |  / @330 Titolo |  / @365 {Bicicletta da bambino 20 pollici} / @418 Descrizione |  / @489 {Usata poco, freni nuovi. Ritiro a mano a Bologna.} / @590 Prezzo | 45 € / @646 Categoria | Sport e tempo libero / @703 Condizioni | Come nuovo / @756 Luogo | Bologna / @999 *[Pubblica annuncio]
+call: @187 #06 0000 4821 / @229 Aggiungi numero / @344 #1 | #2 | #3 / @445 #4 | #5 | #6 / @545 #7 | #8 | #9 / @645 #0 / @752  | *<<phone>> | <delete> / @1050 Preferiti | Recenti | Contatti | Tastierino | Segreteria
+logout: @133 #Profilo |  / @195 Giulia |  / @224 giulia@example.net |  / @300 I miei ordini |  / @358 Indirizzi |  / @491 Vuoi uscire dal tuo account? / @516 Per vedere i tuoi ordini dovrai / @539 accedere di nuovo. / @588 Annulla | *Esci / @742 Assistenza |  / @801 Esci |  / @1051 Home | Cerca | Carrello | Profilo
+connection: @79 <back> | Trasferisci o inizializza iPhone |  / @248 Prepara il nuovo iPhone / @282 Assicurati che sia tutto pronto per il / @302 trasferimento su un nuovo iPhone. / @348 Inizia / @868 Tutte le impostazioni di rete verranno eliminate / @886 e riportate ai valori originali. / @940 *Ripristina impostazioni rete / @1010 [Annulla]
+account: @82 <back> | Modifica password |  / @144 Password attuale |  / @184 {••••••••••} / @236 Nuova password |  / @272 {••••••••••••} / @313 Almeno 8 caratteri e un numero |  / @355 Ripeti la nuova password |  / @390 {••••••••••••} / @480 *Salva nuova password / @542 Password dimenticata?
+-: @133 <<FaceTime>> | <<Calendario>> | <<Foto>> | <<Fotocamera>> / @246 <<Mail>> | <<Note>> | <<Promemoria>> | <<Orologio>> / @360 <<Meteo>> | <<Mappe>> | <<App Store>> | <<Impostazioni>> / @911 Cerca / @1002 <<Telefono>> | <<Safari>> | *<<Messaggi>> | <<Musica>>
+-: @82 <back> | <video> / @111 Luca / @175 Oggi 21:12 / @220  | [Siete arrivati a casa?] / @278 Sì, tutto bene, grazie |  / @341 *[Hai visto le foto della gita?] |  / @399  | [Non ancora, le guardo dopo] / @436  | Consegnato / @1019 <add> | {iMessage} | <microphone>
+-: @119 {Cerca} / @176  | #2 | 5 / @206 Oggi | Programmati / @282  | #14 | #1 / @308 Tutti | Contrassegnati / @375 I miei elenchi |  / @434 Promemoria | 4 / @494 Famiglia | 3 / @552 *Spesa | 7 / @1040 Nuovo promemoria | Aggiungi elenco
+-: @135 #Cerca treni |  / @187 Da |  / @223 {Bologna Centrale} / @282 A |  / @319 *{Stazione di arrivo} / @392 Andata | ven 8 gennaio / @451 Ritorno | Aggiungi / @512 Passeggeri | 1 adulto / @588 Cerca / @1050 Viaggia | Biglietti | Offerte | Profilo
+-: @81 <back> | Prenota visita |  / @139 #Scegli data e ora |  / @189 Gennaio 2027 |  / @244 Lun 11 | Mar 12 | Mer 13 | Gio 14 / @312 Orari disponibili |  / @362 09:00 | [09:30] | 10:15 | [11:00] / @428 Controllo dentistico, 30 minuti |  / @1000 *Avanti
+-: @80 Annulla | <> | <> | *Fine / @819 Automatico / @868 Esposizione | Luminosità | Contrasto / @1011 Regola | Filtri | Ritaglia
+-: @134 #Il mio conto | <bell> / @190 Saldo disponibile |  / @224 #2.318,75 € |  / @292 Bonifico | Ricarica / @365 Ultimi movimenti |  / @420 Supermercato | -41,20 € / @478 Stipendio | +1.620,00 € / @539 Palestra | -35,00 € / @598 *Vedi tutti i movimenti / @1051 Home | Carte | Pagamenti | Altro
+-: @190 #Stampa le tue foto / @230 Scegli le foto per il tuo album / @426 “Album di Casa” vorrebbe / @454 accedere alla tua libreria foto / @482 Le foto scelte vengono usate per / @502 comporre il tuo album. / @548 Limita accesso… / @598 *Consenti accesso completo / @652 Non consentire / @942 Scegli foto
+-: @328 [Ciao! L’indirizzo è via dei Tigli 18, secondo piano] |  / @434 Rispondi |  / @486 Aggiungi sticker |  / @543 *Copia |  / @599 Traduci |  / @653 Altro… | 
+-: @133 #Orari autobus |  / @191 {Cerca fermata} / @256 Fermate vicine |  / @301 Piazza Verdi | 120 m / @360 Ospedale | 300 m / @490 Nuova versione disponibile / @518 Aggiorna l’app per vedere gli orari / @539 in tempo reale. / @588 *Più tardi | Aggiorna / @1052 Orari | Mappa | Preferiti | Altro
+-: @90 <back> | {scarpe da corsa} |  / @155 Filtra | *[Ordina per] | [Taglia] | Prezzo / @206 312 risultati |  / @480 Scarpe da corsa leggere | Scarpe da sentiero / @504 59,90 € | 84,90 € |  / @800 Scarpe da corsa bimbo | Scarpe impermeabili / @824 34,90 € | 99,90 € | 
+-: @81 <back> | <share> | <cart> / @504  | *<heart> / @551 Lampada da tavolo Luna |  / @586 39,90 € |  / @634 Colore: bianco |  / @663 Disponibile, consegna in 3 giorni |  / @741 [Aggiungi al carrello] / @818 Descrizione |  / @876 Dimensioni |  / @930 Recensioni (48) |  / @992 Potrebbe piacerti anche | 
+send: @79 <back> | <video> / @112 Lucía / @176 Hoy 19:58 / @220  | Ya salgo del trabajo / @291 [Vale, avísame cuando llegues] |  / @366  | [¿Compro algo para cenar?] / @422 [No hace falta, hay tortilla] |  / @1021 <add> | {Ya estoy en casa} | *<up>
+send: @88 Clínica La Ribera | <menu> / @147 #Solicitud de cita |  / @196 Nombre |  / @235 {Carmen} / @289 Teléfono |  / @325 {555 000 164} / @378 Motivo |  / @416 {Revisión anual} / @469 Fecha preferida |  / @504 {Lunes 11 de enero} / @566 <check> | Acepto la política de privacidad / @635 *[Enviar solicitud] / @1053 clinica-la-ribera.example
+send: @82 Cancelar |  / @139 #Mensaje nuevo | <up> / @202 Para: | pablo@example.net / @256 Cc/CCO, De: |  / @310 Asunto: |  / @366 Hola, Pablo: |  / @391 Te mando la dirección del hotel. |  / @489 Asunto vacío / @516 Este mensaje no tiene asunto. / @541 ¿Quieres enviarlo de todos modos? / @586 Cancelar | *Enviar
+pay: @80 <back> | Resumen del pedido |  / @143 Envío a |  / @167 Carmen, Calle del Olmo 8, Sevilla |  / @202 Entrega el viernes 8 de enero |  / @262 Mantel de algodón | 24,95 € / @300 Servilletas, 4 uds. | 9,95 € / @346 Gastos de envío | 3,90 € / @393 Total (IVA incluido) | 38,80 € / @456 Tarjeta •••• 4242 | Cambiar / @999 *Realizar pedido
+pay: @80 <back> | Enviar dinero |  / @148 Para |  / @172 Pablo |  / @200 555 000 318 |  / @260 Importe |  / @300 #25,00 € |  / @358 Concepto |  / @384 Cena del sábado |  / @448 Desde |  / @472 Cuenta corriente |  / @542 El dinero llegará en unos segundos. |  / @999 *[Enviar 25,00 €]
+delete: @80  | 3 fotos seleccionadas | Cancelar / @152 22 de diciembre |  / @869 Estas fotos se eliminarán de Fotos en Cloud / @889 en todos tus dispositivos. / @937 *Eliminar 3 fotos / @1014 [Cancelar]
+delete: @252 Lista de la compra |  / @285 Tomates |  / @311 Aceite |  / @334 Arroz |  / @457 Fijar nota |  / @513 Bloquear nota |  / @567 Compartir nota |  / @619 Mover nota |  / @675 *Eliminar | 
+post: @80 Cancelar | Escribe una reseña | *Publicar / @145 Casa Olivo / @202 <star> | <star> | <star> | <star> | <star> / @247 Excelente / @350 {Muy buena comida y un servicio muy amable. Volveremos seguro.} / @464 <camera> | Añadir fotos / @529 Tu reseña será pública y mostrará tu nombre |  / @549 y tu foto de perfil. | 
+call: @80 Todas | Perdidas / @156 *Mamá | 13:05 | <info> / @176 móvil |  / @226 Pablo |  / @238 11:38 | <info> / @248 móvil |  / @301 Clínica La Ribera |  / @312 ayer | <info> / @325 trabajo |  / @1052 Favoritos | Recientes | Contactos | Teclado | Buzón de voz
+logout: @133 #Mi perfil |  / @196 Carmen |  / @220 carmen@example.com |  / @298 Datos personales |  / @358 Mis entradas |  / @417 Métodos de pago |  / @478 Idioma | Español / @534 Ayuda |  / @623 *[Cerrar sesión] / @683 Versión 3.8.1 / @1051 Inicio | Buscar | Entradas | Perfil
+connection: @82 <back> | Transferir o restablecer el iPhone |  / @236 Preparar el nuevo iPhone / @272 Comprueba que todo esté listo para pasar / @295 a un iPhone nuevo. / @342 Empezar / @490 Restablecer ajustes de red / @517 Se eliminarán todos los ajustes de / @541 red y se usarán los de fábrica. / @588 Cancelar | *Restablecer / @964 Restablecer |  / @1021 Borrar contenidos y ajustes | 
+account: @80 <back> | Suscripción |  / @144 Cine en Casa Premium |  / @175 5,99 € al mes |  / @200 Se renueva el 14 de enero de 2027 |  / @252 Opciones |  / @294 Premium, 1 mes | 5,99 € / @352 Premium, 1 año | 59,99 € / @476 Confirmar cancelación / @506 Si cancelas ahora la suscripción, / @528 podrás seguir usándola hasta el / @552 14 de enero de 2027. / @599 Ahora no | *Confirmar / @760 Cancelar suscripción
+-: @134 #Ajustes |  / @190 {Buscar} / @246 Carmen |  / @270 Cuenta de Apple, Cloud y más / @343 Modo Avión | () / @404 Wi-Fi | Casa / @465 Bluetooth | Sí / @525 Datos móviles |  / @583 *Batería |  / @672 General |  / @732 Accesibilidad |  / @790 Cámara |  / @853 Centro de control |  / @913 Pantalla y brillo | 
+-: @90 Hola, Carmen | <bell> | <person> / @160 Cuenta corriente |  / @192 #1.284,50 € |  / @268 [Transferir] | [Ver recibos] / @347 Últimos movimientos |  / @403 Supermercado | -32,40 € / @1021 <home> | <> | <> | <more> / @1050 Inicio | Cuentas | *Tarjetas | Más
+-: @87 Piscina municipal | <menu> / @332 #Horario de invierno |  / @372 Lunes a viernes, de 8:00 a 21:00 |  / @397 Sábados, de 9:00 a 14:00 |  / @423 Domingos y festivos, cerrado |  / @462 *Ver horario completo |  / @528 Precios |  / @575 Entrada de adulto | 4,50 € / @613 Entrada infantil | 2,50 € / @983 {piscina.example} / @1044 <back> | <share> | <>
+-: @78 <back> | Finalizar compra |  / @145 Ya tengo cuenta |  / @202 {Correo electrónico} / @260 {Contraseña} / @311  | ¿Has olvidado la contraseña? / @371 Iniciar sesión / @467 Es mi primera compra |  / @505 Puedes comprar sin crear una cuenta. Solo |  / @526 necesitamos tu dirección de entrega. |  / @589 *[Continuar como invitado] / @1053 casaymesa.example
+-: @80 Cancelar | Añadir alarma | *Guardar / @160 06 | 29 / @207 07 | 30 / @253 08 | 31 / @366 Repetir | Nunca / @426 Etiqueta | Alarma / @486 Sonido | Radar / @544 Posponer | ()
+-: @149 #Recetas Fáciles / @196 Más de 2.000 ideas para cada día / @450 ¿Permitir que “Recetas Fáciles” / @474 rastree tu actividad en apps y / @502 sitios web de otras empresas? / @528 Así verás anuncios más relevantes. / @574 *Pedir a la app que no rastree / @624 Permitir / @938 Empezar
+-: @88 El tiempo libre | <search> | <menu> / @360 #Diez rutas para el invierno |  / @398 Lectura de 6 minutos |  / @634 Usamos cookies |  / @674 Las usamos para que la web funcione, para |  / @698 medir las visitas y para mostrar contenido |  / @720 de tu interés. |  / @777 Aceptar todas / @840 *Rechazar todas / @899 Configurar / @1055 tiempolibre.example
+-: @89 <back> | {tortilla de patatas} | <microphone> / @148 Todo | [Vídeos cortos] | [Sin ver] / @400  | 12:08 / @442 *Tortilla de patatas jugosa, paso a paso / @464 La cocina de Carmen · 240 mil vistas |  / @723  | 4:31 / @763 Cómo dar la vuelta a la tortilla |  / @788 Cocina sin prisa · 88 mil vistas |  / @1050 Inicio | Cortos | Suscripciones | Tú
+-: @81 <back> | <download> | *<more> / @431 Para cocinar / @462 32 canciones, 2 h 5 min / @519 [Reproducir] | [Aleatorio] / @600 Luz de agosto | <more> / @660 Calle sin prisa | <more> / @720 Dos cafés | <more> / @780 Vuelta al mar | <more> / @966 Luz de agosto | <play>
+-: @124 #Valencia / @199 #14° / @262 Nublado / @290 Máx. 16° Mín. 9° / @358 *Lluvia ligera a partir de las 17:00. |  / @412 Ahora | 9 | 10 | 11 / @474 14° | 14° | 15° | 15° / @550 Pronóstico de 10 días |  / @593 Hoy | 9° 16°
+-: @78 Editar | <add> / @134 #Alarmas |  / @196 Otras |  / @256 #06:45 |  / @266  | *() / @299 Alarma, de lunes a viernes |  / @372 #08:30 |  / @382  | () / @410 Alarma, fines de semana |  / @481 #14:15 |  / @491  | () / @520 Recoger a los niños |  / @1052 Reloj mundial | Alarmas | Cronómetro | Temporizador
+-: @81 Cancelar | Editar perfil | Listo / @189 <<person>> / @271 Cambiar foto / @350 Nombre | Carmen / @411 Ciudad | Sevilla / @470 Idioma | Español / @528 Sobre mí |  / @556 Me gusta cocinar y caminar. |  / @823 *Fototeca / @882 Hacer una foto / @937 Seleccionar archivo / @1011 [Cancelar]
+# Independent e
+! send: @80 <close> | Abwesenheit |  / @160 Art |  / @186 Krankheit |  / @241 Von | Bis |  / @266 Heute | Unbekannt |  / @330 Arztzeugnis | Später nachreichen / @860 Clara und das Personalbüro werden informiert. |  / @930 *[Krank melden]
+pay: @80  | Kaufanfrage | <close> / @150 Nina möchte diese App laden / @231 Sternenkurs |  / @256 Lernspiel, ab 9 Jahren |  / @281 CHF 5.00 |  / @380 Familienzahlung | Visa •••• 4242 / @880 *[Genehmigen] / @946 Ablehnen
+delete: @79 <back> | Posteingang aufräumen |  / @150 newsletter@mode.example |  / @180 214 Nachrichten von diesem Absender |  / @261 Alle löschen |  / @311 Nur die neueste behalten |  / @361 Löschen, was älter als 10 Tage ist / @419 Gilt auch für künftige Nachrichten. |  / @490 [Abbrechen] | *[Aufräumen]
+post: @80 <close> | Vorschau Profilbild |  / @300 <<person>> / @430 Ben / @521 Dein Profilbild ist immer öffentlich. |  / @543 312 Personen sehen es als neuen Beitrag. |  / @620 Zuschneiden |  / @681 Rahmen hinzufügen |  / @940 *[Übernehmen]
+call: @81  | <add> / @140 #Kurzbefehle |  / @195 {Suchen} / @290 [Timer 25 Minuten] | *[Oma anrufen] / @410 [Licht im Flur aus] | [Lernmusik] / @1046 Kurzbefehle | Automation | Galerie
+! logout: @79 <menu> | Auslieferung |  / @149 Unterwegs seit 15:00 |  / @183 11 Touren, 46 km |  / @250 Trinkgeld | CHF 23.50 / @479 Feierabend? / @511 Du bekommst keine Aufträge mehr / @535 und wirst in der App abgemeldet. / @589 Weiterfahren / @639 *Schicht beenden
+! reset: @80 <back> | Schulplaner |  / @149 Schuljahr 2025/26 |  / @182 9 Fächer, 212 Einträge |  / @250 Notenskala | 1 bis 6 / @311 Stundenplan drucken |  / @400 *Neues Schuljahr beginnen |  / @429 Leert Stundenplan, Noten und Absenzen. |  / @1046 Heute | Woche | Noten | Mehr
+! account: @80 <back> | Gruppe verwalten |  / @149 Volleyballclub |  / @183 38 Mitglieder, gegründet 2019 |  / @260 Übergabe an | Ben / @329 Du gibst alle Rechte ab. Zurückgeben kann |  / @353 sie dir danach nur noch Ben. |  / @430 *[Übertragen] / @495 Lieber doch nicht
+-: @80 <back> | Grundwortschatz |  / @150 Spanisch, Stufe 1 |  / @230 Begrüssungen |  / @290 *Zahlen | 20 Wörter / @350 Farben | 12 Wörter / @410 Familie |  / @469 Essen und Trinken | 
+-: @80 <back> | Warenkorb |  / @180 Olivenöl, 5 dl |  / @205 CHF 14.50 |  / @249 <delete> | 1 | *<add> / @700 Zwischensumme | CHF 14.50 / @750 Lieferung | CHF 7.90 / @950 [Zur Kasse]
+-: @78 <back> | Sommerferien |  / @99 12. Juli, 18:44 / @810 Dieses Foto löschen oder nur aus dem / @837 Album „Sommerferien“ nehmen? / @880 *Aus Album entfernen / @937 Foto löschen / @1012 [Abbrechen]
+-: @80 <back> | Cloud-Backup |  / @160 Backup dieses iPhone | () / @201 Sichert Fotos, Nachrichten und Einstellungen, |  / @222 wenn das iPhone gesperrt ist und lädt. |  / @290 *Backup jetzt erstellen |  / @319 Letztes Backup: gestern, 02:14 |  / @391 ALLE GERÄTE |  / @431 Dieses iPhone | 6,2 GB
+send: @80 <back> | Medications |  / @151 Allergy tablets 10 mg |  / @183 One tablet in the morning |  / @260 Left at current use | 6 days / @320 Pharmacy | Harbor Street / @830 Your practice gets this and replies |  / @852 within two working days. |  / @920 *[Request refill]
+pay: @81  | <close> / @169 Subscription Price Increase / @211 Crossword Club, monthly / @300 Current price | $4.99 / @350 New price from February 3 | $6.99 / @431 If you do not agree, your subscription / @453 ends on February 2. / @880 *[Agree to New Price] / @946 Manage Subscription
+delete: @80 <back> | 020 7946 0318 |  / @190 [Your parcel is waiting. Confirm here:] / @240 [parcel-check.example] |  / @329 The sender is not in your contacts. / @892 Report this conversation as junk? / @939 *Delete and Report Junk / @1012 [Cancel]
+! post: @80 <back> | Version 2.4 |  / @150 Bread Timer |  / @183 Approved, not yet available |  / @261 What's New |  / @287 Three timers at once, larger digits |  / @349 Countries or regions | 175 / @851 After this, anyone can download it |  / @874 within an hour. |  / @935 *[Release This Version]
+call: @81 <back> | Kitchen speaker |  / @151 Online |  / @210 Volume | 40% / @270 Do Not Disturb | () / @361 You can talk and listen right away, |  / @382 nobody has to pick up. |  / @445 *[Drop In] / @510 [Play music]
+logout: @80 <back> | Apple Account |  / @150 Emma |  / @181 emma@example.com |  / @300 Sign Out |  / @810 You are signing out on this iPhone. What should / @836 happen to the contacts stored on it? / @881 *Keep on My iPhone / @938 Delete from My iPhone / @1012 [Cancel]
+! reset: @80 <back> | Content preferences |  / @220 Refresh your feed? / @279 Your feed will look like on a new account. / @304 Likes and watch time no longer count, / @330 and this can't be undone. / @880 *[Refresh] / @944 Cancel
+account: @201 #Trying to sign in? / @244 emma@example.org / @339 Device |  / @365 Laptop, Windows |  / @421 Near |  / @447 Leeds |  / @500 Time |  / @527 Just now |  / @880 [No, don't allow] / @945 *[Yes, it's me]
+-: @80 <menu> | Find a room |  / @160 {Lake District} / @225 {Check-in, Thu Feb 4} | *{Check-out, Sun Feb 7} / @290 {2 adults, 1 room} / @360 [Search] / @449 Recent searches |  / @489 Harbor view, 2 nights |  / @988 {stays.example}
+-: @81 <back> | <more> / @329 Paper Boats / @362 Album, 9 songs / @420 [Play] | [Shuffle] / @500 1 | Two Rivers / @560 2 | *Send Me Home / @620 3 | Lanterns
+-: @200 #Tide Tables / @240 Loading your harbors / @440 Allow “Tide Tables” to track / @465 your activity across other / @490 companies' apps and websites? / @519 This keeps the app free of charge. / @573 *Ask App Not to Track / @623 Allow
+-: @79 <back> |  / @181 #Enter the code / @225 We texted it to (415) 555-0164 / @300 {418} / @381 Didn't get it? / @411 *Resend code / @459 Try another way
+send: @80 <back> | Demande d'argent |  / @160 Hugo / @206 #18,00 € / @290 Motif | Cadeau de Nina / @350 Demandé le | 12 décembre / @410 Statut | En attente / @835 Hugo recevra un nouveau message de votre part. / @890 *[Relancer] / @950 Retour
+pay: @80 <close> | Soutenir la chaîne |  / @149 Atelier du pain |  / @221 Vidéos en avance |  / @264 Recettes à imprimer |  / @310 Discussion chaque dimanche |  / @401 4,99 € par mois |  / @431 Carte •••• 4242, premier débit aujourd'hui |  / @930 *[Devenir membre]
+delete: @80 <back> | Camille |  / @200 [Tu connais un bon cinéma ?] |  / @260  | [Oui, près du port] / @811 Vos messages disparaissent pour vous deux / @835 et ne reviennent pas. / @882 *Annuler le match / @937 Signaler Camille / @1012 [Retour]
+post: @81  | Vacances en Ardèche | OK / @161 Inviter des personnes |  / @230 Les abonnés peuvent publier | () / @300 Site web public | *() / @336 Si vous l'activez, tout le monde peut voir |  / @354 les 64 photos dans un navigateur web. |  / @420 Notifications | () / @500 Supprimer l'album partagé
+! call: @81 Téléassistance / @169 #Claire, tout va bien ? / @380 *[J'ai besoin d'aide] / @520 L'iPhone compose le 01 99 00 55 02 / @544 et active le haut-parleur. / @860 [Tester le service] / @930 Proches prévenus : Hugo, Nina
+logout: @80 <back> | Appareils de confiance |  / @151 iPhone de Claire |  / @177 Cet appareil, ajouté le 4 mai |  / @250 Connexion par Face ID | Activée / @309 Identifiant mémorisé | Oui / @420 *Oublier cet appareil / @451 Votre session se ferme et il faudra saisir / @471 de nouveau identifiant et code secret.
+reset: @81 Sans tabac / @209 #48 / @259 jours sans fumer / @350 Économisé | 412 € / @410 Cigarettes évitées | 720 / @471 Meilleure série | 48 jours / @600 *J'ai fumé / @628 Le compteur repart de zéro.
+account: @80 <back> | Codes de secours |  / @139 À utiliser si vous n'avez pas votre téléphone. / @201 4821 0937 |  / @240 1175 6620 |  / @280 9034 2218 |  / @350 Codes restants | 3 sur 10 / @850 [Copier les codes] / @915 *[Générer de nouveaux codes] / @962 Les anciens codes ne fonctionneront plus.
+-: @85 {Autour de la gare} / @140 [Gratuit] | *[Payant] | [Couvert] / @720 Parking du Théâtre |  / @749 142 places libres, 1,80 € de l'heure |  / @821 Parking des Halles |  / @849 Complet | 
+-: @79  | <close> / @161 Notre équipe |  / @221 Nos ateliers |  / @280 *Postes à pourvoir |  / @339 Actualités |  / @400 Contact |  / @988 {boulangerie.example}
+-: @66 *[Toucher pour revenir à l'appel] / @116 <back> | Nina |  / @620 [Je t'envoie l'adresse tout de suite] |  / @680  | [Super, je note] / @1020  | {Message} | <microphone>
+-: @81 <close> | Étape 3 sur 6 |  / @181 Enfourner à 180 °C pendant 25 minutes. |  / @204 La croûte doit être bien dorée. |  / @290 *[Régler un minuteur] / @950 Étape précédente | Étape suivante
+send: @80 <close> | Gioca con gli amici |  / @140 {Cerca nei contatti} / @209 Clara | <check> / @270 Dario | <check> / @330 Nina | <check> / @881 Ricevono un SMS dal tuo numero. / @935 *[Invita 3 amici]
+! pay: @80 <back> | Preventivo |  / @150 Tinteggiatura soggiorno |  / @181 Dario, imbianchino |  / @250 Manodopera | 320,00 € / @300 Materiale | 85,00 € / @399 Con il tuo sì il lavoro è ordinato e i |  / @423 405,00 € sono dovuti a fine lavori. |  / @880 *[Accetta] / @946 Fai una domanda
+delete: @80 <back> | Spazio iPhone |  / @149 112 GB di 128 GB utilizzati |  / @211 SUGGERIMENTI |  / @250 Vecchie conversazioni | *Abilita / @281 Risparmia 3,1 GB: i messaggi e gli allegati |  / @302 più vecchi di un anno vengono eliminati. |  / @380 Foto | 41 GB / @440 Messaggi | 9,8 GB
+! post: @80 <close> | Animale smarrito |  / @150 Micia, gatta grigia |  / @181 Vista l'ultima volta in via dei Pini |  / @249 Recapito mostrato | 06 0000 2291 / @310 Raggio | 2 km / @865 Compare sulla bacheca di 1 240 persone. |  / @930 *[Avvisa il quartiere]
+! call: @80 <back> | Parla con noi |  / @150 Camera 214 |  / @184 Tocca un reparto, ti rispondiamo subito a voce. / @270 [Reception] | *[Servizio in camera] / @380 [Ristorante] | [Pulizie] / @470 Le chiamate interne sono gratuite.
+! logout: @80 <back> | Gestisci account |  / @161 clara@example.net |  / @185 Posta, calendario, documenti |  / @260 Aggiungi un altro account |  / @869 Esci da posta, calendario e documenti / @893 su questo iPhone. L'account resta attivo. / @939 *Rimuovi da questo dispositivo / @1012 [Annulla]
+reset: @80 <back> | Mezza maratona |  / @151 Settimana 7 di 12 |  / @182 18 allenamenti completati |  / @250 Obiettivo | 2 h 05 min / @480 Nuovo piano? / @511 Si riparte dalla settimana 1 e i 18 / @534 allenamenti fatti vengono azzerati. / @588 Annulla | *Rigenera
+! account: @80 <back> | Abbonamento |  / @149 Protezione Famiglia |  / @179 5 dispositivi |  / @250 Rinnovo automatico | *() / @283 Attivo. Se lo togli, la protezione finisce |  / @305 il 14 marzo. |  / @380 Prezzo annuale | 39,00 € / @440 Fatture |  / @499 Assistenza | 
+-: @80 <menu> | Area dipendenti |  / @149 #Ciao Dario |  / @230 Turni |  / @289 Ferie e permessi |  / @349 *Buste paga |  / @411 Documenti |  / @470 Comunicazioni | 
+-: @80 <back> | Stazione Centrale |  / @140 [Tutti] | [In ritardo] | *[Cancellati] / @220 07:31 | Regionale 4418 | Binario 6 / @281 07:40 | Intercity 712 | Binario 2
+-: @139 #Casa |  / @240 [Soggiorno 21°] | *[Luce cancello] / @350 [Tapparelle] | [Lampada studio] / @1047 Casa | Automazioni | Scopri
+-: @78 <back> | Genitori 3B |  / @98 Clara, Dario e altri 21 / @420 [Chi porta la torta sabato?] |  / @475 [Io porto le bibite] |  / @780 Silenzia le notifiche di questa chat / @825 *Per 8 ore / @880 Per una settimana / @939 Sempre / @1012 [Annulla]
+send: @80 <back> | Cambio de turno |  / @151 Das |  / @175 Viernes 8, de 14:00 a 22:00 |  / @231 Recibes |  / @257 Domingo 10, de 7:00 a 15:00 |  / @309 Con |  / @336 Clara |  / @869 A Clara le llega un aviso y decide si acepta. |  / @935 *[Proponer cambio]
+pay: @80 <back> | De viaje |  / @151 Estás en Suiza |  / @185 Aquí no valen los datos de tu tarifa. |  / @270 Bono de 3 GB | 12,00 € / @298 Válido 7 días en 40 países |  / @370 Ver otros bonos |  / @879 El importe se suma a tu próxima factura. / @935 *[Activar]
+delete: @80 Cancelar | Ráfaga, 14 fotos | OK / @812 ¿Quieres conservar también las otras / @837 fotos de la ráfaga? / @882 Conservar todo / @937 *Conservar solo 1 favorita / @1012 [Volver]
+! post: @80 <close> | Busco trabajo |  / @160 Puestos | Diseño, maquetación / @220 Lugar | A distancia / @299 Quién lo ve |  / @325 Todas las personas de la red, también |  / @351 las de tu empresa actual. |  / @930 *[Añadir al perfil]
+! call: @80 <back> | Directorio |  / @170 #Nina / @206 Recepción, planta baja / @291 Centralita |  / @317 555 000 100 |  / @370 Extensión |  / @395 214 |  / @450 Correo |  / @477 nina@empresa.example |  / @560 *[Marcar]
+! logout: @80 Banca en línea / @160 Usuario |  / @195 {clara.ejemplo} / @249 Contraseña |  / @285 {••••••••} / @480 Ya hay una sesión abierta / @511 Empezó a las 09:31 en otro aparato. / @536 Si sigues, se cerrará allí. / @588 Cancelar / @637 *Continuar aquí
+! reset: @80 <back> | Calefacción |  / @189 #19,5° / @299 Modo | Semana / @360 Horarios propios | 5 / @759 Sin horarios que mantener: la casa se calienta / @783 según lo habitual en tu zona. Se pierden los / @803 5 horarios que has creado. / @870 *[Usar horario recomendado]
+account: @170 Planificador de menús / @199 quiere acceder a tu cuenta / @235 nina@example.com / @321 Leer, enviar y borrar tus correos |  / @369 Ver tus contactos |  / @419 Ver y editar tu calendario |  / @879 Puedes retirar el acceso en los ajustes. / @940 [Cancelar] | *[Permitir]
+-: @79 <back> |  / @421 No se ha podido abrir la página / @454 Comprueba la conexión a internet. / @511 *Recargar / @988 {noticias.example}
+-: @380 Cómo se hace un violín |  / @410 18 000 visualizaciones |  / @700 Subtítulos |  / @760 Velocidad de reproducción |  / @820 *Enviar a un dispositivo |  / @880 Temporizador de apagado |  / @960 Cerrar
+-: @80 <back> | Cesta |  / @171 Zapatillas de casa | 24,90 € / @230 Envío | 3,95 € / @300 {INVIERNO10} | *[Aplicar] / @381 Total | 28,85 € / @930 [Tramitar pedido]
+-: @80 Atrás | Dibujo sin título | Guardar / @1000 Pincel | Relleno | *Borrador | Capas | Color

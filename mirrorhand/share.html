@@ -1,0 +1,401 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<!-- The page for Safari on the iPhone, see share.py. Plain http in the own Wi-Fi: no clipboard API, no share sheet, no service worker. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no, email=no, address=no, date=no">
+<title>MirrorHand</title>
+<link rel="icon" href="data:,">
+<style nonce="{nonce}">
+:root {
+  --back: #f2f2f7; --bar: rgba(242, 242, 247, .82); --card: #fff; --text: #000; --dim: rgba(60, 60, 67, .76); --line: rgba(60, 60, 67, .2);
+  --fill: rgba(118, 118, 128, .12); --button: #0071e3; --link: #005bbd; --good: #34c759; --bad: #d70015;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --back: #000; --bar: rgba(0, 0, 0, .72); --card: #1c1c1e; --text: #fff; --dim: rgba(235, 235, 245, .66); --line: rgba(84, 84, 88, .65);
+    --fill: rgba(118, 118, 128, .24); --link: #409cff; --good: #30d158; --bad: #ff6961;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+/* The second font follows the text size the person has chosen in the iPhone's settings. Only Safari knows it. */
+html { font: 17px/1.3 -apple-system, system-ui, sans-serif; font: -apple-system-body; background: var(--back); color: var(--text); -webkit-text-size-adjust: 100%; }
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; line-height: 1.3; -webkit-tap-highlight-color: transparent; }
+header, main { width: 100%; padding-left: max(1.1rem, env(safe-area-inset-left)); padding-right: max(1.1rem, env(safe-area-inset-right)); }
+header {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: .45rem; min-height: calc(3.6rem + env(safe-area-inset-top));
+  padding-top: calc(env(safe-area-inset-top) + .4rem); padding-bottom: .4rem; font-weight: 600; font-size: min(1rem, 24px);
+  background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+header svg { width: 1.5em; height: 1.5em; flex: none; }
+header span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { flex: 1; display: flex; flex-direction: column; gap: 1rem; max-width: 38rem; margin: 0 auto; padding-top: .3rem; padding-bottom: calc(env(safe-area-inset-bottom) + 5rem); }
+h1 { font-size: min(1.95rem, 14vw); line-height: 1.15; letter-spacing: -.02em; overflow-wrap: break-word; }
+p { color: var(--dim); }
+p b { color: var(--text); font-weight: 600; }
+.top { display: grid; gap: .45rem; }
+button, .button, .pill { font: inherit; font-weight: 600; border: 0; border-radius: 99rem; cursor: pointer; text-align: center; text-decoration: none; }
+.button { display: grid; place-items: center; width: 100%; min-height: 3.2rem; padding: .6rem 1.4rem; }
+.pill { display: inline-grid; place-items: center; min-width: 4.8em; min-height: 2.75em; padding: 0 1.1em; flex: none; background: var(--fill); color: var(--link); }
+.first { background: var(--button); color: #fff; }
+.second { background: var(--fill); color: var(--link); }
+button:active, .button:active, .pill:active { opacity: .6; }
+button:disabled { opacity: .4; }
+:focus-visible, .button:focus-within { outline: 3px solid var(--link); outline-offset: 2px; }
+.button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.card { background: var(--card); border-radius: 1.5rem; overflow: hidden; }
+.card img, .card video { display: block; width: 100%; max-height: 62vh; max-height: 62svh; min-height: 6rem; object-fit: contain; background: var(--fill); }
+.card audio { display: block; width: calc(100% - 2rem); margin: 1rem 1rem 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; min-height: 4.2rem; padding: .7rem .8rem .7rem 1.1rem; position: relative; }
+.row + .row::before { content: ""; position: absolute; top: 0; left: 1.1rem; right: 0; border-top: .5px solid var(--line); }
+.name { flex: 1 1 6rem; min-width: 0; display: grid; gap: .1rem; }
+.name span { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.name small { font-size: .84rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.name small.bad { color: var(--bad); }
+.kind { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .7rem; background: var(--fill); color: var(--dim); font-size: .7rem; font-weight: 700; }
+.tick { flex: none; width: 1.6rem; height: 1.6rem; margin-right: .4rem; }
+progress { -webkit-appearance: none; appearance: none; width: 100%; height: .3rem; margin-top: .25rem; border: 0; border-radius: 1rem; overflow: hidden; background: var(--fill); }
+progress::-webkit-progress-bar { background: var(--fill); }
+progress::-webkit-progress-value { background: var(--button); border-radius: 1rem; transition: width .2s; }
+textarea, .field { font: inherit; line-height: 1.4; color: inherit; width: 100%; border: 0; padding: 1.1rem; resize: none; }
+textarea:focus-visible, .end h1:focus-visible { outline: 0; }  /* the marked text, or VoiceOver, shows where the focus is */
+.field:focus-visible { outline-width: 2px; outline-offset: -2px; }
+textarea { height: 38vh; height: 38svh; }
+.field { height: 52vh; height: 52svh; display: grid; place-items: center; text-align: center; caret-color: transparent; }
+.field:empty::before { content: attr(aria-label); color: var(--dim); }
+#lost {
+  position: fixed; z-index: 2; top: calc(env(safe-area-inset-top) + .5rem); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 2rem);
+  padding: .7rem 1.2rem; border-radius: 1.6rem; background: var(--text); color: var(--back); font-size: .9rem; text-align: center; box-shadow: 0 .2rem 1.4rem rgba(0, 0, 0, .3);
+}
+.end { flex: 1; display: grid; align-content: center; justify-items: center; gap: .5rem; padding-bottom: 12vh; text-align: center; }
+.end svg { width: 5rem; height: 5rem; margin-bottom: .8rem; animation: pop .45s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M29 5H41C49.4 5 53.6 5 56.81 6.63C59.63 8.07 61.93 10.37 63.37 13.19C65 16.4 65 20.6 65 29V41C65 49.4 65 53.6 63.37 56.81C61.93 59.63 59.63 61.93 56.81 63.37C53.6 65 49.4 65 41 65H29C20.6 65 16.4 65 13.19 63.37C10.37 61.93 8.07 59.63 6.63 56.81C5 53.6 5 49.4 5 41V29C5 20.6 5 16.4 6.63 13.19C8.07 10.37 10.37 8.07 13.19 6.63C16.4 5 20.6 5 29 5Z" fill="#D8E9FF" fill-opacity=".3" stroke="#3D90FF" stroke-width="10"/><path d="M59 35H71C79.4 35 83.6 35 86.81 36.63C89.63 38.07 91.93 40.37 93.37 43.19C95 46.4 95 50.6 95 59V71C95 79.4 95 83.6 93.37 86.81C91.93 89.63 89.63 91.93 86.81 93.37C83.6 95 79.4 95 71 95H59C50.6 95 46.4 95 43.19 93.37C40.37 91.93 38.07 89.63 36.63 86.81C35 83.6 35 79.4 35 71V59C35 50.6 35 46.4 36.63 43.19C38.07 40.37 40.37 38.07 43.19 36.63C46.4 35 50.6 35 59 35Z" fill="#D8E9FF" fill-opacity=".72" stroke="#0055F5" stroke-width="10"/></svg><span>MirrorHand</span>
+  <button id="done" class="pill" hidden></button>
+</header>
+<div id="lost" role="status" hidden></div>
+<main id="main"><noscript><p>This page needs JavaScript. Diese Seite braucht JavaScript.</p></noscript></main>
+<script nonce="{nonce}">
+"use strict";
+const english = {
+  fromPc: "From your PC", hold: "Touch and hold a picture, then choose *Save to Photos*.",
+  loads: "*Download* puts a file into the Files app, under Downloads.", load: "Download", done: "Done",
+  toPc: "To your PC", folder: "Your files land on the PC in the folder *{0}*.", choose: "Choose Photos or Files", more: "Choose More",
+  stay: "Keep this page open until everything is sent.", sent: "{0} of {1} sent", waits: "Waiting", part: "{0} of {1}",
+  full: "No space left on the PC", size: "Too large", count: "Too many files", place: "The PC cannot save it", read: "Could not be sent",
+  broken: "Interrupted. Choose this file again", text: "Text from your PC", copy: "Copy", copied: "Copied", anywhere: "You can paste the text anywhere now and close this page.",
+  paste: "Tap here, then choose Paste", sending: "Sending …", there: "On your PC", close: "You can close this page.", failed: "Not everything arrived",
+  expired: "This page has expired", again: "Start again on the PC. You can close this page.", lost: "No connection to the PC. Trying again …",
+};
+const german = {
+  fromPc: "Von deinem PC", hold: "Halte ein Bild gedrückt und wähle *In Fotos sichern*.",
+  loads: "*Laden* legt eine Datei in der App Dateien unter Downloads ab.", load: "Laden", done: "Fertig",
+  toPc: "Auf deinen PC", folder: "Deine Dateien landen auf dem PC im Ordner *{0}*.", choose: "Fotos oder Dateien wählen", more: "Weitere wählen",
+  stay: "Lass diese Seite offen, bis alles gesendet ist.", sent: "{0} von {1} gesendet", waits: "Wartet", part: "{0} von {1}",
+  full: "Auf dem PC ist kein Platz mehr", size: "Zu groß", count: "Zu viele Dateien", place: "Der PC kann sie nicht speichern", read: "Nicht gesendet",
+  broken: "Unterbrochen. Wähle diese Datei noch einmal", text: "Text von deinem PC", copy: "Kopieren", copied: "Kopiert", anywhere: "Du kannst den Text jetzt überall einsetzen und diese Seite schließen.",
+  paste: "Tippe hier und wähle Einsetzen", sending: "Wird gesendet …", there: "Auf deinem PC", close: "Du kannst diese Seite schließen.", failed: "Es kam nicht alles an",
+  expired: "Diese Seite ist abgelaufen", again: "Starte auf dem PC neu. Du kannst diese Seite schließen.", lost: "Keine Verbindung zum PC. Neuer Versuch …",
+};
+const language = navigator.language, isGerman = /^de/i.test(language), words = isGerman ? german : english;
+const say = (key, ...values) => {
+  const text = words[key].replace(/\{(\d)\}/g, (_, n) => values[n]);
+  return /^de-(CH|LI)/i.test(language) ? text.replaceAll("ß", "ss") : text;
+};
+const main = document.getElementById("main"), doneButton = document.getElementById("done"), lostNote = document.getElementById("lost");
+const sleep = ms => new Promise(wake => setTimeout(wake, ms));
+const missing = new Set();  // pictures that did not load
+let ended = false, gone = false, misses = 0, deadline = Infinity, hold = () => {};
+
+function add(parent, tag, className = "", text = "") {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  text.split("*").forEach((piece, i) => node.append(i % 2 ? Object.assign(document.createElement("b"), { textContent: piece }) : piece));
+  parent.append(node);
+  return node;
+}
+// Names of files may contain anything, so they never go through add()
+const plain = (parent, tag, text) => { const node = add(parent, tag); node.textContent = text; return node; };
+
+function icon(parent, className, color, path) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", className);
+  svg.setAttribute("aria-hidden", "true");
+  for (const [tag, attributes] of [["circle", { cx: 12, cy: 12, r: 12, fill: color }], ["path", { d: path, fill: "none", stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }]]) {
+    const part = document.createElementNS(svg.namespaceURI, tag);
+    for (const name in attributes) part.setAttribute(name, attributes[name]);
+    svg.append(part);
+  }
+  parent.append(svg);
+}
+const TICK = "M7 12.4l3.4 3.4L17 8.8", CLOCK = "M12 6.5V12l3.4 2.2";
+
+function weight(bytes) {
+  const step = bytes < 1e6 ? ["KB", 1e3, 0] : bytes < 1e9 ? ["MB", 1e6, 1] : ["GB", 1e9, 2];
+  return new Intl.NumberFormat(language, { maximumFractionDigits: step[2] }).format(Math.max(bytes / step[1], bytes && step[2] === 0 ? 1 : 0)) + " " + step[0];
+}
+
+// ---- Talking to the PC
+
+async function call(path, value) {  // throws a TypeError without connection, an Error if the PC refuses
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 6000);
+  let reply;
+  try {
+    const request = value === undefined ? {} : { method: "POST", body: JSON.stringify(value) };
+    reply = await fetch(path, { ...request, signal: stop.signal, cache: "no-store" }).then(async r => ({ ok: r.ok, data: r.ok ? await r.json() : null }));
+  } catch {
+    if (++misses > 1 && !ended) lostNote.hidden = false;
+    throw new TypeError("no connection");
+  } finally {
+    clearTimeout(timer);
+  }
+  misses = 0;
+  lostNote.hidden = true;
+  if (!reply.ok) throw new Error("refused");
+  return reply.data;
+}
+
+// Until it has arrived. null if the PC refuses it or has ended the exchange
+async function deliver(path, value) {
+  while (!gone) {
+    try {
+      return await call(path, value);
+    } catch (error) {
+      if (!(error instanceof TypeError)) return null;
+      await sleep(700);
+    }
+  }
+  return null;
+}
+const report = name => deliver("event", { name });
+
+function connected(life) {
+  for (const picture of missing) picture.reload();
+  missing.clear();
+  deadline = Date.now() + life.left * 1000;
+  if (life.over) expire(life.over);
+}
+
+function expire(why) {
+  gone = true;
+  if (!ended) end(...(why === "done" ? ["done", "close"] : ["expired", "again", CLOCK]));
+}
+
+async function watch() {
+  for (; !ended; await sleep(2000)) {
+    if (document.hidden) continue;
+    try {
+      connected(await call("event", { name: "alive" }));
+      hold();
+    } catch {
+      if (Date.now() > deadline) expire();
+    }
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) navigator.sendBeacon("event", JSON.stringify({ name: "hidden" }));
+  else if (!ended) report("alive");
+});
+
+// ---- What the page shows
+
+function headline(title, ...hints) {
+  const top = add(main, "div", "top");
+  add(top, "h1", "", say(title));
+  for (const hint of hints) add(top, "p", "", hint);
+}
+
+function end(title, text, sign = TICK) {
+  ended = true;
+  doneButton.hidden = lostNote.hidden = true;
+  main.onclick = null;
+  main.replaceChildren();
+  const box = add(main, "div", "end");
+  icon(box, "", sign === TICK ? "var(--good)" : "#8e8e93", sign);
+  const heading = add(box, "h1", "", say(title));
+  add(box, "p", "", say(text));
+  heading.tabIndex = -1;
+  heading.focus();  // so that VoiceOver reads it
+}
+
+function row(list, name, note = "") {
+  const line = add(list, "div", "row"), names = add(line, "div", "name");
+  plain(names, "span", name);
+  return { line, names, note: add(names, "small", "", note) };
+}
+
+function showFiles({ files }) {
+  const previews = files.map((file, number) => ({ ...file, url: `file/${number}` }));
+  const isPreview = file => file.kind !== "application";
+  headline("fromPc", ...(files.some(f => f.kind === "image") ? [say("hold")] : []), ...(files.some(f => f.kind !== "image") ? [say("loads")] : []));
+  let list;
+  for (const file of [...previews.filter(isPreview), ...previews.filter(f => !isPreview(f))]) {
+    const card = isPreview(file) ? add(main, "article", "card") : list ||= add(main, "div", "card");
+    if (file.kind === "image") showPicture(card, file);
+    else if (isPreview(file)) Object.assign(add(card, file.kind), { src: `${file.url}#t=0.1`, controls: true, playsInline: true, preload: "metadata" });
+    const { line } = row(card, file.name, weight(file.size));
+    if (!isPreview(file)) {
+      const badge = plain(line, "div", (/\.([^.]{1,4})$/.exec(file.name) || ["", "···"])[1].toUpperCase());
+      badge.className = "kind";
+      line.prepend(badge);
+    }
+    Object.assign(add(line, "a", "pill", say("load")), { href: file.url, download: file.name });
+  }
+}
+
+function showPicture(card, file) {
+  const picture = add(card, "img");
+  let tries = 0;
+  picture.reload = () => { picture.hidden = false; picture.src = `${file.url}?${++tries}`; };
+  picture.onerror = () => { picture.hidden = true; if (tries < 3) missing.add(picture); };  // no connection, or a format this iPhone does not know
+  Object.assign(picture, { alt: file.name, loading: "lazy", decoding: "async", src: file.url });
+}
+
+function showUpload({ got, rest, folder }) {
+  headline("toPc", say("folder", folder.replaceAll("*", "")));
+  const button = add(main, "label", "button first", say("choose")), input = Object.assign(add(button, "input"), { type: "file", multiple: true });
+  const status = add(main, "p"), list = add(main, "div", "card");
+  const broken = new Map(), id = (name, size, modified) => `${size} ${modified} ${name}`;
+  let sent = got.length, all = got.length, open = 0, turn = Promise.resolve();
+  status.setAttribute("role", "status");
+  const update = () => {
+    list.hidden = !list.firstChild;
+    doneButton.disabled = open > 0;
+    status.textContent = all ? say("sent", sent, all) + (open ? ". " + say("stay") : "") : "";
+    if (all) button.firstChild.textContent = say("more");
+    const ready = sent > 0 && !open;  // then «Done» is the next step
+    doneButton.classList.toggle("first", ready);
+    button.classList.toggle("second", ready);
+  };
+  for (const file of got) icon(row(list, file.name, weight(file.size)).line, "tick", "var(--good)", TICK);
+  for (const file of rest) broken.set(id(file.name, file.size, file.modified), { ...row(list, file.name, say("broken")), nth: file.nth });
+  update();
+  input.onchange = () => {
+    [...input.files].forEach((file, nth) => {
+      const known = id(file.name, file.size, file.lastModified), view = { nth, ...broken.get(known) || row(list, file.name) };
+      broken.delete(known);
+      view.note.textContent = say("waits");
+      all++;
+      open++;
+      turn = turn.then(async () => {
+        const bar = Object.assign(add(view.names, "progress"), { max: 1, value: 0 });
+        bar.setAttribute("aria-label", file.name);
+        const problem = await send(file, view.nth, at => {
+          bar.value = file.size ? at / file.size : 1;
+          view.note.textContent = say("part", weight(at), weight(file.size));
+        });
+        bar.remove();
+        view.note.textContent = problem ? say(problem) : weight(file.size);
+        if (problem) view.note.className = "bad"; else { sent++; icon(view.line, "tick", "var(--good)", TICK); }
+        open--;
+        update();
+      });
+    });
+    input.value = "";  // so that the same file can be chosen again
+    update();
+  };
+}
+
+// The PC knows how much it has. Asking it before every attempt makes breaks and reloads harmless. "" or what went wrong
+async function send(file, nth, progress) {
+  for (let had = -1, idle = 0; idle < 15 && !gone;) {
+    try {
+      const state = await call("begin", { name: file.name, size: file.size, modified: file.lastModified, nth });
+      if (state.error) return { folder: "place" }[state.error] || state.error;
+      if (state.done) return "";
+      idle = state.at > had ? 0 : idle + 1;
+      had = state.at;
+      progress(had);
+      if (had < file.size) await put(`up/${state.id}/${had}`, file.slice(had), sent => progress(had + sent));
+      else await sleep(700);
+    } catch {
+      await sleep(1000);
+    }
+  }
+  return "read";
+}
+
+function put(path, blob, progress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();  // fetch cannot tell how much has been sent
+    let timer;
+    const alive = () => { clearTimeout(timer); timer = setTimeout(() => request.abort(), 12000); };
+    request.upload.onprogress = event => { alive(); progress(event.loaded); };
+    request.onloadend = () => { clearTimeout(timer); request.status === 200 ? resolve() : reject(new Error("not sent")); };
+    request.open("PUT", path);
+    request.send(blob);
+    alive();
+  });
+}
+
+function showCopy({ text }) {
+  headline("text");
+  const shown = text.length > 5000 ? text.slice(0, 5000) + " …" : text;  // megabytes would make the page slow
+  const field = Object.assign(add(main, "textarea", "card"), { readOnly: true, value: shown });
+  field.setAttribute("aria-label", say("text"));
+  add(main, "button", "button first", say("copy"));
+  hold = () => { if (document.activeElement !== field) { field.focus({ preventScroll: true }); field.setSelectionRange(0, shown.length); } };
+  main.onclick = () => { hold(); field.setSelectionRange(0, shown.length); document.execCommand("copy"); };  // anywhere: MirrorHand taps in the middle
+  document.addEventListener("copy", event => {
+    event.clipboardData.setData("text/plain", text);  // exactly this text, whatever is selected
+    event.preventDefault();
+    report("copied");
+    if (!ended) end("copied", "anywhere");
+  });
+}
+
+function showPaste() {
+  headline("toPc");
+  const field = Object.assign(add(main, "div", "card field"), { contentEditable: "true" });  // a text field would not take pictures
+  field.setAttribute("role", "textbox");
+  field.setAttribute("aria-label", say("paste"));
+  hold = () => { if (document.activeElement !== field) field.focus({ preventScroll: true }); };
+  document.addEventListener("paste", async event => {
+    event.preventDefault();
+    const text = event.clipboardData.getData("text/plain") || event.clipboardData.getData("text/uri-list"), files = [...event.clipboardData.files];
+    if (ended || field.dataset.busy || !(text || files.length)) return;
+    field.dataset.busy = "yes";
+    field.setAttribute("aria-label", say("sending"));
+    await report("pasting");
+    let complete = !text || !!await deliver("paste", { text });
+    for (const [nth, file] of files.entries()) complete = !await send(file, nth, () => {}) && complete;
+    await report(complete ? "pasted" : "failed");
+    if (!ended) end(...(complete ? ["there", "close"] : ["failed", "again", CLOCK]));
+  });
+}
+
+async function start() {
+  document.documentElement.lang = isGerman ? "de" : "en";
+  lostNote.textContent = say("lost");
+  doneButton.textContent = say("done");
+  let state;
+  while (!(state = await call("state").catch(() => null))) await sleep(1000);
+  connected(state);
+  if (ended) return;
+  main.replaceChildren();
+  ({ files: showFiles, upload: showUpload, copy: showCopy, paste: showPaste })[state.kind](state);
+  if (state.kind === "files" || state.kind === "upload") {
+    doneButton.hidden = false;
+    doneButton.onclick = () => { report("done"); end("done", "close"); };
+  }
+  hold();
+  await report("ready");
+  watch();
+}
+start();
+</script>
+</body>
+</html>

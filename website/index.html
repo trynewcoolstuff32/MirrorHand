@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MirrorHand: your iPhone on your Windows PC</title>
+<meta name="description" content="A free Windows program that shows your iPhone on the PC. Use it with mouse and keyboard, or let Claude and Codex use it for you.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MirrorHand: your iPhone on your Windows PC">
+<meta property="og:description" content="Use it with mouse and keyboard, or let Claude and Codex use it while you watch. Nothing is installed on the iPhone. Free.">
+<meta property="og:url" content="https://trynewcoolstuff32.github.io/MirrorHand/">
+<meta property="og:image" content="https://trynewcoolstuff32.github.io/MirrorHand/pictures/social.png">
+<meta property="og:image:alt" content="Drawing of an iPhone on a blue ground. A question covers its upper part: Send this?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0E18" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="scene.css">
+<link rel="canonical" href="https://trynewcoolstuff32.github.io/MirrorHand/">
+<link rel="alternate" hreflang="en" href="https://trynewcoolstuff32.github.io/MirrorHand/">
+<link rel="alternate" hreflang="de" href="https://trynewcoolstuff32.github.io/MirrorHand/de/">
+<link rel="alternate" hreflang="x-default" href="https://trynewcoolstuff32.github.io/MirrorHand/">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+<symbol id="mark" viewBox="0 0 100 100"><path class="mark-back" d="M29 5H41C49.4 5 53.6 5 56.81 6.63C59.63 8.07 61.93 10.37 63.37 13.19C65 16.4 65 20.6 65 29V41C65 49.4 65 53.6 63.37 56.81C61.93 59.63 59.63 61.93 56.81 63.37C53.6 65 49.4 65 41 65H29C20.6 65 16.4 65 13.19 63.37C10.37 61.93 8.07 59.63 6.63 56.81C5 53.6 5 49.4 5 41V29C5 20.6 5 16.4 6.63 13.19C8.07 10.37 10.37 8.07 13.19 6.63C16.4 5 20.6 5 29 5Z"/><path class="mark-front" d="M59 35H71C79.4 35 83.6 35 86.81 36.63C89.63 38.07 91.93 40.37 93.37 43.19C95 46.4 95 50.6 95 59V71C95 79.4 95 83.6 93.37 86.81C91.93 89.63 89.63 91.93 86.81 93.37C83.6 95 79.4 95 71 95H59C50.6 95 46.4 95 43.19 93.37C40.37 91.93 38.07 89.63 36.63 86.81C35 83.6 35 79.4 35 71V59C35 50.6 35 46.4 36.63 43.19C38.07 40.37 40.37 38.07 43.19 36.63C46.4 35 50.6 35 59 35Z"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M1.7 11.2 12 2.1l10.3 9.1M3.3 9.8v9.6a2.4 2.4 0 0 0 2.4 2.4h12.6a2.4 2.4 0 0 0 2.4-2.4V9.8M9.4 21.6v-5.8a1.7 1.7 0 0 1 1.7-1.7h1.8a1.7 1.7 0 0 1 1.7 1.7v5.8"/></symbol>
+<symbol id="cards" viewBox="0 0 24 24"><rect x="1.5" y="7.2" width="16.1" height="14.7" rx="3"/><path d="M7.4 5.4a2.9 2.9 0 0 1 2.9-2.9h9.3a2.9 2.9 0 0 1 2.9 2.9v7.8a2.9 2.9 0 0 1-2.1 2.8"/></symbol>
+<symbol id="dots" viewBox="0 0 24 24"><g class="solid"><circle cx="3.7" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="20.3" cy="12" r="2.5"/></g></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M4 20 20 4M7.5 4H20v12.5"/></symbol>
+<symbol id="write" viewBox="0 0 24 24"><path d="M6.7 2.4h10.6a5.5 5.5 0 0 1 5.5 5.5v4.8a5.5 5.5 0 0 1-5.5 5.5h-6l-4.6 4.1v-4.1a5.5 5.5 0 0 1-5.5-5.5V7.9a5.5 5.5 0 0 1 5.5-5.5Z"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path class="solid" d="M12 3.2c-5.4 0-9.7 3.5-9.7 7.9 0 2.6 1.5 4.9 3.9 6.3 0 1.3-.5 2.6-1.5 3.7 1.9-.1 3.7-.8 5-2 .7.1 1.5.2 2.3.2 5.4 0 9.7-3.7 9.7-8.2S17.4 3.2 12 3.2Z"/></symbol>
+<symbol id="web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M2.7 12h18.6M12 2.7c2.7 2.6 4 5.7 4 9.3s-1.3 6.7-4 9.3c-2.7-2.6-4-5.7-4-9.3s1.3-6.7 4-9.3Z"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M8.7 18V6.2l11-2.5v11.6"/><g class="solid"><circle cx="5.9" cy="18.2" r="3.2"/><circle cx="16.9" cy="15.5" r="3.2"/></g></symbol>
+<symbol id="photo" viewBox="0 0 24 24"><g class="solid"><circle cx="17" cy="6.8" r="2.6"/><path d="M1.8 19.5 9 8.6l5 7 2.3-2.9 6 6.8Z"/></g></symbol>
+<symbol id="tent" viewBox="0 0 24 24"><path d="M12 4.2 2.3 20.3h19.4L12 4.2ZM12 4.2 13.7 1.5M12 4.2 10.3 1.5M12 12.5l-4.3 7.8M12 12.5l4.3 7.8"/></symbol>
+<symbol id="radio" viewBox="0 0 24 24"><path d="M6.2 17.8a8.2 8.2 0 0 1 0-11.6M17.8 6.2a8.2 8.2 0 0 1 0 11.6M3 21A12.7 12.7 0 0 1 3 3M21 3a12.7 12.7 0 0 1 0 18"/><circle class="solid" cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="pot" viewBox="0 0 24 24"><path d="M4.2 10.5h15.6v6.3a3.6 3.6 0 0 1-3.6 3.6H7.8a3.6 3.6 0 0 1-3.6-3.6zM1.5 13.3h2.7M19.8 13.3h2.7M8.5 7c0-1.6 1.4-1.6 1.4-3.4M13.7 7c0-1.6 1.4-1.6 1.4-3.4"/></symbol>
+<symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="13.3" r="8.2"/><path d="M12 8.6v4.7l3 2M9.5 2h5"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6.3C9.7 4.6 6.5 4 2.5 4v14.5c4 0 7.2.6 9.5 2.3 2.3-1.7 5.5-2.3 9.5-2.3V4c-4 0-7.2.6-9.5 2.3Zm0 0v14.5"/></symbol>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M4 21C5.5 14.5 9 10.8 14.3 8.7M6.3 16.7C2.5 8 9.5 3 21 3c0 11.7-5.5 18-14.7 13.7Z"/></symbol>
+<symbol id="coins" viewBox="0 0 24 24"><ellipse cx="12" cy="6.3" rx="8.5" ry="3.5"/><path d="M3.5 6.3v5.5c0 1.9 3.8 3.5 8.5 3.5s8.5-1.6 8.5-3.5V6.3M3.5 11.8v5.7c0 1.9 3.8 3.5 8.5 3.5s8.5-1.6 8.5-3.5v-5.7"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="m3 21 1.4-5.7L16.2 3.5a2.1 2.1 0 0 1 3 0l1.3 1.3a2.1 2.1 0 0 1 0 3L8.7 19.6 3 21ZM14 5.7l4.3 4.3"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 22c-4.7-5-7.4-8.8-7.4-12.2a7.4 7.4 0 0 1 14.8 0C19.4 13.2 16.7 17 12 22Z"/><circle class="solid" cx="12" cy="9.8" r="2.6"/></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h9"/></symbol>
+<symbol id="ticket" viewBox="0 0 24 24"><path d="M2.5 7.5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5zM14.5 6v2.5M14.5 11v2M14.5 15.5V18"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M1.5 12.5h4.7L9.5 4l5 16 3.2-7.5h4.8"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle class="solid" cx="12" cy="12" r="5"/><path d="M12 1.5v2.7M12 19.8v2.7M1.5 12h2.7M19.8 12h2.7M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M4.6 19.4l1.9-1.9M17.5 6.5l1.9-1.9"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M15.5 3.5 7 12l8.5 8.5"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M12 20V4.5M5.5 11 12 4.5 18.5 11"/></symbol>
+<symbol id="find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path class="solid" d="M2 6.5A2.5 2.5 0 0 1 4.5 4h4.3l2.7 2.7h8A2.5 2.5 0 0 1 22 9.2v8.3a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5Z"/></symbol>
+<symbol id="start-menu" viewBox="0 0 24 24"><path class="solid" d="M2.5 2.5h5v5h-5zM9.5 2.5h5v5h-5zM16.5 2.5h5v5h-5zM2.5 9.5h5v5h-5zM9.5 9.5h5v5h-5zM16.5 9.5h5v5h-5zM2.5 16.5h5v5h-5zM9.5 16.5h5v5h-5zM16.5 16.5h5v5h-5z"/></symbol>
+<symbol id="mouse" viewBox="0 0 24 24"><rect x="4.5" y="1.5" width="15" height="21" rx="7.5"/></symbol>
+<symbol id="pointer" viewBox="0 0 24 24"><path d="M4.5 2.2v17.1l4.3-3.9 2.7 6.3 3.2-1.4-2.7-6.1h5.8Z"/></symbol>
+<symbol id="lake" viewBox="0 0 250 150"><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#6FAEF8"/><stop offset=".6" stop-color="#FFE4C6"/></linearGradient><path fill="url(#dawn)" d="M0 0h250v150H0z"/><circle fill="#FFFAEE" cx="178" cy="60" r="12"/><path fill="#9DB9EA" d="M0 82 34 54l24 20 48-42 46 44 34-22 64 34v20H0z"/><path fill="#5E88D8" d="M0 94c38-20 70-4 104-10s86-10 146 10v14H0z"/><path fill="#2F69D9" d="M0 102h250v48H0z"/><path fill="#FFE4C6" d="M168 108h20v2h-20zm-7 8h34v2h-34zm9 8h20v2h-20z" opacity=".6"/><path fill="#17387F" d="M0 128c44-10 82-8 118 2 20 6 34 12 44 20H0z"/><path fill="#FF9F0A" d="m44 128 21-30 21 30z"/><path fill="#17387F" d="m58 128 7-17 7 17z"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m3.5 12.8 5.6 5.7L20.5 6"/></symbol>
+</svg>
+
+<header class="top wide">
+<a class="logo" href="index.html"><picture><source srcset="pictures/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="pictures/logo.svg" width="584" height="100" alt="MirrorHand"></picture></a>
+<nav aria-label="Main">
+<ul role="list">
+<li class="inner"><a href="#install">Install</a></li>
+<li class="inner"><a href="#setup">Setup</a></li>
+<li class="inner"><a href="#safety">Safety</a></li>
+<li class="inner"><a href="#developers">Developers</a></li>
+<li><a href="https://github.com/trynewcoolstuff32/MirrorHand">GitHub</a></li>
+<li><a href="de/index.html" lang="de" hreflang="de">Deutsch</a></li>
+</ul>
+</nav>
+</header>
+
+<main id="main" tabindex="-1">
+
+<section class="hero" id="start">
+<div class="wide">
+<h1>Your iPhone on your Windows&nbsp;PC</h1>
+<p class="lead">MirrorHand shows your iPhone on the PC. Use it with mouse and keyboard, or let Claude, Codex and other AI programs use it for you while you watch.</p>
+<p class="get">
+<a class="button ready" href="https://github.com/trynewcoolstuff32/MirrorHand/releases/latest">Download for Windows</a>
+<a class="button soon" href="#install">Coming soon, build it yourself today</a>
+<a class="more" href="https://github.com/trynewcoolstuff32/MirrorHand">See the source on GitHub</a>
+</p>
+<p class="fine">Free, for Windows&nbsp;11. No app on the iPhone, no cable, no Mac, no account.</p>
+</div>
+
+<figure class="scene">
+<input class="hold" id="hold" type="checkbox" aria-label="Pause or resume the moving picture">
+<div class="desk" role="img" aria-label="Drawing of a Windows desktop with an iPhone in the middle. The request to Claude says: tell the camping group that I'm bringing the tent. A line at the top of the iPhone shows what Claude does: it opens the app Chat, taps the group and types the message. Then MirrorHand asks: send this? The mouse pointer presses Send, and the message is sent. A card at the lower right says that the iPhone is connected and Claude is active.">
+<div class="say" aria-hidden="true"><span>To Claude</span>Tell the camping group that I’m bringing the tent.</div>
+<div class="say said" aria-hidden="true"><span>Claude</span>Sent. The group says thank you.</div>
+
+<div class="phone" aria-hidden="true">
+<div class="bar"><svg class="mark"><use href="#mark"/></svg><b>MirrorHand</b><svg><use href="#home"/></svg><svg><use href="#cards"/></svg><svg><use href="#dots"/></svg></div>
+<div class="glass">
+<div class="screen">
+
+<div class="home-page">
+<div class="widget sky"><span>By the lake</span><b>21°</b><svg><use href="#sun"/></svg></div>
+<div class="widget day"><span>Tuesday</span><b>9</b></div>
+<div class="app coral a1"><svg><use href="#tent"/></svg><span>Trips</span></div>
+<div class="app navy a2"><svg><use href="#radio"/></svg><span>Radio</span></div>
+<div class="app white a3"><svg><use href="#pot"/></svg><span>Recipes</span></div>
+<div class="app sun a4"><svg><use href="#timer"/></svg><span>Timer</span></div>
+<div class="app white a5"><svg><use href="#book"/></svg><span>Books</span></div>
+<div class="app green a6"><svg><use href="#leaf"/></svg><span>Garden</span></div>
+<div class="app blue a7"><svg><use href="#coins"/></svg><span>Money</span></div>
+<div class="app coral a8"><svg><use href="#pen"/></svg><span>Sketch</span></div>
+<div class="app teal a9"><svg><use href="#pin"/></svg><span>Map</span></div>
+<div class="app sun a10"><svg><use href="#note"/></svg><span>Notes</span></div>
+<div class="app navy a11"><svg><use href="#ticket"/></svg><span>Tickets</span></div>
+<div class="app white a12"><svg><use href="#pulse"/></svg><span>Steps</span></div>
+<div class="app sun a13"><svg><use href="#sun"/></svg><span>Sky</span></div>
+<div class="app navy a14"><svg><use href="#folder"/></svg><span>Folders</span></div>
+<div class="app coral a15"><svg><use href="#home"/></svg><span>House</span></div>
+<div class="app blue a16"><svg><use href="#find"/></svg><span>Lens</span></div>
+<i class="page"></i>
+<div class="dock">
+<div class="app blue"><svg><use href="#chat"/></svg></div>
+<div class="app teal"><svg><use href="#web"/></svg></div>
+<div class="app sun"><svg><use href="#music"/></svg></div>
+<div class="app coral"><svg><use href="#photo"/></svg></div>
+</div>
+<i class="touch t1"></i>
+</div>
+
+<div class="list-page">
+<b class="title">Chat</b>
+<div class="row"><i class="face f1"></i><b>Camping</b><small>Who brings the tent?</small><time>10:21</time></div>
+<div class="row"><i class="face f2"></i><b>Choir</b><small>We start at seven today</small><time>9:50</time></div>
+<div class="row"><i class="face f3"></i><b>Library</b><small>Your book has arrived</small><time>9:12</time></div>
+<div class="row"><i class="face f4"></i><b>Football</b><small>Same place as last week</small><time>8:40</time></div>
+<div class="row"><i class="face f5"></i><b>Neighbours</b><small>Parcel is at our door</small><time>8:05</time></div>
+<i class="touch t2"></i>
+</div>
+
+<div class="chat-page">
+<div class="head"><svg><use href="#back"/></svg><i class="face f1"></i><b>Camping</b><small>4 people</small></div>
+<small class="date">Today</small>
+<div class="talk">
+<p class="photo"><svg><use href="#lake"/></svg></p>
+<p>Here, right by the lake.</p>
+<p>The train leaves at 9:04.</p>
+<p class="mine">I’ll be there.</p>
+<p>Who brings the tent?</p>
+<p class="mine sent">I’ll bring the tent.</p>
+<p class="answer">Perfect, thank you!</p>
+</div>
+<div class="field"><span class="typed"><span>I’ll bring the tent.</span></span><i class="send"><svg><use href="#send"/></svg></i></div>
+</div>
+
+<div class="dim"></div>
+<div class="aim"><svg><use href="#send"/></svg></div>
+<div class="pill"><i class="bars"><i></i><i></i><i></i><i></i><i></i></i><span class="does"><span class="s0">is thinking</span><span class="s1">opens Chat</span><span class="s2">taps “Camping”</span><span class="s3">types 20 characters</span><span class="s4">reads</span></span><i class="stop"></i></div>
+<div class="ask"><i class="mark-ask">?</i><b>Send this?</b><q>I’ll bring the tent.</q><span class="no">Don’t send</span><span class="yes">Send</span></div>
+<div class="you"><i></i><b>You are in control</b></div>
+</div>
+</div>
+</div>
+
+<div class="card" aria-hidden="true"><svg class="mark"><use href="#mark"/></svg><b class="name">MirrorHand</b><svg class="out"><use href="#out"/></svg><svg class="write"><use href="#write"/></svg><hr>
+<i class="on"></i><b class="device">My iPhone</b><small>Connected</small>
+<span class="who works"><i class="bars"><i></i><i></i><i></i><i></i><i></i></i>Claude active</span><span class="who asks"><i class="mark-ask">?</i>Claude asks</span><span class="who held"><i class="rest"></i>You are in control</span>
+<span class="off">Disconnect</span></div>
+
+<div class="tasks" aria-hidden="true"><svg class="grid"><use href="#start-menu"/></svg><svg><use href="#find"/></svg><svg class="folder"><use href="#folder"/></svg><svg class="globe"><use href="#web"/></svg><span class="now"><svg class="mark"><use href="#mark"/></svg></span><time>10:24</time></div>
+<svg class="pointer" aria-hidden="true"><use href="#pointer"/></svg>
+</div>
+<label class="hold-button" for="hold"><span class="pause">Pause</span><span class="resume">Resume</span></label>
+<figcaption class="wide">A drawing with invented apps, not a recording. The question before sending is not yet tested on an iPhone.
+
+<span class="moving">“Pause” stops it.</span></figcaption>
+</figure>
+</section>
+
+<section id="yourself" class="band">
+<div class="wide split">
+<div>
+<h2>Click, type and scroll</h2>
+<p>The PC acts as a Bluetooth keyboard and touch screen, and the picture comes over AirPlay. The iPhone knows both already, so nothing has to be installed on it.</p>
+<p>If your PC has a touch screen, each finger on it should count as a finger on the iPhone. This is not yet tested.</p>
+
+<p>The table shows how it is meant to work. In the window of MirrorHand, with a real iPhone, this is not yet tested.</p>
+</div>
+<table class="moves">
+<caption><span class="unseen">What movements on the PC do on the iPhone</span></caption>
+<thead><tr><th scope="col">On the PC</th><th scope="col">On the iPhone</th></tr></thead>
+<tbody>
+<tr><th scope="row"><svg aria-hidden="true" viewBox="0 0 24 24" class="mouse left"><use href="#mouse"/><path d="M12 1.5A7.5 7.5 0 0 0 4.5 9v1.5H12Z"/></svg>Click</th><td>Tap</td></tr>
+<tr><th scope="row"><svg aria-hidden="true" viewBox="0 0 24 24" class="mouse left"><use href="#mouse"/><path d="M12 1.5A7.5 7.5 0 0 0 4.5 9v1.5H12Z"/></svg>Hold and move</th><td>Swipe or drag</td></tr>
+<tr><th scope="row"><svg aria-hidden="true" viewBox="0 0 24 24" class="mouse right"><use href="#mouse"/><path d="M12 1.5A7.5 7.5 0 0 1 19.5 9v1.5H12Z"/></svg>Right click</th><td>Long press</td></tr>
+<tr><th scope="row"><svg aria-hidden="true" viewBox="0 0 24 24" class="mouse wheel"><use href="#mouse"/><path d="M10.2 6.5a1.8 1.8 0 0 1 3.6 0v3a1.8 1.8 0 0 1-3.6 0Z"/></svg>Wheel</th><td>Scroll</td></tr>
+<tr><th scope="row"><kbd>Ctrl</kbd>and wheel</th><td>Zoom</td></tr>
+<tr><th scope="row"><kbd>Ctrl</kbd><kbd>1</kbd></th><td>Home Screen</td></tr>
+<tr><th scope="row"><kbd>Ctrl</kbd><kbd>3</kbd></th><td>Search</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="ai" class="band">
+<div class="wide split flip">
+<div>
+<h2>Or say what you want done</h2>
+<p>Write to Claude, Codex or another AI program what should happen on the iPhone. It reads the screen as text, taps, types and checks the result. You see each step in the picture.</p>
+<p>It works with programs that start MCP servers on the PC, such as Claude Code, Claude Desktop, Codex, the ChatGPT desktop app, GitHub Copilot in VS Code and LM Studio. Claude Code has used version&nbsp;1 on a real iPhone. With version&nbsp;2, Claude Code and Codex have been tried on the PC only. The ChatGPT website cannot use it.</p>
+</div>
+<div class="log">
+<p class="wish">Tell the camping group that I’m bringing the tent.</p>
+<ol role="list">
+<li>open Chat</li>
+<li>tap Camping</li>
+<li>type I’ll bring the tent.</li>
+<li class="asked">Send this?<span>You pressed Send</span></li>
+<li>expect I’ll bring the tent.</li>
+</ol>
+</div>
+</div>
+</section>
+
+<section id="install" class="band">
+<div class="wide split wider">
+<div>
+<h2>What to do on the PC</h2>
+<div class="ready">
+<p>The installer is one file of about 40&nbsp;MB and brings everything it needs. On one Windows&nbsp;11 laptop, the installation took a little over a minute.</p>
+<p class="get"><a class="button" href="https://github.com/trynewcoolstuff32/MirrorHand/releases/latest">Download for Windows</a></p>
+</div>
+<div class="soon">
+<p>The installer is not published yet. Until then, you can <a href="#build">build MirrorHand yourself</a>.</p>
+</div>
+<dl class="facts cases">
+<div class="ready"><dt>If Windows warns</dt><dd>MirrorHand has no paid certificate, so Windows does not know it. Press More info, then Run anyway. If Smart App Control is on, Windows blocks the file completely.</dd></div>
+<div class="ready"><dt>If Windows asks about the firewall</dt><dd>Choose Yes, and Allow if it asks a second time. Otherwise the picture does not arrive. Only this step needs an administrator.</dd></div>
+<div class="soon"><dt>If Windows asks about the firewall</dt><dd>Allow private networks only. Do not press Cancel, because then the picture does not arrive.</dd></div>
+<div><dt>If you use an AI program</dt><dd>Open the settings of MirrorHand, choose AI Programs and press Connect. Then start the AI program again. Disconnect is in the same place.</dd></div>
+</dl>
+</div>
+<div class="needs">
+<h3>What you need</h3>
+<ul role="list">
+<li>Windows&nbsp;11, 64-bit. Windows&nbsp;10 from version 2004 on may work, but nobody has tested it.</li>
+<li>Bluetooth in the PC, with LE peripheral role</li>
+<li>An iPhone with iOS&nbsp;26. Older versions are untested.</li>
+<li>One Wi-Fi for both, which lets devices talk to each other</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="setup" class="band tint">
+<div class="wide">
+<h2>Three steps on the iPhone</h2>
+<p class="intro">Keep this order. You do the two upper ones once. After that you only choose MirrorHand under Screen Mirroring.</p>
+<ol class="steps" role="list">
+<li>
+<div><h3>Zoom on, AssistiveTouch off</h3>
+<p>Do this before you connect. Settings&nbsp;&gt; Accessibility&nbsp;&gt; Zoom: on. Only then does iOS accept the PC as a touch screen. If the picture gets larger, double-tap it with three fingers. Touch&nbsp;&gt; AssistiveTouch: off. Otherwise capital letters and shortcuts get lost.</p></div>
+<div class="paper" aria-hidden="true"><p>Zoom<i class="switch"></i></p><p>AssistiveTouch<i class="switch out"></i></p></div>
+</li>
+<li>
+<div><h3>Pair it with the PC</h3>
+<p>Close the Settings app of Windows. On the iPhone, open Settings&nbsp;&gt; Bluetooth and tap the name of your PC. If the name is there twice, pair both. Then choose the same keyboard layout on both sides: on the iPhone under General&nbsp;&gt; Keyboard&nbsp;&gt; Hardware Keyboard, in MirrorHand under Devices. MirrorHand starts with the layout of Windows.</p></div>
+<div class="paper" aria-hidden="true"><p>Bluetooth<i class="switch"></i></p><p>My PC<span>Connected</span></p><p>Headphones<span>Not Connected</span></p></div>
+</li>
+<li>
+<div><h3>Mirror the screen</h3>
+<p>Control Center&nbsp;&gt; Screen Mirroring&nbsp;&gt; MirrorHand. The iPhone asks once for the four-digit code that the PC shows.</p></div>
+<div class="paper" aria-hidden="true"><p>MirrorHand<svg><use href="#check"/></svg></p><p>Living Room</p></div>
+</li>
+</ol>
+</div>
+</section>
+
+<section id="safety" class="band deep">
+<div class="wide">
+<h2>It is meant to ask before it&nbsp;sends, buys or&nbsp;deletes</h2>
+<p class="intro">An AI may read, scroll and tap on its own. Before steps that are hard to undo, MirrorHand should stop and ask you: sending, paying, deleting, publishing, calling, signing out. So far this has been tested only with drawn screens, where it overlooked some steps, and not on an iPhone. So stay close when something important is open.</p>
+<dl class="facts">
+<div><dt>You should be able to take over at any time</dt><dd>As soon as you click, type or swipe in the picture of the iPhone, the AI should stop, and go on when you press Resume. This is not yet tested with an iPhone. Fingers on the iPhone itself do not stop it.</dd></div>
+
+<div><dt>Private numbers should be covered</dt><dd>Phone numbers, e-mail addresses, card numbers and codes should be replaced before an AI program gets the text. This is not yet tested on an iPhone, and it can miss something. Names, messages and photos are not covered.</dd></div>
+<div><dt>Passwords are your job</dt><dd>The AI is told never to type passwords, codes or payment data. That is an instruction, not a lock. Type them yourself.</dd></div>
+<div><dt>What leaves your PC</dt><dd>An AI program sends what it reads to its provider, for example Anthropic or OpenAI. MirrorHand itself sends nothing. It has no account, no advertising and no telemetry, and it looks for updates only when you click.</dd></div>
+<div><dt>Picture and input stay with you</dt><dd>The picture goes through your own Wi-Fi, the input over Bluetooth. No server on the internet is involved.</dd></div>
+<div><dt>Notifications are part of the picture</dt><dd>An AI could see them too. iOS should be able to keep them out of the picture, under Settings&nbsp;&gt; Notifications&nbsp;&gt; Screen Sharing. We have not checked that on a device.</dd></div>
+</dl>
+<p><a href="https://github.com/trynewcoolstuff32/MirrorHand/blob/main/docs/PRIVACY.md">Read when it asks, what it covers and how often it misses something</a></p>
+</div>
+</section>
+
+<section id="limits" class="band">
+<div class="wide">
+<h2>What it cannot do</h2>
+<dl class="facts">
+<div><dt>Unlock the iPhone</dt><dd>You do that yourself. While the iPhone is locked, it cannot be used from the PC.</dd></div>
+<div><dt>Mirror two iPhones at once</dt><dd>It shows one at a time.</dd></div>
+<div><dt>Show protected content</dt><dd>Films with copy protection stay black in the picture, and so do some banking apps.</dd></div>
+<div><dt>Show every app</dt><dd>Some apps send their own picture while the screen is mirrored. The app itself is then not visible. Often its website in Safari helps.</dd></div>
+<div><dt>Work in every network</dt><dd>PC and iPhone need the same Wi-Fi, and it must let devices talk to each other. Many networks in trains, hotels and libraries block that. The hotspot of Windows probably does not work either.</dd></div>
+<div><dt>Work with every PC</dt><dd>The Bluetooth adapter must be able to pose as a device (LE peripheral role). Many built-in adapters can, some cannot.</dd></div>
+<div><dt>Always find its way in landscape</dt><dd>If the iPhone lies on its side, only the dot of AssistiveTouch shows on which one. Without it, an AI touches nothing. This is not yet tested on an iPhone.</dd></div>
+<div><dt>Keep up on a busy PC</dt><dd>If other programs take all the power of the PC, letters arrive twice and taps become long presses. MirrorHand notices that when it types and says so.</dd></div>
+<div><dt>Read without mistakes</dt><dd>The text recognition of Windows sometimes takes one letter for another. It needs a Windows language that supports it, such as English or German.</dd></div>
+<div><dt>Guarantee every model</dt><dd>It has been tested with one iPhone&nbsp;14&nbsp;Plus and iOS&nbsp;26. Others should work, but nobody has checked. An update of iOS can change something.</dd></div>
+</dl>
+</div>
+</section>
+
+<section id="measured" class="band tint">
+<div class="wide">
+<h2>Measured</h2>
+<p class="intro">On one iPhone&nbsp;14&nbsp;Plus with iOS&nbsp;26 and one Windows&nbsp;11 laptop with nothing else to do. With other devices, or on a busy PC, the values can differ.</p>
+<dl class="values">
+<div><dt>64 of 64</dt><dd>taps landed within 0.33&nbsp;points of the target.</dd></div>
+<div><dt>32 of 32</dt><dd>texts were typed into Safari without an error, at 56&nbsp;to&nbsp;106 characters per second. Typing has been changed since and not measured again.</dd></div>
+<div><dt>1.45 to 2.2 s</dt><dd>passed until an app was open and ready, in 9&nbsp;of&nbsp;9 tries through the search.</dd></div>
+<div><dt>Up to 60</dt><dd>pictures per second come from the iPhone.</dd></div>
+</dl>
+</div>
+</section>
+
+<section id="developers" class="band">
+<div class="wide">
+<h2>For developers</h2>
+<p class="intro">MirrorHand is an MCP server with three tools. An AI gets the screen as numbered text instead of a picture, and after that only what has changed.</p>
+<div class="split code">
+<pre role="group" tabindex="0" aria-label="Example of the MCP tools"><code><b>look</b>
+1 back | 2 Settings
+3 Wi-Fi: Home
+4 Bluetooth [on]
+5 Display &amp; Brightness
+
+<b>act</b> tap 5; set "Bold Text" on; back</code></pre>
+<dl class="tools">
+<div><dt><code>look</code></dt><dd>The screen as a numbered list, with the state of switches and tabs.</dd></div>
+<div><dt><code>act</code></dt><dd>Several steps in one call. Each one waits for its target. The call ends at a step that fails.</dd></div>
+<div><dt><code>zoom</code></dt><dd>A picture of the screen or a part of it, for photos, maps and signs without a name.</dd></div>
+</dl>
+</div>
+<div class="split code">
+<pre role="group" tabindex="0" aria-label="Example of the local API"><code>$api = Get-Content ~\.mirrorhand\api.json |
+  ConvertFrom-Json
+$key = "Authorization: Bearer $($api.token)"
+'{"steps": "open Settings; tap Wi-Fi"}' |
+  curl.exe -s --noproxy "*" -H $key `
+    --json "@-" `
+    "http://127.0.0.1:$($api.port)/v1/act"</code></pre>
+<div>
+<h3>Local API</h3>
+<p>Your own programs can do the same over HTTP on this PC: read the screen, run steps, follow events and fetch the live picture. The address answers only on 127.0.0.1 and only with a token that changes with each start. So far this is tested only with a simulated iPhone.</p>
+<p><a href="https://github.com/trynewcoolstuff32/MirrorHand/blob/main/docs/API.md">Read about the local API</a></p>
+</div>
+</div>
+<dl class="facts">
+<div id="build"><dt>Build it yourself</dt><dd>You need Python&nbsp;3.13, Git and MSYS2, and Rust for the window that shows the iPhone. Building the AirPlay receiver takes 5 to 15&nbsp;minutes. The <a href="https://github.com/trynewcoolstuff32/MirrorHand/blob/main/docs/SETUP.md">setup guide</a> has every step.</dd></div>
+<div><dt>Read why it works this way</dt><dd>Each technical decision has a page of its own, with measurements and limits. They are all in <a href="https://github.com/trynewcoolstuff32/MirrorHand/blob/main/docs/adr/README.md">one list</a>.</dd></div>
+</dl>
+</div>
+</section>
+
+<section id="questions" class="band tint">
+<div class="wide">
+<h2>Questions</h2>
+<details><summary>What does it cost?</summary><p>Nothing. All functions are free. The AI programs have their own prices and limits.</p></details>
+<details><summary>What does the license allow?</summary><p>The source is on GitHub under FSL-1.1-MIT. You may use, change and share MirrorHand, also at work. You may not sell a competing product made from it. Each version becomes MIT after two years. The AirPlay receiver in it, UxPlay, is a separate program under the GPL.</p></details>
+<details><summary>Do I need an AI for it?</summary><p>No. You can also use the iPhone only yourself, with mouse and keyboard.</p></details>
+
+<details><summary>Can it break something on the iPhone?</summary><p>It can do what you can do with your finger, so it can also tap the wrong thing. That is why it should ask before steps that are hard to undo. This is not yet tested on an iPhone. Apart from the settings named above, nothing on the iPhone is changed, and there is no jailbreak.</p></details>
+<details><summary>Can I use it on the train?</summary><p>Usually not. PC and iPhone need a Wi-Fi in which devices can reach each other, and public networks often block that.</p></details>
+<details><summary>How do I get rid of it?</summary><p class="ready">Remove MirrorHand in the Windows settings under Apps.</p><p class="soon">Under AI Programs, press Disconnect for each program. Then delete the folder of MirrorHand, and the folder .mirrorhand in your user folder with settings and earlier sessions.</p><p>On the iPhone, tap the (i) next to your PC under Settings&nbsp;&gt; Bluetooth, then Forget This Device, and turn off Zoom.</p></details>
+<details><summary>Where can I report a mistake?</summary><p>On <a href="https://github.com/trynewcoolstuff32/MirrorHand/issues">GitHub under Issues</a>. Everybody can read what you write there, so leave out private things and pictures of your screen.</p></details>
+</div>
+</section>
+
+</main>
+
+<footer class="bottom">
+<div class="wide">
+<nav aria-label="Footer">
+<ul role="list">
+<li><a href="#install">Install</a></li>
+<li><a href="#setup">Setup</a></li>
+<li><a href="#safety">Safety</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#developers">Developers</a></li>
+<li><a href="#questions">Questions</a></li>
+<li><a href="https://github.com/trynewcoolstuff32/MirrorHand">GitHub</a></li>
+<li><a href="de/index.html" lang="de" hreflang="de">Deutsch</a></li>
+</ul>
+</nav>
+<p>The source is on GitHub under the <a href="https://github.com/trynewcoolstuff32/MirrorHand/blob/main/LICENSE">FSL-1.1-MIT license</a>. Each version becomes MIT after two years.</p>
+<p>iPhone and AirPlay are trademarks of Apple&nbsp;Inc. IOS is a trademark of Cisco in the U.S. and other countries and is used by Apple under license. Microsoft and Windows are trademarks of the Microsoft group of companies. MirrorHand is not connected with Apple, Microsoft, Anthropic or OpenAI.</p>
+<p>GitHub hosts this page and receives your IP address when you open it. The page sets no cookies, counts no visitors and loads nothing from other servers.</p>
+</div>
+</footer>
+</body>
+</html>

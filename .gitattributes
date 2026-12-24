@@ -1,3 +1,5 @@
 # bash fails on CRLF line endings, cmd.exe trips over labels with plain LF.
 *.sh text eol=lf
 *.cmd text eol=crlf
+# A patch only fits with the line endings of the source it changes.
+*.patch text eol=lf

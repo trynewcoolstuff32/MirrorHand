@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: FSL-1.1-MIT -->
+<!-- The sending side of extend.html. Runs in Edge without a window. cast.py calls begin(), answer(), say() and end(), and listens to pc(). -->
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'">
+<title>MirrorHand</title>
+<script>
+"use strict";
+let stream, peer, channel, early = [];
+const tell = (kind, text) => pc(JSON.stringify([kind, text]));
+
+// The source comes from the options Edge was started with. -> what it has chosen, such as «window:1234:0»
+async function begin() {
+  // Without a size, Edge takes that of the window it does not have: 800 x 600
+  const video = { width: { ideal: 7680, max: 7680 }, height: { ideal: 4320, max: 4320 }, frameRate: { ideal: 60, max: 60 }, cursor: "always" };
+  stream = await navigator.mediaDevices.getDisplayMedia({ video, audio: false });
+  const [track] = stream.getVideoTracks();
+  track.contentHint = "detail";  // text stays sharp: on a weak Wi-Fi there are fewer pictures, not smaller ones
+  track.onended = () => tell("gone", "");
+  return track.label;
+}
+
+// Takes the offer of the page on the iPhone. A new one replaces the last connection: there is only one viewer
+async function answer(offer) {
+  peer?.close();
+  early = [];
+  const now = peer = new RTCPeerConnection();
+  now.ondatachannel = event => {
+    channel = event.channel;
+    channel.onopen = () => early.splice(0).forEach(message => channel.send(message));
+    channel.onmessage = ({ data }) => { if (now === peer) tell("heard", data); };
+  };
+  // Edge would begin at 0.3 Mbit/s and show blurred text for the first seconds. In the own Wi-Fi there is more room
+  const sdp = offer.replace(/^(a=fmtp:\d+ .*packetization-mode=1.*)$/gm, "$1;x-google-start-bitrate=20000");
+  await now.setRemoteDescription({ type: "offer", sdp });
+  const [line] = now.getTransceivers();
+  line.direction = "sendonly";
+  await line.sender.replaceTrack(stream.getVideoTracks()[0]);
+  await now.setLocalDescription();
+  const settings = line.sender.getParameters();
+  settings.degradationPreference = "maintain-resolution";
+  for (const encoding of settings.encodings) Object.assign(encoding, { maxBitrate: 40e6, maxFramerate: 60 });
+  await line.sender.setParameters(settings);
+  while (now.iceGatheringState !== "complete") await new Promise(done => now.addEventListener("icegatheringstatechange", done, { once: true }));
+  return now.localDescription.sdp;
+}
+
+function say(message) {
+  if (channel?.readyState === "open") channel.send(message);
+  else early.push(message);  // on the iPhone the channel may be open already
+}
+
+// The recording has to stop before Edge ends: otherwise Windows keeps a dead process
+async function end() {
+  stream?.getTracks().forEach(track => track.stop());
+  await new Promise(done => setTimeout(done, 200));  // for the last message to the iPhone
+  peer?.close();
+}
+</script>
