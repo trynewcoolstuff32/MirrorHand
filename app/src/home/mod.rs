@@ -229,6 +229,8 @@ pub struct Home {
     turned: Fade,
     hover: Option<Does>,
     pressed: Option<Does>,
+    /// A finger has pressed it, which may still turn out to roll the page.
+    touched: bool,
     held: Held,
     lights: HashMap<Does, Fade>,
     focus: Option<Does>,
@@ -275,6 +277,7 @@ impl Home {
             turned: Fade::at(1.0),
             hover: None,
             pressed: None,
+            touched: false,
             held: Held::default(),
             lights: HashMap::new(),
             focus: None,
@@ -421,6 +424,7 @@ impl Home {
                 }
                 _ => {}
             },
+            Word::Gone => self.heard = false,
             Word::Done(ticket, _, answer) => {
                 if let Some(asked) = self.asked.remove(&ticket) {
                     self.answered(asked, answer, now);
@@ -569,6 +573,21 @@ impl Home {
 
     /// A finger comes down, or the left button.
     pub fn press(&mut self, at: Point, held: Held, now: Time) {
+        self.begin(at, held, now);
+        // In a list the choice is there at once, as in Explorer.
+        if let Some(Does::Pick(index)) = self.pressed {
+            self.files.pick(index, held);
+        }
+    }
+
+    /// A finger goes down. What it chooses in a list waits until it lifts: it may only want to roll the list.
+    pub fn touch(&mut self, at: Point, now: Time) {
+        self.begin(at, Held::default(), now);
+        self.touched = true;
+    }
+
+    fn begin(&mut self, at: Point, held: Held, now: Time) {
+        self.touched = false;
         self.focus_seen = false;
         self.held = held;
         if self.menu.is_some() {
@@ -581,10 +600,6 @@ impl Home {
         if !matches!(self.pressed, Some(Does::Input(_))) {
             self.leave_field(now);
         }
-        // In a list the choice is there at once, as in Explorer.
-        if let Some(Does::Pick(index)) = self.pressed {
-            self.files.pick(index, held);
-        }
     }
 
     pub fn release(&mut self, at: Point, now: Time) {
@@ -596,7 +611,7 @@ impl Home {
             return;
         }
         let pressed = self.pressed.take();
-        if let Some(does) = pressed.filter(|p| self.found(at) == Some(*p) && !matches!(p, Does::Pick(_))) {
+        if let Some(does) = pressed.filter(|p| self.found(at) == Some(*p) && (self.touched || !matches!(p, Does::Pick(_)))) {
             self.does(does, now);
         }
     }

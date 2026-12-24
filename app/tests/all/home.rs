@@ -365,6 +365,45 @@ fn files_are_chosen_as_in_explorer() {
 }
 
 #[test]
+fn a_finger_that_rolls_the_list_chooses_nothing() {
+    let folder = Folder::new("roll");
+    let mut desk = Desk::new();
+    desk.press(Does::Go(Page::Files));
+    desk.home.add(["a.txt", "b.txt", "c.txt"].map(|n| folder.file(n)).to_vec(), desk.now);
+    desk.wait(0.3);
+    let at = desk.item(Does::Pick(1)).place.center();
+    let chosen = |desk: &mut Desk| {
+        desk.press(Does::Folder);
+        let Some(Effect::Reveal(files)) = desk.done.pop() else { return 0 };
+        files.len()
+    };
+    desk.home.touch(at, desk.now);
+    desk.home.cancel();
+    assert_eq!(chosen(&mut desk), 3, "all three are still chosen");
+    desk.home.touch(at, desk.now);
+    desk.home.release(at, desk.now);
+    assert_eq!(chosen(&mut desk), 1);
+}
+
+#[test]
+fn a_service_that_comes_back_is_asked_again() {
+    let mut desk = Desk::new();
+    desk.press(Does::Go(Page::Settings));
+    let state = || Word::Event("state".into(), json!({"state": "ready"}));
+    let asked = |desk: &mut Desk| {
+        desk.see();
+        desk.open.drain(..).filter(|(_, errand)| errand.path() == "/v1/settings").count()
+    };
+    desk.home.word(state(), desk.now);
+    asked(&mut desk);
+    desk.home.word(state(), desk.now);
+    assert_eq!(asked(&mut desk), 0, "once is enough");
+    desk.home.word(Word::Gone, desk.now);
+    desk.home.word(state(), desk.now);
+    assert_eq!(asked(&mut desk), 1);
+}
+
+#[test]
 fn files_are_shared_or_go_to_the_iphone() {
     let folder = Folder::new("share");
     let file = folder.file("plan.pdf");

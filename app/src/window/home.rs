@@ -375,6 +375,7 @@ fn perform(room: &Rc<RefCell<Room>>, window: HWND, task: Later) {
         },
         Later::Close => {
             room.borrow().remember();
+            drop::refuse(window);
             let _ = unsafe { DestroyWindow(window) };
         }
     }
@@ -609,7 +610,7 @@ impl Room {
         if touch == Touch::Down {
             if self.finger.is_none() {
                 self.finger = Some(Finger { id, start: at, last: at, at: now, speed: 0.0, rolls: false });
-                self.press(at, Held::default(), now);
+                self.home.touch(at, now);
             }
             return;
         }
@@ -965,7 +966,12 @@ fn answer(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> Option<isize> {
             note(Event::Close);
             return Some(0);
         }
-        WM_ENDSESSION if w.0 != 0 => note(Event::Close),
+        // Windows may end this program as soon as it has the answer, so nothing can wait for the next step.
+        WM_ENDSESSION if w.0 != 0 => HERE.with_borrow(|here| {
+            if let Some(room) = here.as_ref().and_then(|room| room.try_borrow().ok()) {
+                room.remember();
+            }
+        }),
         WM_DESTROY => {
             unsafe { PostQuitMessage(0) };
             return Some(0);

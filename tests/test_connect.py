@@ -391,6 +391,26 @@ class Learning(Case):
         four = seen(*(("text", 480.5 + 57.5 * i, "a receiver") for i in (1, 2, 3)))
         self.assertTrue(connect._is_empty(picture(), four), "the button follows at once")
 
+    def test_after_a_break_it_waits_anew(self):
+        """The same page as before the break would otherwise count as still at its first picture, while the person is about to use the iPhone."""
+        info = {"state": "live", "count": 1}
+        pixels, seen = np.zeros((1800, 832, 4), np.uint8), [1]
+        self.connector._frames = mock.Mock(info=lambda: info, latest=lambda: (0, 0.0, seen[0]), read=lambda: mock.Mock(pixels=pixels.copy()))
+        self.connector._seen, self.connector._picture = 0, None
+        self.assertFalse(self.connector._is_still(1000.0))
+        self.assertTrue(self.connector._is_still(1011.0))
+        info["state"] = "waiting"
+        self.connector._look()
+        seen[0] = 2
+        self.assertFalse(self.connector._is_still(1012.0))
+
+    def test_a_symbol_that_never_stands_is_not_touched(self):
+        places = iter(range(100, 1000, 50))
+        with mock.patch.object(connect, "_tile", lambda screen: [96, next(places)]), mock.patch.object(self.connector, "_closed", mock.Mock()):
+            self.assertIsNone(self.connector._opened(mock.Mock())[1])
+        with mock.patch.object(connect, "_tile", lambda screen: [96, 436]), mock.patch.object(self.connector, "_closed", mock.Mock()):
+            self.assertEqual(self.connector._opened(mock.Mock())[1], [96, 436])
+
     def test_a_widget_that_never_stands_still(self):
         """On a home screen with a clock whose hand turns, it waited for hours for a moment without a movement. Whoever scrolls is not disturbed."""
         def waited(change, seconds=30):

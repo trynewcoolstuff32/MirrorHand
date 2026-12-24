@@ -386,10 +386,16 @@ class Control:
         work, and a pause stays.
         over: the name of something that was not an AI and has ended, for example a skill. If only a touch of the person has stopped it, nobody
         waits for them any more. After «pause» they decide themselves. What had blocked every AI before a part said «pause» goes on.
+        idle: there is no picture, so no AI is at work, even if one was a moment ago. One that has to wait for the person goes on waiting.
         keys: with «begin», what the person types from now on waits until «over» from the same connection. There, false means that nothing was
         pasted: then these keys are forgotten. So are those that have waited for too long. -> "forgotten": how many"""
         self._only_the_person(who)
         begin, over, before = msg.get("begin") is True, msg.get("over"), self.state()
+        if msg.get("idle") is True:
+            if before["state"] == "ai" and self.running is None:
+                self.ai_time = -1e9
+                self.changed()
+            return {**{name: before[name] for name in ("state", "who")}, "forgotten": 0}
         if over is not None and over == self.ai:
             self.ai_time = -1e9  # it has ended, so the next key of the person interrupts nobody
         if before["state"] == "ready" if begin else over is None or over == (self.held or self.ai):

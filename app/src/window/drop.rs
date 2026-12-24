@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use windows::Win32::Foundation::{HWND, POINT, POINTL};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IDataObject};
-use windows::Win32::System::Ole::{DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl, RegisterDragDrop};
+use windows::Win32::System::Ole::{DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl, RegisterDragDrop, RevokeDragDrop};
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 use windows::Win32::UI::Shell::{CLSID_DragDropHelper, IDropTargetHelper};
 use windows::core::{Ref, Result, implement};
@@ -41,6 +41,11 @@ pub fn accept(window: HWND, open: Rc<Cell<bool>>, folder: PathBuf, picture: &'st
         let target: IDropTarget = Target(Here { window, pictures, open, fits: Cell::new(false), folder, picture }).into();
         RegisterDragDrop(window, &target)
     }
+}
+
+/// Before the window goes. Otherwise Windows keeps what `accept` has given it.
+pub fn refuse(window: HWND) {
+    let _ = unsafe { RevokeDragDrop(window) };
 }
 
 fn place(at: &POINTL) -> (POINT, Point) {

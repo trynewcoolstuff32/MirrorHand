@@ -247,9 +247,9 @@ class Connector:
         elif picture == "asleep" or picture == "waiting" and here and now - self._awake > TOGETHER:
             self._awake = -math.inf
         if picture != "live":
-            self._looked = False
+            self._looked, self._picture = False, None  # what it was like before the break says nothing about now
         if store.load("settings.json", {}).get("auto_connect") is not True:
-            self._looked = False
+            self._looked, self._picture = False, None
             if store.load(FILE, {}):  # switched on again, it looks anew
                 store.save(FILE, {})
             return
@@ -329,16 +329,16 @@ class Connector:
                 _close(phone, tile, before)
 
     def _opened(self, phone):
-        """-> (the screen, the place of Screen Mirroring), once it has stood in the same place twice. One time in five the Control Center was read
-        while it still slid in, and then its symbols are others and lie elsewhere."""
+        """-> (the screen, the place of Screen Mirroring), once it has stood in the same place twice, otherwise without a place. One time in five the
+        Control Center was read while it still slid in, and then its symbols are others and lie elsewhere."""
         tile = None
         for _ in range(SLIDES):
             before, screen = tile, phone.screen()
             tile = _tile(screen)
             if tile and before and math.dist(tile, before) < 4:
-                break
+                return screen, tile
             self._closed.wait(0.3)
-        return screen, tile
+        return screen, None
 
     # Without one
 

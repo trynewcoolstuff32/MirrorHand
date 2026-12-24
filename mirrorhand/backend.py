@@ -572,8 +572,8 @@ class Backend(api.Services):
 
     def _mirror(self, stop):
         """Without a picture no AI is at work. The one that has just asked for it would otherwise have to wait until the person presses Resume."""
-        if self.connector.ready("waiting") and (now := self._order("status"))["state"] == "ai":
-            self._order("resume", over=now["who"])
+        if self.connector.ready("waiting"):
+            self._order("resume", idle=True)
         self.connector.connect(stop)
 
     def open_app(self, app, *, stop):

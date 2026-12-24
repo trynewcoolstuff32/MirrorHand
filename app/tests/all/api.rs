@@ -120,6 +120,7 @@ fn events_arrive_and_go_on_after_a_break() {
     service.tell("received", &files);
     assert_eq!(next(&words), Word::Event("received".into(), files), "signs of life in between are no events");
     service.hang_up();
+    assert_eq!(next(&words), Word::Gone);
     assert_eq!(next(&words), hello, "it connects again");
 }
 

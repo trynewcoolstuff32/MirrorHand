@@ -518,6 +518,7 @@ impl App {
                     self.done(errand, answer, now);
                 }
             }
+            Word::Gone => {}
             Word::Event(name, value) => match name.as_str() {
                 "chat" => _ = Chat::deserialize(&value).map(|chat| self.chat_news(chat)),
                 "share" => self.on_the_way(&value, now),

@@ -104,7 +104,7 @@ There are two connections, and each works without the other:
 | Bluetooth | touches and keys | the iPhone says «Connected», but the PC shows no picture |
 | Wi-Fi, with Screen Mirroring | the picture | the PC shows the iPhone, but touches do nothing |
 
-Bluetooth comes back by itself. The mirroring you start again after each break. Apple's Bonjour is not needed: the receiver announces itself in the network.
+Bluetooth comes back by itself. The mirroring you start again after each break. Or you turn on «Connect Automatically» in the settings of the studio: then it is meant to come back by itself after a short break, and after a long one with one click on the PC. This is new and not yet proven on an iPhone. Apple's Bonjour is not needed: the receiver announces itself in the network.
 
 1. **Tell Windows that the Wi-Fi is your own.** Open Windows Settings > Network & internet > Properties and choose Private network under Network profile type. Otherwise the firewall keeps the iPhone out. Do this only at home, never in a café, a hotel or a school.
 2. **Close the Settings app of Windows.** While it is open, the iPhone may connect to the PC the wrong way, like headphones.

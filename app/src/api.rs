@@ -130,6 +130,8 @@ pub enum Word {
     Done(u64, Errand, Answer),
     /// An event that comes by itself: its name, such as `notice` or `received`, and what it says.
     Event(String, Value),
+    /// The service has ended, or the connection to it. It is looked for again.
+    Gone,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -244,9 +246,17 @@ impl Inner {
         if head(&mut lines)?.0 != 200 {
             return Err(ErrorKind::InvalidData.into());
         }
+        let end = self.hear(&mut lines);
+        if !self.open().stop {
+            (self.tell)(Word::Gone);
+        }
+        end
+    }
+
+    fn hear(&self, lines: &mut impl BufRead) -> io::Result<()> {
         let (mut name, mut data) = (String::new(), String::new());
         loop {
-            let line = line(&mut lines)?;
+            let line = line(lines)?;
             if let Some(rest) = line.strip_prefix("event:") {
                 name = rest.trim().to_owned();
             } else if let Some(rest) = line.strip_prefix("data:") {

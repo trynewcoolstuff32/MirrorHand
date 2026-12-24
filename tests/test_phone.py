@@ -1030,7 +1030,7 @@ class Looking(Case):
             self.fails("BAD_STEP", spec)
 
     def test_every_step_is_known(self):
-        self.assertEqual([name for name in STEPS if not hasattr(self.phone, f"_do_{name}")], ["skill", "status", "pause", "help"])
+        self.assertEqual([name for name in STEPS if not hasattr(self.phone, f"_do_{name}")], ["skill", "status", "connect", "pause", "help"])
 
 
 class Asking(Case):

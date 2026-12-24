@@ -188,7 +188,7 @@ Reports from other iPhones, PCs and Bluetooth adapters help most, see [CONTRIBUT
 
 ## License
 
-[Functional Source License, Version 1.1, MIT Future License](LICENSE) (FSL-1.1-MIT). You may use, change and share MirrorHand for free, also at work, but not offer it in a commercial product or service that competes with it. Copies stay under this license, and each version becomes MIT two years after its release.
+[Functional Source License, Version 1.1, MIT Future License](LICENSE) (FSL-1.1-MIT). You may use, change and share MirrorHand for free, also at work, but not offer it in a commercial product or service that competes with it. Copies and changed versions stay under this license, except for the parts named in [THIRD_PARTY.md](THIRD_PARTY.md), and each version becomes MIT two years after its release.
 
 The license does not cover the [name and the logo](brand/README.md). Only the text in LICENSE is binding. The project is source available, not open source as defined by the OSI.
 

@@ -487,6 +487,17 @@ class ThePerson(Case):
             self.assertTrue((await skill("touch", x=1, y=1))["ok"])  # whoever comes next waits until they have let go
         self.assertGreaterEqual(time.monotonic() - t, 0.3)
 
+    async def test_without_a_picture_no_ai_is_at_work_but_one_that_waits_goes_on_waiting(self):
+        ai, person = await self.connect("Claude"), await self.connect("human")
+        for touched, state in (False, "ready"), (True, "human"):
+            await person("resume")
+            await ai("touch", x=1, y=1)
+            if touched:
+                await person("touch", x=1, y=1)
+            await person("resume", idle=True)
+            self.assertEqual((await person("status"))["state"], state)
+        self.assertEqual((await ai("resume", idle=True))["code"], "NOT_ALLOWED")
+
     async def test_what_they_have_just_started_need_not_wait_but_lifts_no_pause(self):
         """«begin» looks and lets in at once: between two commands they could press Pause."""
         skill, ai, person = await self.connect("Skill wifi"), await self.connect("Claude"), await self.connect("human")
