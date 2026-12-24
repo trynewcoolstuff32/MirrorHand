@@ -128,7 +128,7 @@ The Codex IDE extension and the ChatGPT desktop app use the [same configuration]
 | Client | State |
 | --- | --- |
 | Claude Code | used on a real iPhone |
-| Codex CLI (0.179.0) | starts the server and finds its tools; a full run on a real iPhone is not confirmed yet, reports are welcome |
+| Codex CLI (0.172.0) | works on a real iPhone: opened the Calculator, typed three sums and read the right results (24 December 2026, with version 2 from the branch [`next`](https://github.com/trynewcoolstuff32/MirrorHand/tree/next)) |
 | Codex IDE extension, ChatGPT desktop app, Claude Desktop | should work, not tested |
 | ChatGPT website | does not work: it only connects to remote servers, and MirrorHand runs on your PC |
 
