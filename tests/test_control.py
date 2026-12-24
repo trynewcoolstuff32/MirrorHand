@@ -508,6 +508,116 @@ class ThePerson(Case):
             self.assertTrue((await skill("touch", x=1, y=1))["ok"])
         self.assertLess(time.monotonic() - t, 20)
 
+    def keys(self):
+        """What the keyboard of the iPhone has got: (modifiers, key)"""
+        return [(data[0], data[2]) for kind, data in self.sent if kind == "keys"]
+
+    async def paste(self, **more):
+        """-> (what types for the person, their connection for it, the window with their keys)"""
+        paster, person, window = await self.connect("MirrorHand"), await self.connect("human"), await self.connect("human")
+        self.assertEqual((await person("resume", begin=True, keys=True, **more))["state"], "ready")
+        return paster, person, window
+
+    async def test_keys_after_a_paste_wait_until_it_is_over(self):
+        paster, person, window = await self.paste()
+        typing = asyncio.ensure_future(paster("type", text="ab" * 200))
+        await self.until(lambda: len(self.sent) > 20)
+        for cmd, fields in (("keys", {"mods": 0, "down": [40]}), ("keys", {}), ("type", {"text": "c"}), ("keys", {"mods": "wrong"}), ("key", {"combo": "tab"})):
+            self.assertEqual(await window(cmd, **fields), {"ok": True})  # at once
+        self.assertFalse(typing.done())
+        self.assertTrue((await typing)["ok"])
+        self.assertNotIn((0, 40), self.keys())
+        await person("resume", over="MirrorHand")
+        self.assertEqual([key for key in self.keys()[-6:] if key[1]], [(0, 40), (0, 6), (0, 43)])
+        self.assertEqual((await window("status"))["state"], "ready")
+        await window("keys", mods=0, down=[41])  # from now on nothing waits
+        self.assertEqual(self.keys()[-1], (0, 41))
+
+    async def test_a_touch_ends_the_paste_and_what_was_typed_after_it(self):
+        paster, person, window = await self.paste()
+        typing = asyncio.ensure_future(paster("type", text="ab" * 2000))
+        await self.until(lambda: len(self.sent) > 20)
+        await window("keys", mods=0, down=[40])
+        await window("touch", x=1, y=1)
+        self.assertEqual((await typing)["code"], "HUMAN_IN_CONTROL")
+        await window("keys", mods=0, down=[5])
+        self.assertEqual(self.keys()[-1], (0, 5))
+        await person("resume", over="MirrorHand", keys=False)
+        self.assertNotIn((0, 40), self.keys())
+
+    async def test_keys_are_forgotten_if_the_paste_fails_or_goes_away(self):
+        for ends in (lambda person: person("resume", over="MirrorHand", keys=False), lambda person: person.writer.close()):
+            _, person, window = await self.paste()
+            await window("keys", mods=0, down=[40])
+            await self.until(lambda: self.control.behind)
+            if waits := ends(person):
+                await waits
+            await self.until(lambda: self.control.paster is None)
+            await window("keys", mods=0, down=[5])
+            self.assertEqual(self.keys()[-1], (0, 5))
+        self.assertNotIn((0, 40), self.keys())
+
+    async def test_nobody_waits_for_ever(self):
+        paster, person, window = await self.paste()
+        await paster("key", combo="a")
+        await window("keys", mods=0, down=[40])
+        self.clock.extra += control.KEEPS
+        await window("keys", mods=0, down=[5])
+        self.assertEqual((self.keys()[-1], (0, 40) in self.keys()), ((0, 5), False))
+        self.assertEqual((await paster("key", combo="b"))["code"], "HUMAN_IN_CONTROL")
+
+    async def test_only_one_paste_at_a_time_and_none_after_a_pause(self):
+        _, person, window = await self.paste()
+        other = await self.connect("human")
+        await other("resume", begin=True, keys=True)
+        await other("resume", over="MirrorHand")
+        await window("keys", mods=0, down=[40])
+        self.assertEqual(self.keys(), [])  # still the first one
+        await person("resume", over="MirrorHand")
+        await person("pause")
+        await person("resume", begin=True, keys=True)
+        await window("keys", mods=0, down=[5])
+        self.assertEqual(self.keys()[-1], (0, 5))
+
+    async def test_who_holds_a_key_lets_go_of_it_first(self):
+        window = await self.connect("human")
+        await window("keys", mods=0, down=[4])
+        _, person, _ = await self.paste()
+        self.assertEqual(self.keys()[-1], (0, 0))
+        await window("keys", mods=0, down=[])
+        await person("resume", over="MirrorHand")
+        self.assertEqual(self.keys()[-1], (0, 0))
+
+    async def test_another_iphone_gets_none_of_these_keys(self):
+        _, person, window = await self.paste()
+        await window("keys", mods=0, down=[40])
+        await self.control.other_iphone()
+        await person("resume", over="MirrorHand")
+        self.assertEqual(self.keys(), [])
+
+    async def test_a_window_that_has_gone(self):
+        _, person, window = await self.paste()
+        await window("keys", mods=0, down=[40])
+        self.hang_up(window, True)
+        await self.until(lambda: len(self.control.clients) == 2)
+        await person("resume", over="MirrorHand")
+        self.assertEqual(self.keys(), [])
+
+    async def test_what_they_copy_is_told(self):
+        watcher, ai, window = await self.connect("human"), await self.connect("Claude"), await self.connect("human")
+        await watcher.ask("watch")
+        for mods, down in ((8, [6]), (0, []), (0x80, [27]), (0, [6]), (8, []), (0x0A, [6]), (1, [6]), (8, [25])):
+            await window("keys", mods=mods, down=down)
+        self.assertTrue((await window("key", combo="cmd+c"))["ok"])
+        await window("pause")
+        await window("resume")
+        await ai("keys", mods=8, down=[6])
+        await ai("activity", text="that was all")
+        heard = []
+        while "that was all" not in str(heard[-1:]):
+            heard.append(json.loads(await watcher.reader.readline()))
+        self.assertEqual([m for m in heard if m["event"] != "state"], [{"event": "copies"}] * 2)
+
     async def test_a_part_that_keeps_the_ai_out_takes_back_only_its_own_pause(self):
         ai, person = await self.connect("Claude"), await self.connect("human")
         screen, touch, pause, resume = partial(person, "pause", by="Extra screen"), partial(person, "touch", x=1, y=1), partial(person, "pause"), partial(

@@ -9,10 +9,13 @@
     bridge.text_to_phone(text, phone)    -> «typed», «pasted» or «copied»
     bridge.paste(path, phone)            a file into the app in front -> «pasted», «copied», or None if the shortcut has not done it
     bridge.from_phone(phone)             -> Clip
+    bridge.awake()                       whether the shortcut waits for something to do: then all of this shows nothing on the iPhone. With
+                                         quiet=True, nothing is done otherwise
     bridge.ask(text, phone)              -> the answer of a model on the iPhone, None without one
 
-The shortcut asks this PC what to do, does it and asks again, which is the receipt. Everything is decided here, so the shortcut never has
-to change. If it is missing or silent, the way over Safari is taken: slower, but no error. See docs/SHORTCUT.md.
+The shortcut asks this PC what to do, does it and asks again, which is the receipt. When there is nothing left to do, this PC leaves the
+question open for a while instead of ending it. Everything is decided here, so the shortcut never has to change. If it is missing or
+silent, the way over Safari is taken: slower, but no error. See docs/SHORTCUT.md.
 """
 
 import argparse
@@ -24,6 +27,7 @@ import math
 import mimetypes
 import re
 import secrets
+import select
 import shutil
 import socket
 import sys
@@ -54,6 +58,10 @@ QUIET = 600.0  # s an iPhone must have been away for its return to be news
 MISSES, REST = 2, 3600.0  # what has failed so often in a row is left alone for so many seconds
 LARGE = 100 * 2**20  # bytes; more goes through Safari, which writes to the disk what a shortcut keeps in memory
 BUSY = 3.0  # s after a sign of life in which the shortcut counts as running
+AWAKE = 600.0  # s after the last thing it has done in which the shortcut stays awake. 0: it never does
+HOLD = 15.0  # s for which a question stays open. iOS waits 25 s at least, and this has to be shorter than PATIENCE
+PROMPT = 3.0  # s in which a shortcut that was waiting has to come for what it was told, else iOS has ended it, for example with the lock
+WAIT = "wait"  # a word that no shortcut knows: it does nothing and asks again
 LOOK = 1.0  # s between two looks at the clock and at the own address
 AGAIN = 30.0  # s between two questions how Windows rates the network. The answer takes it 0.2 s
 SETTLES = 5.0  # s after joining a network until the second question: at first, Windows may not know it yet and call it public
@@ -81,7 +89,7 @@ def shut(net, allowed):
 
 @dataclass(eq=False)
 class _Job:
-    do: str  # a word that the shortcut knows: «save», «photo», «copy», «text», «notify», «clipboard» or «ask»
+    do: str  # a word that the shortcut knows: «save», «photo», «copy», «text», «notify», «clipboard» or «ask», or WAIT
     content: str | Path | tuple = "ok"  # what the iPhone fetches for it; a tuple is a key of WORDS and what belongs into the gap
     wanted: bool = False  # somebody here waits for what comes back
     patience: float = 0.0  # s without a sign of life from the shortcut; 0: the usual ones
@@ -109,18 +117,23 @@ class _Run:
     fetched: bool = True  # whether it has got what belongs to that
     over: bool = False
     seen: float = 0.0
+    awake: bool = False  # it may wait for something to do
+    useful: float = 0.0  # when it was told to do something last
+    asked: int = 0  # how many questions it has asked
+    held: bool = False  # the last one is open
+    woken: bool = False  # it was told something after a while, and nobody knows yet whether it is still there
     texts: list = field(default_factory=list)  # what has arrived and nobody has got yet
     files: list = field(default_factory=list)
 
     def moved(self, *progress):
         """A sign of life, for example because a piece of a file has moved."""
-        self.seen = time.monotonic()
+        self.seen, self.woken = time.monotonic(), False
         if progress and self.job and self.job.on_progress:
             self.job.on_progress(*progress)
 
     @property
     def patience(self):
-        return self.job and self.job.patience or PATIENCE
+        return PROMPT if self.woken else self.job and self.job.patience or PATIENCE
 
     def empty(self):
         clip, self.texts, self.files = Clip("\n".join(self.texts), tuple(self.files)), [], []
@@ -140,6 +153,7 @@ class Bridge:
         self._got, self._on_progress = got, on_progress
         self._closed = threading.Event()
         self._address, self._shut, self._again = None, True, -math.inf  # the last address, whether its network is shut(), when to ask again
+        self.net = None  # this network, as Windows rated it at most AGAIN ago
         self._change = threading.Condition()  # guards everything from here on
         self._todo, self._greetings, self._runs = [], {}, {}
         self._failed = {}  # {what the shortcut should have done: (how many times in a row it has not, when the last time was)}
@@ -178,6 +192,19 @@ class Bridge:
         with self._change:
             if self._here:
                 self._here, self._gone = False, time.monotonic()
+            self._rest()
+
+    def _rest(self):
+        """Every shortcut that waits may end."""
+        for run in self._runs.values():
+            run.awake = False
+        self._change.notify_all()
+
+    def awake(self):
+        """Whether the shortcut on the iPhone in use waits for something to do, or will in a moment."""
+        device, soon = (devices.active() or {}).get("id"), time.monotonic() - BUSY
+        with self._change:
+            return any(run.device == device and run.awake and not run.over and (run.held or run.seen > soon) for run in self._runs.values())
 
     # What the PC wants. Whatever phone.meanwhile() raises ends the waiting here too: with STOPPED, nothing goes on over Safari either.
 
@@ -190,10 +217,10 @@ class Bridge:
         left = [job.content for job in jobs if not job.done]
         return share.send_files(left, phone, on_progress=on_progress, **more) if left else None
 
-    def copy(self, content, phone, on_progress=None):
+    def copy(self, content, phone, on_progress=None, quiet=False):
         """Puts a text or a file into the clipboard of the iPhone. -> whether the app from before is in front again, None if the shortcut has not done it"""
         job = _Job("copy", content, on_progress=on_progress) if isinstance(content, Path) else _Job("text", content.replace("\r\n", "\n"))
-        return self._do([job], phone)
+        return self._do([job], phone, quiet=quiet)
 
     def text_to_phone(self, text, phone, **more):
         """Like share.text_to_phone()."""
@@ -201,17 +228,24 @@ class Bridge:
 
     def paste(self, path, phone, on_progress=None):
         """A picture into a chat, a file into a mail. -> «pasted», «copied» if the app from before did not come back, None if the shortcut has not done it"""
+        return self._paste(Path(path), phone, on_progress)
+
+    def paste_quietly(self, text, phone):
+        """A text of any length, if nothing shows on the iPhone. -> «pasted», or None"""
+        return self._paste(text, phone, quiet=True) if self.awake() else None
+
+    def _paste(self, content, phone, on_progress=None, quiet=False):
         with share.turn:
-            there = self.copy(Path(path), phone, on_progress)
+            there = self.copy(content, phone, on_progress, quiet)
             if there:
                 phone.do(parse("key cmd+v")[0])
         return None if there is None else "pasted" if there else "copied"
 
-    def from_phone(self, phone, **more):
-        """What was copied on the iPhone last."""
+    def from_phone(self, phone, quiet=False, **more):
+        """What was copied on the iPhone last. quiet: None if something would show there"""
         job = _Job("clipboard", wanted=True)
-        if self._do([job], phone) is None:
-            return share.from_phone(phone, self.folder, **more)
+        if self._do([job], phone, quiet=quiet) is None:
+            return None if quiet else share.from_phone(phone, self.folder, **more)
         if job.clip == Clip():
             raise PhoneError("CLIPBOARD_FAILED", "nothing was copied on the iPhone, or it did not let the shortcut have it")
         return job.clip
@@ -222,26 +256,30 @@ class Bridge:
         self._do([job], phone)
         return job.clip.text or None
 
-    def _do(self, jobs, phone, then=()):
+    def _do(self, jobs, phone, then=(), quiet=False):
         """Has the shortcut do these, and then more that nobody waits for. -> whether the app from before is in front again,
-        None if not all of them were done, because the shortcut is missing, does not answer or cannot carry so much"""
+        None if not all of them were done, because the shortcut is missing, does not answer or cannot carry so much.
+        quiet: only if it is awake, because its start shows on the iPhone"""
         device = (devices.active() or {}).get("id")
         size = sum(share.size_of(job.content) for job in jobs if isinstance(job.content, Path))
         if self.trouble or size > LARGE or not self.works(device) or any(self._hopeless(job.do) for job in jobs):
             return None
         with share.turn:
-            before = phone.screen()
-            with self._change:
-                for job in (*jobs, *then):
-                    job.device = device
-                    self._todo.append(job)
-                self._expected = time.monotonic() + EXPECTED
-                self._change.notify_all()
+            before = None
             try:
-                # While it is running it asks for more by itself, and iOS might stop it if it were started again
-                if not self._wait(phone, device, lambda: jobs[0] not in self._todo, lambda run: BUSY):
-                    phone.do(parse(f"open {quote(NAME)}")[0])
-                self._wait(phone, device, lambda: all(job.done for job in jobs), lambda run: run.patience, time.monotonic())
+                while True:
+                    asked = time.monotonic()
+                    self._queue(device, (*jobs, *then))
+                    # While it is running it asks for more by itself, and iOS might stop it if it were started again
+                    if not self._wait(phone, device, lambda: not self._waiting(jobs), lambda run: BUSY):
+                        if quiet:
+                            return None
+                        before, asked = before or phone.screen(), time.monotonic()
+                        with self._change:
+                            self._expected = asked + EXPECTED
+                        phone.do(parse(f"open {quote(NAME)}")[0])
+                    if self._wait(phone, device, lambda: all(job.done for job in jobs), lambda run: run.patience, asked) or not self._ended(device):
+                        break
                 self._learn(jobs)
             except PhoneError as e:
                 if e.code == "STOPPED":
@@ -252,9 +290,30 @@ class Bridge:
             finally:
                 with self._change:
                     self._todo = [job for job in self._todo if job not in jobs and job not in then]
-                    self._expected = time.monotonic() + SOON  # what comes later was started by a person
-                there = _return(phone, before)
+                    if before:
+                        self._expected = time.monotonic() + SOON  # what comes later was started by a person
+                there = not before or _return(phone, before)
             return there if all(job.done for job in jobs) else None
+
+    def _queue(self, device, jobs):
+        """Those that nobody has done yet, in front of all others: a run that was told to do them may have ended before."""
+        with self._change:
+            for job in jobs:
+                job.device = device
+            self._todo = [*(job for job in jobs if not job.done), *(job for job in self._todo if job not in jobs)]
+            self._change.notify_all()
+
+    def _waiting(self, jobs):
+        """Whether nobody has taken any of them yet."""
+        return all(job in self._todo for job in jobs if not job.done)
+
+    def _ended(self, device):
+        """Whether iOS has ended a shortcut that seemed to be awake, so that what it was told is still to be done. Nobody gets that from it any more."""
+        with self._change:
+            gone = [run for run in self._runs.values() if run.device == device and run.woken and not run.over]
+            for run in gone:
+                run.over = True
+            return bool(gone)
 
     def _wait(self, phone, device, ready, silence, start=-math.inf):
         """Until something is ready, or every shortcut that this iPhone has shown since the start is silent for too long, or none has come.
@@ -262,7 +321,7 @@ class Bridge:
         with self._change:
             while not ready():
                 phone.meanwhile()
-                runs = [run for run in self._runs.values() if run.device == device and run.seen > start and not run.over]
+                runs = [run for run in self._runs.values() if run.device == device and run.seen >= start and not run.over]
                 left = max((run.seen + silence(run) for run in runs), default=start + COMES) - time.monotonic()
                 if left <= 0:
                     return False
@@ -321,14 +380,17 @@ class Bridge:
             run.moved()
             return run
 
-    def next(self, run):
-        """What the shortcut shall do now. That it asks is the receipt for what it was told last."""
+    def next(self, run, there=lambda: True):
+        """What the shortcut shall do now. That it asks is the receipt for what it was told last. there: whether it still waits for the answer"""
         with self._change:
+            run.asked += 1
             if run.over or not run.fetched:  # our last answer got lost on the way
                 return run.answer
             if run.do in ("", "clipboard", "ask"):  # what there is now is still on the iPhone
                 run.do = "send"
             else:
+                if run.do == WAIT and not self._hold(run, there):
+                    return run.answer
                 clip = run.empty()
                 if run.job:
                     run.job.clip, run.job.done = clip, True
@@ -344,6 +406,21 @@ class Bridge:
             name = run.job.content.name if run.do in ("save", "photo", "copy") else "text"
             run.answer = {"do": run.do, "url": f"{run.door}/{run.number}/{encode_rfc2231(name, 'utf-8').partition("''")[2]}"}
             return run.answer
+
+    def _hold(self, run, there):
+        """Leaves a question open until there is something to do, or for HOLD. -> whether the shortcut still waits for the answer"""
+        mine, end, run.held = run.asked, min(time.monotonic() + HOLD, run.useful + AWAKE), True
+        while run.asked == mine and (here := there()) and run.awake and time.monotonic() < end and not self._next(run.device):
+            run.seen = time.monotonic()
+            self._change.wait(LOOK)
+        if run.asked != mine:  # it has asked again, over another connection
+            return False
+        run.held, run.seen = False, time.monotonic()
+        if not here:
+            log.info("the shortcut was awake and has ended")
+            run.over = True
+            self._change.notify_all()
+        return here
 
     def content(self, run, number):
         """What belongs to the last answer: a text or the path of a file. None for every other number"""
@@ -407,16 +484,27 @@ class Bridge:
             yield job
         if not self.works(run.device):
             yield from self._test(run)
-        elif shared == Clip() and self._by_hand(run):
-            self._failed.clear()  # who starts it may just have repaired it
-            yield _Job("clipboard")
-        while job := self._queued(run.device):  # has come in the meantime
-            yield job
+        elif shared == Clip():
+            if self._by_hand(run):
+                self._failed.clear()  # who starts it may just have repaired it
+                yield _Job("clipboard")
+            else:
+                run.awake, run.useful = _may_wait(), time.monotonic()
+        while (job := self._queued(run.device)) or run.awake and time.monotonic() < run.useful + AWAKE:
+            if job:  # has come in the meantime
+                run.useful, run.woken = time.monotonic(), run.do == WAIT
+            yield job or _Job(WAIT)
+            run.awake = run.awake and _may_wait()
+        run.awake = False
 
-    def _queued(self, device):
+    def _next(self, device):
+        """What this iPhone has to do next, None for nothing."""
         now = time.monotonic()
         self._todo = [job for job in self._todo if job.until > now]
-        job = next((job for job in self._todo if job.device == device), None)
+        return next((job for job in self._todo if job.device == device), None)
+
+    def _queued(self, device):
+        job = self._next(device)
         if job:
             self._todo.remove(job)
             self._change.notify_all()
@@ -456,6 +544,8 @@ class Bridge:
 
     def close(self):
         self._closed.set()
+        with self._change:
+            self._rest()
 
     def _serve(self):
         server, looked = None, -math.inf
@@ -483,7 +573,8 @@ class Bridge:
         if address != self._address or now >= self._again:
             self._again = now + (AGAIN if address == self._address else SETTLES)
             self._address, self._shut = address, True  # also if Windows does not answer
-            self._shut = bool(address) and not self.host and shut(network.at(address), network.kept("allowed"))
+            self.net = network.at(address) if address and not self.host else None
+            self._shut = bool(address) and not self.host and shut(self.net, network.kept("allowed"))
         if server and server.server_address[0] == address and not self._shut:
             return server
         if server:
@@ -543,7 +634,7 @@ class _Handler(share.Handler):
         if self.command == "POST":
             return self.receive(bridge, run)
         if not number:
-            return self.reply(bridge.next(run))
+            return self.reply(bridge.next(run, self.there))
         content = bridge.content(run, int(number))
         if content is None:
             return self.refuse(404)
@@ -551,6 +642,13 @@ class _Handler(share.Handler):
             run.fetched = True
 
     do_GET = do_POST = do_PUT = dispatch
+
+    def there(self):
+        """Whether the other side has kept the connection open. It sends nothing while it waits for the answer."""
+        try:
+            return not select.select([self.connection], [], [], 0)[0] or self.connection.recv(1, socket.MSG_PEEK) != b""
+        except (OSError, ValueError):  # broken, or closed here
+            return False
 
     def say(self, text):
         body = text.encode("utf-8", "replace")
@@ -591,6 +689,12 @@ def _wants_notes():
     """Whether the person wants to read on the iPhone what has happened."""
     chosen = (store.load("settings.json") or {}).get("notify")
     return not isinstance(chosen, dict) or chosen.get("phone") is not False
+
+
+def _may_wait():
+    """Whether the person lets the shortcut stay awake."""
+    chosen = (store.load("settings.json") or {}).get("clipboard")
+    return not isinstance(chosen, dict) or chosen.get("awake") is not False
 
 
 def _return(phone, before):

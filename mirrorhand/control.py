@@ -3,6 +3,8 @@
 
 A person always wins. If they touch the iPhone while an AI is at work, its gesture stops at once and everything it
 sends fails with HUMAN_IN_CONTROL until the person lets it go on. One JSON object per line, one answer per line.
+
+Only keys that follow a paste of the person wait until that has ended: whoever presses Ctrl+V and Enter means both, one after the other.
 """
 
 import asyncio
@@ -11,6 +13,7 @@ import hmac
 import itertools
 import json
 import logging
+import math
 import time
 
 from mirrorhand.link import ACTIONS, HUMAN, PORT, shown
@@ -22,10 +25,12 @@ AT_WORK = 20.0  # s after its last command an AI still counts as at work: it thi
 YIELD = 1.5  # s without a touch of the person before an AI that has just begun may start
 FORGET = 60.0  # s after which a person who has stopped no longer blocks, unless an AI is waiting
 SILENT_FINGER = 1.0  # s; the window repeats the position of a resting finger, so silence means it has crashed
+KEEPS = 10.0  # s for which keys wait behind a paste at most. After that they end it, like a touch
 MAX_LINE = 1 << 20
 KNOCK = 5.0  # s for the first line, which has to show the key, once it has begun. Until then a connection may be silent: the window waits for a touch
 STRANGERS = 16  # connections that have not shown the key yet. One more, and the oldest has to go
 QUIET = {"text": "", "step": "", "what": ""}
+CMD, COPY = 0x88, (0x06, 0x1B)  # both Cmd keys as bits; C and X
 ANOTHER = "another iPhone is in use now, and what you wanted to do was meant for the one before: look, then decide"
 
 
@@ -82,6 +87,7 @@ class Control:
         self.idle_pause, self.used = 0.0, self.clock()  # s without anybody after which an AI has to be let in again, 0 for never; the last time
         self.blocked = self.refused = False  # refused: an AI waits for the person
         self.held = ""  # who has said «pause»: the person, or a part of MirrorHand that keeps every AI out while it runs
+        self.behind, self.paster, self.keeps = None, None, 0.0  # keys that wait: [(client, cmd, message)], for whom, and until when. None: no paste runs
         self.before = False  # whether a touch of the person had blocked every AI already when that part said it
         self.question = None
         self.numbers = itertools.count(1)
@@ -114,6 +120,7 @@ class Control:
         """What was meant for one iPhone does not go on at another one, whether it comes from an AI or from the person. By now the radio takes nothing any
         more, so this is quick. Afterwards nothing is under way or waits for its turn, and no finger counts as down. An AI has to look first, see _agent()."""
         self.iphone += 1
+        self._drop_keys()
         for client in self.clients:
             _stop(client.gesture)
         if self.question and not self.question["answer"].done():
@@ -192,15 +199,11 @@ class Control:
         if not self.connected:
             raise PhoneError("NO_BLUETOOTH", self.why_not or "the iPhone is not connected: check Bluetooth on the iPhone")
         if who == HUMAN:
-            self._person()
-            async with self.lock:
-                self._still(iphone, cmd)
-                client.gesture = asyncio.ensure_future(self._move(client, cmd, who, msg))
-                try:
-                    return await client.gesture
-                except asyncio.CancelledError:
-                    self._explain(client.gesture, iphone, cmd)
-                    raise
+            if cmd in ("keys", "key", "type") and self.behind is not None and not self.blocked and self.clock() < self.keeps:
+                self.behind.append((client, cmd, msg))
+                return {}  # at once: the window waits for each answer before it says that MirrorHand has gone
+            self._drop_keys()
+            return await self._by_hand(client, cmd, msg, iphone)
         await self._agent(client, who)
         async with self.lock:
             await self._agent(client, who)  # the person may have taken over while this one waited
@@ -220,6 +223,31 @@ class Control:
             finally:
                 self.running = None
                 self.ai_time = self.used = self.clock()
+
+    async def _by_hand(self, client, cmd, msg, iphone):
+        self._person()
+        async with self.lock:
+            self._still(iphone, cmd)
+            client.gesture = asyncio.ensure_future(self._move(client, cmd, HUMAN, msg))
+            try:
+                return await client.gesture
+            except asyncio.CancelledError:
+                self._explain(client.gesture, iphone, cmd)
+                raise
+
+    def _drop_keys(self):
+        """The person does something else now, so what they have pressed before no longer belongs there: an Enter would send half a message."""
+        if self.behind:
+            self.behind.clear()
+
+    async def _catch_up(self):
+        """The paste is there. Now come the keys that were pressed meanwhile, and those that are pressed until all of them are through."""
+        self.keeps = math.inf
+        while self.behind:
+            client, cmd, msg = self.behind.pop(0)
+            if not client.gone():
+                with contextlib.suppress(PhoneError, OSError, KeyError, TypeError, ValueError, OverflowError):  # its answer has gone out already
+                    await self._by_hand(client, cmd, msg, self.iphone)
 
     def _still(self, iphone, cmd):
         """Raises if this command was meant for another iPhone than the one that would get it now."""
@@ -246,8 +274,11 @@ class Control:
             else:
                 client.fingers.pop(n, None)
         elif cmd == "keys":
-            await h.keys(_number(msg, "mods", 0, 255, 0), [c for c in msg.get("down", []) if 0 < c < 256])
+            mods, down = _number(msg, "mods", 0, 255, 0), [c for c in msg.get("down", []) if 0 < c < 256]
+            await h.keys(mods, down)
             client.keys = bool(h.held)
+            if who == HUMAN and mods & CMD and not mods & ~CMD and down and down[-1] in COPY:
+                self.tell("copies")
         elif cmd == "touch":
             hold = {"hold": _number(msg, "hold", 0, 5, 0)} if "hold" in msg else {}
             await h.tap(msg["x"], msg["y"], times=int(_number(msg, "times", 1, 3, 1)), **hold)
@@ -262,7 +293,8 @@ class Control:
         elif cmd == "type" and "reports" in msg:  # keys by their place: nobody knows yet which characters the iPhone makes of them
             await h.press([*((mods, code) for mods, code in (bytes([*pair]) for pair in msg["reports"])), (0, 0)])
         elif cmd == "type":
-            return {"skipped": await h.type(str(msg["text"]), msg.get("whole") is True, msg.get("careful") is True)}
+            together = int(_number(msg, "together", 0, 6, 0))
+            return {"skipped": await h.type(str(msg["text"]), msg.get("whole") is True, msg.get("careful") is True, together)}
         elif cmd == "key":
             await h.key(str(msg["combo"]), int(_number(msg, "repeat", 1, 50, 1)))
         else:
@@ -340,9 +372,13 @@ class Control:
         begin: they have just started something that is no AI. It need not wait until their last touch is long ago, but only if nobody else is at
         work, and a pause stays.
         over: the name of something that was not an AI and has ended, for example a skill. If only a touch of the person has stopped it, nobody
-        waits for them any more. After «pause» they decide themselves. What had blocked every AI before a part said «pause» goes on."""
+        waits for them any more. After «pause» they decide themselves. What had blocked every AI before a part said «pause» goes on.
+        keys: with «begin», what the person types from now on waits until «over» from the same connection. There, false means that nothing was
+        pasted: then these keys are forgotten. So are those that have waited for too long. -> "forgotten": how many"""
         self._only_the_person(who)
         begin, over, before = msg.get("begin") is True, msg.get("over"), self.state()
+        if over is not None and over == self.ai:
+            self.ai_time = -1e9  # it has ended, so the next key of the person interrupts nobody
         if before["state"] == "ready" if begin else over is None or over == (self.held or self.ai):
             if over is None:
                 self.touched = -1e9
@@ -351,7 +387,17 @@ class Control:
             self._forget()
             self.used = self.clock()
             self.changed()
-        return {name: before[name] for name in ("state", "who")}
+            if begin and msg.get("keys") is True and self.paster is None:
+                self.behind, self.paster, self.keeps = [], client, self.clock() + KEEPS
+                for c in [c for c in self.clients if c.keys]:  # that they let go of it would wait as well, and the iPhone repeats what is held
+                    await self._let_go(c, [], True)
+                    c.keys = False
+        forgotten = 0
+        if over is not None and client is self.paster:
+            if msg.get("keys") is not False and not self.blocked and self.clock() < self.keeps:
+                await self._catch_up()
+            forgotten, self.behind, self.paster = len(self.behind), None, None
+        return {**{name: before[name] for name in ("state", "who")}, "forgotten": forgotten}
 
     def _only_the_person(self, who):
         if who != HUMAN:
@@ -426,6 +472,8 @@ class Control:
             return {"ok": False, "code": "NO_BLUETOOTH", "detail": "the iPhone did not take the command"}
 
     async def _leave(self, client):
+        if client is self.paster:
+            self.behind = self.paster = None
         if client.activity:
             self.doing, self.ai_time = QUIET, -1e9
             self.changed()

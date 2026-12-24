@@ -31,7 +31,7 @@ Considered and left out:
 - One shortcut per task: each one is simple, but the person would have to install and allow five of them.
 - A word that starts any shortcut by its name: whoever pretends to be the PC could then start everything the person has, for example a shortcut that opens a door. `ask` always means «MirrorHand Ask».
 - Encryption: Shortcuts has no action for it. https needs a certificate that the iPhone trusts. That takes a profile, the passcode and a switch in the settings. An authority of our own that may only vouch for the name of this PC is the next step, if the person wants it.
-- A shortcut that waits all the time: iOS ends it when the iPhone locks, and after about 10 minutes.
+- A shortcut that waits all the time: iOS ends it when the iPhone locks, and after about 10 minutes. Since [ADR 38](0038-copy-without-opening-anything.md) it waits as long as iOS lets it, and is started again when it is needed.
 - Starting Screen Mirroring: no version of iOS up to 27 has an action for it. MirrorHand has to tap it in the Control Center, see [ADR 34](0034-connect-again-by-itself.md).
 - A file with the finished shortcut: iOS opens it only if it was signed on a Mac or by a service in the internet, which would see the key.
 
@@ -50,5 +50,5 @@ Considered and left out:
 - The test program behaves as Apple's guide and reports of others describe it. Where we only assume something, its code says so. [SHORTCUT.md](../SHORTCUT.md#what-only-a-device-can-tell) lists what a device has to show.
 - «Save File» works without a question only if Apple's cloud drive is turned on.
 - iOS ends actions that need too much memory. Nobody has published the limit, so more than 100 MB never go through the shortcut, neither to save nor for the clipboard.
-- Fetching the clipboard shows the search of the iPhone for 1 to 3 s. So the window cannot do it quietly after each Cmd+C, only when the person wants it.
+- Fetching the clipboard shows the search of the iPhone for 1 to 3 s, unless the shortcut is still awake.
 - If the person starts the shortcut within 3 s after MirrorHand has used it, it takes this for its own start and does not fetch the clipboard.

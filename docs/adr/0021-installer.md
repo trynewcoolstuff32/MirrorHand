@@ -18,6 +18,7 @@ One file, `MirrorHand-Setup-<version>.exe`, installs everything for the current 
 | --- | --- |
 | `MirrorHand.exe`, `MirrorHand.ico` | the window; starts and ends the service |
 | `python\python.exe` | the Python runtime; finds `mirrorhand` and the packages by itself, in every working folder |
+| `python\pythonw.exe` | the same without a console, only for «Send to > iPhone» of the Explorer. It never listens, so it needs no firewall rule |
 | `python\packages\` | NumPy, Pillow, winrt |
 | `mirrorhand\` | our package |
 | `uxplay\bin\uxplay.exe` | the receiver, a separate program (GPL), with its libraries |

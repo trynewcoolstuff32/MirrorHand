@@ -63,6 +63,7 @@ LAYERS = {
     "mirrorhand/pages.py": {"find"},
     "mirrorhand/wheels.py": {"find", "model", "ocr"},
     "mirrorhand/spotlight.py": {"model", "ocr"},
+    "mirrorhand/marking.py": {"model", "ocr"},
     "mirrorhand/turning.py": {"model"},
     "mirrorhand/eyes.py": {"model", "frames", "ocr", "elements", "devices"},  # the model says how large things are on its screen
     # Built on top; they get the iPhone passed in and never reach for it themselves
@@ -73,6 +74,7 @@ LAYERS = {
     "mirrorhand/teach.py": {"model", "keymap", "link", "frames", "eyes", "record"},
     "mirrorhand/site.py": {"model", "store", "steps"},
     "mirrorhand/share.py": {"model", "store", "steps", "network"},
+    "mirrorhand/pack.py": {"model", "share"},  # has the same limits
     "mirrorhand/desktop.py": {"model"},
     "mirrorhand/cast.py": {"model", "airplay"},  # airplay: ends other programs together with ours
     "mirrorhand/qr.py": set(),

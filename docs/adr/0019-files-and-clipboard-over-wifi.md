@@ -13,7 +13,8 @@ The person also wants to ask an AI about a part of the screen. They have a plan 
 ## Decision
 
 - `share.py` starts a small web server for one exchange, on the PC's address in the Wi-Fi. MirrorHand opens its page in a new Safari tab and closes it afterwards.
-- Up to 300 characters are typed. That takes about as long as the way through Safari, leaves the screen alone and does not use the Wi-Fi.
+- Up to 400 characters are typed. That takes at most as long as the 7.3 s measured for the way through Safari, leaves the screen alone and does not use the Wi-Fi.
+- A folder is packed into a ZIP file on the disk before the page opens, and not on the way. So its size is known, and a break can go on in the middle. Photos, videos and what is packed already are not packed again.
 - The page reports what has happened. MirrorHand waits for that and not for text in the picture.
 - An upload is written at the place where the last one broke off. So a break and a reload need no special case.
 - Protection: a secret of 96 bits per exchange, one device, 10 minutes, no path from outside, limits, the mark of the web. [SHARING.md](../SHARING.md#security) has the details.

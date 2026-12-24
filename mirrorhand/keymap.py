@@ -312,8 +312,32 @@ def _reports(presses):
     return [*reports, (0, 0)] if last else reports
 
 
-def typing(text, layout="ch"):
-    """Text -> (keyboard reports [(modifiers, code)], characters this layout cannot type)."""
+def _together(presses, most):
+    """The same with up to so many new keys in one report: [(modifiers, code or several codes)]. Nobody has tried yet whether iOS reads it without errors.
+
+    The keys of a report go up in number: iOS may take them in the order of the report or in that of their numbers, as the driver does
+    that Apple has published (ADR 38), and then both are the same. A modifier stays down as long as the next keys need it too.
+    """
+    reports, held, down, before = [], 0, (), ()  # before: what was down until this report, and is no new key in it
+    for i, (code, mods) in enumerate(presses):
+        if i and mods == held and len(down) < most and code > down[-1] and code not in before:
+            down += (code,)
+            reports[-1] = mods, down
+            continue
+        before = down if mods == held and code not in down else ()
+        if held and mods != held:
+            reports += [(held, 0), (0, 0)]
+        elif i and not before:
+            reports.append((held, 0))
+        if mods and mods != held:
+            reports.append((mods, 0))
+        held, down = mods, (code,)
+        reports.append((mods, down))
+    return reports + [(held, 0)] * bool(held) + [(0, 0)] * bool(presses)
+
+
+def typing(text, layout="ch", together=0):
+    """Text -> (keyboard reports [(modifiers, code)], characters this layout cannot type). together: see _together(), 0 for the proven way."""
     table, dead = LAYOUTS[layout]
     text = _tidy(text)
     if any(ord(char) in PLAIN and not can_type(char, layout) for char in text):
@@ -326,7 +350,7 @@ def typing(text, layout="ch"):
             presses += dead[char]
         else:
             skipped.append(char)
-    return _reports(presses), skipped
+    return _together(presses, together) if together else _reports(presses), skipped
 
 
 def _presses(line):

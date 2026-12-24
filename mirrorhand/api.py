@@ -179,9 +179,10 @@ class Services(Protocol):
         """Starts the mirroring from here, if status()["phone"]["connect"] says that it can. Only when the person wants it: they have to unlock the iPhone."""
 
     @_request("POST /v1/share")
-    def share(self, files: list[str], at: list[float] | None = None, *, stop: threading.Event) -> dict:
-        """Saves files of this PC on the iPhone: {"how": "saved", or "page" if the person has to do that on a page there, "text": a sentence for them,
-        "public": whether others in this Wi-Fi could read them}. at: where they have dropped them on its screen."""
+    def share(self, files: list[str], at: list[float] | None = None, tell: bool = False, *, stop: threading.Event) -> dict:
+        """Saves files of this PC on the iPhone, a folder as a ZIP file: {"how": "saved", or "page" if the person has to do that on a page there,
+        "text": a sentence for them, "public": whether others in this Wi-Fi could read them}. at: where they have dropped them on its screen.
+        tell: they do not see the client, so the event «message» says what became of it."""
 
     @_request("POST /v1/receive")
     def receive(self, *, stop: threading.Event) -> dict:
@@ -193,7 +194,12 @@ class Services(Protocol):
 
     @_request("POST /v1/clipboard/from-phone")
     def from_phone(self, quiet: bool = False, *, stop: threading.Event) -> dict:
-        """{"text", "files", "public"}, the clipboard of the iPhone. quiet: only if nobody sees anything of it there, otherwise NOT_QUIET."""
+        """{"text", "files", "read", "public"}, the clipboard of the iPhone. quiet: right after a text was copied, and only if nothing opens there,
+        otherwise NOT_QUIET. read: the text was read from the picture and not copied, so a sign may be wrong. The person has to know that."""
+
+    @_request("POST /v1/clipboard/from-screen")
+    def from_screen(self, region: list[float]) -> dict:
+        """Puts a part of the mirrored picture into the clipboard of Windows: {"width", "height"} in pixels. region: left, top, right, bottom."""
 
     @_request("POST /v1/ask")
     def ask(self, question: str, region: list[float] | None = None, *, stop: threading.Event) -> str:

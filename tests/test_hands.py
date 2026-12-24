@@ -118,6 +118,44 @@ class Case(unittest.IsolatedAsyncioTestCase):
         self.use(Reader(fail=dict.fromkeys(numbers, error)))
 
 
+class ByNumber(Reader):
+    """Takes the new keys of a report in the order of their numbers, as the driver does that Apple has published. Nobody knows which one is the iPhone."""
+
+    def keys(self, data):
+        super().keys(data[:2] + bytes(sorted(c for c in data[2:] if c)).ljust(6, b"\0"))
+
+
+class Together(Case):
+    TEXTS = "Hello world, how are you?", "ABBA AbBa aab ba", "Grüsse aus ZÜRICH, 12.50 €", "abcdefghijklmnop", "a", "êë Ê", "x\ny", "((a[b]c))"
+
+    async def test_the_same_text_arrives_in_whatever_order_ios_reads(self):
+        rng = random.Random(8)
+        chars = [c for part in keymap.LAYOUTS["ch"] for c in part]
+        for text in (*self.TEXTS, "".join(rng.choices(chars, k=400))):
+            for reader in Reader, ByNumber:
+                for together in range(1, 7):
+                    self.use(reader())
+                    self.assertEqual(await self.hands.type(text, together=together), "")
+                    self.assertEqual((self.phone.text, self.phone.down, self.phone.mods), (text, (), 0), (reader, together))
+
+    async def test_it_needs_fewer_reports(self):
+        text, used = "Bitte bring die Unterlagen und einen warmen Pullover mit, es wird am Abend ziemlich kalt.", {}
+        for together in 0, 1, 2, 6:
+            self.use(Reader())
+            await self.hands.type(text, together=together)
+            used[together] = len(self.phone.log)
+        self.assertLess(used[6], 0.65 * used[0])
+        self.assertLess(used[2], 0.8 * used[0])
+
+    async def test_never_more_keys_than_a_report_holds(self):
+        await self.hands.type("abcdefghijklmnop", together=99)
+        self.assertEqual(max(sum(c > 0 for c in data[2:]) for _, data, _ in self.phone.log), 6)
+
+    async def test_nothing_changes_unless_it_is_wanted(self):
+        await self.hands.type("abcdef")
+        self.assertEqual({sum(c > 0 for c in data[2:]) for _, data, _ in self.phone.log}, {0, 1})
+
+
 class Typing(Case):
     async def test_every_character_of_two_layouts(self):
         asyncio.get_running_loop().set_debug(False)  # it notes for each of 5000 reports where it came from: that takes half a minute

@@ -11,6 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from mirrorhand import clipboard
+
 # Runs in a process of its own. Its input is a program that uses put() and read().
 STATION = r'''
 import ctypes, json, struct, sys, threading, time
@@ -72,6 +74,57 @@ print(json.dumps([one, two, (text(), files())]))
 
     def test_it_does_not_go_to_the_cloud(self):
         self.assertEqual(self.run_there('put("x"); print(json.dumps(read(user.RegisterClipboardFormatW(clipboard.LOCAL)).hex()))'), "00000000")
+
+    def test_a_password_stays_out_of_the_history_and_a_text_does_not(self):
+        got = self.run_there('''
+def marks():
+    return [bool(read(user.RegisterClipboardFormatW(mark))) for mark in (clipboard.LOCAL, *clipboard.SECRET)]
+
+seen = []
+for value in "Bis bald", "qix-Rovna7-dumlek", "Bis bald":
+    put(value)
+    seen.append([text(), marks()])
+print(json.dumps([seen, clipboard.SECRET[0]]))
+''')
+        self.assertEqual(got, [[["Bis bald", [True, False, False]], ["qix-Rovna7-dumlek", [True] * 3], ["Bis bald", [True, False, False]]],
+                               "CanIncludeInClipboardHistory"])
+
+    def test_what_looks_like_a_password(self):
+        for text in "qix-Rovna7-dumlek", "Tr0ub4dor&3", "123456", " 4821\n", "482 913", "482-913":
+            self.assertTrue(clipboard.is_secret(text), text)
+        for text in ("", "Hallo", "Donaudampfschifffahrt", "Wir treffen uns um 18.30 Uhr!", "https://example.com/A1?b=2",
+                     "Anna.Muster7@example.com", "www.Example.com/A1", "24.12.2026",
+                     "079 555 01 23", "E-Mail-Adresse", "Hallo-Welt!", "A" * 200 + "a1!", "12", "a1!A"):
+            self.assertFalse(clipboard.is_secret(text), text)
+
+    def test_what_is_there_and_whether_it_has_changed(self):
+        got = self.run_there('''
+put(files=["C:/a"])  # the program before may have left a text
+numbers = [clipboard.number(), clipboard.number()]
+seen = [clipboard.text()]
+for value in "Grüsse 🙂\\nzweite", "Grüsse 🙂\\nzweite":
+    put(value)
+    numbers.append(clipboard.number())
+    seen.append(clipboard.text())
+nothing = clipboard.files()
+put(files=["C:/a", "C:/日本語 🙂.png"])
+print(json.dumps([[b > a for a, b in zip(numbers, numbers[1:])], seen, nothing, clipboard.files()]))
+''')
+        self.assertEqual(got, [[False, True, True], ["", *["Grüsse 🙂\r\nzweite"] * 2], [], [r"C:\a", r"C:\日本語 🙂.png"]])
+
+    def test_a_picture(self):
+        got = self.run_there('''
+from PIL import Image, ImageGrab
+import io
+picture = Image.new("RGBA", (3, 2), "red")  # rows are filled up to four bytes
+picture.putpixel((0, 0), (0, 0, 255, 255))
+put(picture=picture)
+size, width, height, _, bits = struct.unpack("<IiiHH", read(8)[:16])
+png = Image.open(io.BytesIO(read(user.RegisterClipboardFormatW(clipboard.PNG))))
+seen = ImageGrab.grabclipboard().convert("RGB")
+print(json.dumps([[size, width, height, bits], [[p.size, p.getpixel((0, 0)), p.getpixel((2, 1))] for p in (png, seen)], text(), files()]))
+''')
+        self.assertEqual(got, [[40, 3, 2, 24], [[[3, 2], [0, 0, 255], [255, 0, 0]]] * 2, None, None])
 
     def test_it_waits_for_another_program_but_not_for_ever(self):
         got = self.run_there('''

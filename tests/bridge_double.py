@@ -7,6 +7,7 @@ import hashlib
 import http.client
 import json
 import re
+import socket
 import threading
 import time
 import uuid
@@ -183,8 +184,9 @@ class Iphone(share_double.Iphone):
 
     def __init__(self, front="Notes"):
         super().__init__(front)
-        self.shortcut, self.runs, self.errors = None, [], []
+        self.shortcut, self.runs, self.errors, self.running = None, [], [], []
         self.saved, self.photos, self.notes = [], [], []
+        self.picture = None  # what the mirroring shows, for whoever looks at it and not at screen()
         self.language, self.lets_save, self.lends_clipboard = "de-CH,de;q=0.9", True, True
         self.search, self.search_stays = False, False  # the search of the iPhone: open now, and still open after a start from it
         self.model = lambda question: f"answer to {question}"
@@ -201,13 +203,21 @@ class Iphone(share_double.Iphone):
         shortcut = copy.copy(self.shortcut)
 
         def run():
+            self.running.append(shortcut)
             try:
                 shortcut.run(shared)
             except Failed as e:
                 self.errors.append(e)
+            finally:
+                self.running.remove(shortcut)
 
         self.runs.append(threading.Thread(target=run, daemon=True))
         self.runs[-1].start()
+
+    def lock(self):
+        """iOS ends every shortcut."""
+        for shortcut in [*self.running]:
+            shortcut.connection.sock.shutdown(socket.SHUT_RDWR)
 
     def finish(self, seconds=60):
         """Waits until every shortcut has ended."""

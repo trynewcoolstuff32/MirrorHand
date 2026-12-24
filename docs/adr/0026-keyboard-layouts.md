@@ -16,7 +16,7 @@ Some characters have no key, such as emoji and other scripts. In a chat, Enter s
 - A shortcut presses the key that carries the letter: Cmd+Z is another key on the German layout than on the American one. Digits are pressed without the Shift that French and Czech digits need. Cmd+3 would otherwise be Cmd+Shift+3, a screenshot.
 - `delete` is another name for `backspace`, as on Apple's keyboards. The key that takes away the character to the right is `forwarddelete`, `forward_delete` or `del`.
 - Typographic quotes, dashes and the ellipsis are typed as they are. If the layout lacks one of those in a text, the plain signs replace all of them.
-- As soon as one character has no key, the whole text goes over the clipboard. One way through Safari takes a few seconds whatever the length, about as long as 300 typed characters ([ADR 19](0019-files-and-clipboard-over-wifi.md)). In parts, a text would need this way for every emoji in it.
+- As soon as one character has no key, the whole text goes over the clipboard. One way through Safari takes a few seconds whatever the length, about as long as 400 typed characters ([ADR 19](0019-files-and-clipboard-over-wifi.md)). In parts, a text would need this way for every emoji in it.
 - `split` still cuts a text into what can be typed and what cannot. It is for live typing and for apps that refuse Cmd+V, where at least the rest arrives. An emoji made of several code points stays in one part.
 
 Considered and left out:

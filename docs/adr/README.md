@@ -38,6 +38,7 @@ One file per technical decision, numbered. A decision that no longer holds stays
 | 32 | [The local API runs in a process of its own](0032-services-behind-the-api.md) |
 | 33 | [What is on the screen, and numbers that stay](0033-elements-and-numbers.md) |
 | 34 | [Connecting again without the person](0034-connect-again-by-itself.md) |
+| 38 | [Copy and paste without anything opening on the iPhone](0038-copy-without-opening-anything.md) |
 | 35 | [Whole pages, closed apps, wheels, and no blind step](0035-pages-cards-wheels.md) |
 | 42 | [One next move whenever something stalls](0042-one-next-move.md) |
 | 43 | [Landscape: which way the iPhone lies, and turning an app](0043-landscape.md) |

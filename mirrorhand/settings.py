@@ -33,6 +33,7 @@ SETTINGS = {  # name: (what counts without a choice, which values there are), or
     "idle_pause": (0, range(24 * 60 + 1)),  # minutes, 0 for never
     "notices": (False, YES_NO),  # reads the notifications of the iPhone
     "notify": {"phone": (True, YES_NO), "pc": (True, YES_NO)},  # where MirrorHand itself reports something
+    "clipboard": {"awake": (True, YES_NO), "read": (True, YES_NO)},  # the shortcut waits on the iPhone; a marked text is read from the picture
     "journal": {"on": (True, YES_NO), "typed": (False, YES_NO)},
     "shortcuts": {name: (keys, KEYS) for name, keys in (
         ("window", "Alt+I"), ("home", "Ctrl+1"), ("apps", "Ctrl+2"), ("search", "Ctrl+3"), ("lock", "F4"), ("quieter", "F5"), ("louder", "F6"))},

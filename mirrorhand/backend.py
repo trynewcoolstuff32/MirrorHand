@@ -125,6 +125,8 @@ class Backend(api.Services):
                         self._near(event["bluetooth"])
                         if not event["paused"]:
                             self._no_fingers()
+                    elif kind == "copies":
+                        self.exchange.copies()
                     else:
                         self.feed.tell(kind, event)
             self._tell(**OFFLINE)
@@ -507,8 +509,8 @@ class Backend(api.Services):
 
     # Files and clipboard
 
-    def share(self, files, at=None, *, stop):
-        return self.exchange.share(files, stop)
+    def share(self, files, at=None, tell=False, *, stop):
+        return self.exchange.share(files, stop, tell)
 
     def expect(self):
         self._order("expect")
@@ -529,6 +531,9 @@ class Backend(api.Services):
 
     def from_phone(self, quiet=False, *, stop):
         return self.exchange.from_phone(quiet, stop)
+
+    def from_screen(self, region):
+        return self.exchange.from_screen(self.picture()[1], region)
 
     def helper(self, prompt, seconds=60.0, *, stop):
         return self.exchange.ask(prompt, seconds, stop)

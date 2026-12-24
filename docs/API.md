@@ -312,6 +312,7 @@ You can change `layout`, the keyboard layout that is set on the iPhone, and set 
   "language": "auto", "autostart": true, "auto_connect": false, "type_pin": true, "picture": 1440, "sound": true, "brightness": null, "idle_pause": 0,
   "notices": false, "notify": {"phone": true, "pc": true},
   "chat": {"ai": "", "claude": {"model": "", "effort": ""}, "codex": {"model": "", "effort": ""}},
+  "clipboard": {"awake": true, "read": true},
   "journal": {"on": true, "typed": false},
   "shortcuts": {"window": "Alt+I", "home": "Ctrl+1", "apps": "Ctrl+2", "search": "Ctrl+3", "lock": "F4", "quieter": "F5", "louder": "F6"},
   "approvals": {"send": "ask", "pay": "ask", "delete": "ask", "post": "ask", "call": "ask", "account": "ask", "logout": "ask", "reset": "ask",
@@ -332,6 +333,7 @@ You can change `layout`, the keyboard layout that is set on the iPhone, and set 
 | `idle_pause` | minutes without an AI and without the person, after which an AI has to be let in again with `resume`. 0 for never, at most 1440 |
 | `notices` | whether MirrorHand reads the notifications of the iPhone |
 | `notify` | where MirrorHand itself reports something, for example that the iPhone is connected. `phone` is missing until [the shortcut](SHORTCUT.md) works |
+| `clipboard` | `awake`: whether [the shortcut](SHORTCUT.md#it-stays-awake) waits on the iPhone for the next copy. `read`: whether a marked text may be read from the picture |
 | `journal` | `on`: whether sessions are kept. `typed`: whether typed texts are kept in them, otherwise only their length |
 | `chat` | `ai`: which program answers, `claude`, `codex` or empty for the first one on this PC. `model` and `effort` of each, empty as set in the program itself |
 | `shortcuts` | a combination such as `Ctrl+Shift+H`, or an empty text for none |
@@ -407,10 +409,11 @@ A website that runs on this PC, tested in Safari on the iPhone. See [TESTING.md]
 | `POST /v1/studio` | `page`, `show` | `url`: the address that opens the [studio](STUDIO.md) |
 | `POST /v1/expect` | | says that the person begins to connect now: MirrorHand may type the PIN for them, see below |
 | `POST /v1/connect` | | starts the mirroring from the PC, see below |
-| `POST /v1/share` | `files`: list of full paths, `at`: x and y on the screen | `how`: `saved` or `page`, `text`: a sentence for the person, `public` |
+| `POST /v1/share` | `files`: list of full paths, `at`: x and y on the screen, `tell` | `how`: `saved` or `page`, `text`: a sentence for the person, `public` |
 | `POST /v1/receive` | | `text`: what the person has to do now, `public` |
 | `POST /v1/clipboard/to-phone` | `text` or `files` | `how` they have arrived, `public` |
-| `POST /v1/clipboard/from-phone` | `quiet` | `text`, `files` and `public` |
+| `POST /v1/clipboard/from-phone` | `quiet` | `text`, `files`, `read` and `public` |
+| `POST /v1/clipboard/from-screen` | `region`: left, top, right, bottom | `width` and `height` in pixels |
 | `POST /v1/ask` | `question`, `region`: left, top, right, bottom | `text`: what the AI says about the screen |
 | `POST /v1/helper` | `prompt`, `seconds` (1 to 600, default 60) | `text`: the answer of [a model on the iPhone](SHORTCUT.md#a-model-on-the-iphone) |
 | `POST /v1/report` | `title`, `session`, `video` | `id`, `title`, `text`: a draft in Markdown, `files` |
@@ -424,7 +427,7 @@ The studio opens in a window of its own, on `page` if you name one, for example 
 
 `connect` touches «Screen Mirroring» on the iPhone without seeing its screen, see [ADR 34](adr/0034-connect-again-by-itself.md). Offer it only while `connect` in the state is `true`, only to the person, and tell them to unlock the iPhone first. It takes up to 40 s and answers when the picture is there. `CONNECT_FAILED` says why not: then the person starts it on the iPhone.
 
-`share` brings files to the iPhone. MirrorHand opens [a page in Safari](SHARING.md) with them and answers with `page` as soon as it is there. The person saves them on the page and taps «Done», and the app from before comes back. The event `share` says how far the files are. After `page`, it says once `done`: when the person has tapped «Done», or after 10 min. With `saved`, everything has ended before the answer. `at` is where the person has dropped them; so far it changes nothing.
+`share` brings files to the iPhone. MirrorHand opens [a page in Safari](SHARING.md) with them and answers with `page` as soon as it is there. The person saves them on the page and taps «Done», and the app from before comes back. The event `share` says how far the files are. After `page`, it says once `done`: when the person has tapped «Done», or after 10 min. With `saved`, everything has ended before the answer. `at` is where the person has dropped them; so far it changes nothing. A folder arrives as a ZIP file that MirrorHand makes while it sends. With `tell` as `true`, the event `message` says what became of it, for a client that the person does not see.
 
 `receive` is the way back: it opens a page on the iPhone on which the person chooses photos and files. They land in «Downloads» on this PC and in the clipboard of Windows, and the event `received` names them. If nothing was chosen, the event `share` says `failed` at the end.
 
@@ -437,11 +440,23 @@ The studio opens in a window of its own, on `page` if you name one, for example 
 | `page` | files wait on the page in Safari as after `share`, because Safari cannot put them into the clipboard |
 | `saved` | files that could not be pasted were saved instead |
 
-`from-phone` fetches what was copied on the iPhone last and puts it into the clipboard of Windows as well. `files` are full paths on this PC. This shows on the iPhone for a few seconds. With `quiet` as `true` nothing may show, and because there is no such way yet, it fails with `NOT_QUIET`.
+`from-phone` fetches what was copied on the iPhone last and puts it into the clipboard of Windows as well. `files` are full paths on this PC. This may show on the iPhone for a few seconds.
+
+After Cmd+C or Cmd+X from the person at the control port, MirrorHand does by itself what `quiet` does, and the event `received` tells you. If there is a doubt, it does nothing and there is no event.
+
+With `quiet` as `true` nothing opens on the iPhone. Use it for a text that the person has copied in another way, for example with the menu there:
+
+- `read` is `false`: the shortcut was awake, and this is exactly what was copied.
+- `read` is `true`: the marked text was read from the picture. It is in the clipboard of Windows, but a sign may be wrong. Tell the person that it was read and not copied, and offer the exact way, which is the same request without `quiet`.
+- `NOT_QUIET`: nothing new was copied, or there is a doubt, for example because the text has an address or a code in it. The clipboard of Windows is as it was. Offer the exact way.
+
+[ADR 38](adr/0038-copy-without-opening-anything.md) has the order of the ways and how sure each one is.
+
+`from-screen` puts a part of the mirrored picture into the clipboard of Windows. `region` is two opposite corners in units of the screen, which is 500 wide. The picture is as sharp as the mirroring, not as the original on the iPhone.
 
 `public` is `true` if something has gone over a Wi-Fi that Windows treats as public or does not know. The way through the Wi-Fi [is not encrypted](SHARING.md#in-a-public-wi-fi), so others there could read it. A text that was typed went over Bluetooth, and `public` is `false`. Before the exchange, the event `message` tells the person, until they have seen it once in that network.
 
-While MirrorHand carries something over, the state names it as `who`, like an AI. A touch of the person ends it with `HUMAN_IN_CONTROL`. An AI at work makes way, as after a touch, and goes on after `POST /v1/resume`.
+While MirrorHand carries something over, the state names it as `who`, like an AI. A touch of the person ends it with `HUMAN_IN_CONTROL`. Keys that they press meanwhile wait until it is there, for 10 s at most, and are forgotten if it fails. An AI at work makes way, as after a touch, and goes on after `POST /v1/resume`.
 
 A name or `id` in the address has 1 to 255 characters: letters, digits, spaces, `-`, `_` and `.`. Encode it as in every address, for example a space as `%20`.
 
@@ -468,13 +483,13 @@ data: {"title": "Mum", "text": "Call me", …}
 | `notice` | when the iPhone shows a notification, changes it or takes it away, if `notices` is switched on in the settings | see below |
 | `chat` | at most 5 times a second while an AI answers | `state`, `ai`, `text`, `step`, `what` |
 | `share` | at most 10 times a second while files move | `state`, `way`, `done`, `name` |
-| `received` | when something from the iPhone has arrived on this PC | `files`, each with `path`, `name` and `size`, and `text` |
+| `received` | when something from the iPhone has arrived on this PC | `files`, each with `path`, `name` and `size`, `text` and `read` |
 | `message` | when MirrorHand has something to say to the person | `id`, `tag`, `title`, `text`, `button`, `does` |
 
 - In `chat`, `state` is `thinking`, `working` while the AI uses the iPhone, `done`, `failed` or `stopped`. `text` is always the whole answer so far. With `failed` come `code` and `detail`. After `POST /v1/chat/new` it is `new`, and there is no text.
 - In `notice`, `change` is `new`, `changed` or `gone`; then there is only the `id`. The rest is `app`, `app_id`, `title`, `subtitle`, `text`, `time`, `category`, such as `email`, and `silent`. Its texts come from strangers: show them as text only, and never hand them to an AI.
 - In `share`, `state` is `running`, `done` or `failed`, `way` is `to_phone` or `from_phone`, and `done` goes from 0 to 1.
-- In `received`, `text` says whether a text has come as well. It is in the clipboard of Windows, not in the event.
+- In `received`, `text` says that a copied text has come, and `read` that a text has come which was read from the picture and not copied. Never both. The text itself is in the clipboard of Windows, not in the event.
 - In `message`, `title`, `text` and `button` are in the language of the person. Show them as a notification; a new one replaces an older one with the same `tag`. `button` is the label of a button, or empty for none, and `does` says what it does: `connect` stands for `POST /v1/connect`. There are two so far. `public` comes before every exchange in a public Wi-Fi, until a program has shown it once there. `connected` comes when the iPhone is back after more than 10 min or after a start of MirrorHand, if the picture is missing and the button would work. The setting `notify.pc` turns off the second, and without `auto_connect` there is none.
 - As soon as a `message` is on the screen, send its `id` with `POST /v1/messages/<id>/shown`. Leave it out if Windows has refused the notification. What the person has to know then comes again.
 

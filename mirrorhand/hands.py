@@ -278,9 +278,10 @@ class Hands:
                 if mods and code:
                     await self.keys(mods, [])
 
-    async def type(self, text, whole=False, careful=False):
-        """Returns the characters the keyboard does not have. whole: if there are any, type nothing at all. careful: see press()."""
-        reports, skipped = keymap.typing(text, self.layout)
+    async def type(self, text, whole=False, careful=False, together=0):
+        """Returns the characters the keyboard does not have. whole: if there are any, type nothing at all. careful: see press().
+        together: at most so many keys go down at once, which is an experiment."""
+        reports, skipped = keymap.typing(text, self.layout, min(together, MAX_KEYS))
         if whole and skipped:
             raise PhoneError("NOT_TYPED", f"nothing was typed: this keyboard has no {' '.join(dict.fromkeys(skipped))}; use paste, or leave it out")
         await self.press(reports, careful)
@@ -292,7 +293,8 @@ class Hands:
         async with self._gesture(self.let_go, "keys"):
             for group in _groups(reports):
                 for mods, code in group:
-                    self.held = bytes([mods, 0, code, 0, 0, 0, 0, 0])
+                    codes = code if isinstance(code, tuple) else (code,)
+                    self.held = bytes([mods, 0, *codes, *[0] * (MAX_KEYS - len(codes))])
                     self._going.append(self._hand_over("keys", self.held))
                     await asyncio.sleep(0)  # now it sets out, before the next one
                 await self.arrived()

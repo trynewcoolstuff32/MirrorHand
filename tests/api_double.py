@@ -154,8 +154,8 @@ class Double(api.Services):
             self.endless(url, stop)
         return {"text": f"# {url}\n\nNothing found.\n", "findings": []}
 
-    def share(self, files, at=None, *, stop):
-        self.calls.append(("share", files, at))
+    def share(self, files, at=None, tell=False, *, stop):
+        self.calls.append(("share", files, at, *(["told"] if tell else [])))
         return {"how": "saved", "text": "Saved in Files", "public": False}
 
     def expect(self):
@@ -175,7 +175,11 @@ class Double(api.Services):
     def from_phone(self, quiet=False, *, stop):
         if quiet:
             raise PhoneError("NOT_QUIET", "the person would see it")
-        return {"text": "from the iPhone", "files": [], "public": False}
+        return {"text": "from the iPhone", "files": [], "read": False, "public": False}
+
+    def from_screen(self, region):
+        self.calls.append(("from screen", region))
+        return {"width": 100, "height": 50}
 
     def ask(self, question, region=None, *, stop):
         return f"{question} {region}"

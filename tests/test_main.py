@@ -3,9 +3,11 @@
 
 import io
 import os
+import site
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -17,7 +19,7 @@ from api_double import Double
 from PIL import Image
 
 from mirrorhand import __main__ as console
-from mirrorhand import api, link, service, studio
+from mirrorhand import api, link, service, settings, studio
 from mirrorhand.frames import Frames
 from mirrorhand.model import PhoneError
 from tests.stand import Stand
@@ -75,6 +77,70 @@ class WithAnIphone(unittest.TestCase):
                 self.assertEqual("PIN: 4711" in told, pin)
 
 
+class Sending(unittest.TestCase):
+    """«Send to > iPhone» of the Explorer: pythonw.exe -m mirrorhand send <paths>"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": tmp.name, "MIRRORHAND_CONTROL": "1",
+                                             "MIRRORHAND_FRAMES": rf"Local\MirrorHandTest{os.getpid()}none"})
+        patch.start()
+        self.addCleanup(patch.stop)
+        never = mock.patch.object(service, "start", side_effect=AssertionError)  # the real one
+        never.start()
+        self.addCleanup(never.stop)
+        self.double = Double()
+
+    def serve(self):
+        server = api.serve(self.double, 0)
+        self.addCleanup(server.close)
+
+    def test_files_and_folders(self):
+        self.serve()
+        self.assertEqual(call("send", "C:\\a b.txt", "C:\\Ferien"), (0, "Saved in Files\n", ""))
+        self.assertEqual(self.double.calls, [("share", ["C:\\a b.txt", "C:\\Ferien"], None, "told")])
+        call("send", "here.txt")
+        self.assertEqual(self.double.calls[-1][1], [str(Path("here.txt").absolute())])
+
+    def test_without_a_console(self):
+        self.serve()
+        pythonw = Path(sys._base_executable).with_name("pythonw.exe")
+        code = "import sys; from mirrorhand import __main__, service; service.start = lambda: False; sys.exit(__main__.main())"  # never the real one
+        environ = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT), *site.getsitepackages()])}
+        done = subprocess.run([pythonw, "-c", code, "send", "C:\\Grüsse 🙂.txt"], cwd=ROOT, env=environ, timeout=60)
+        self.assertEqual((done.returncode, self.double.calls), (0, [("share", ["C:\\Grüsse 🙂.txt"], None, "told")]))
+
+    def test_mirrorhand_is_started_first(self):
+        with mock.patch.object(service, "start", side_effect=lambda: threading.Timer(0.3, self.serve).start() or True) as start:
+            self.assertEqual(call("send", "C:\\a.txt")[0], 0)
+        start.assert_called_once_with()
+        self.assertEqual(len(self.double.calls), 1)
+
+    def test_it_does_not_start(self):
+        with mock.patch.object(service, "start", return_value=False), mock.patch.object(console, "_box") as box:
+            code, said, wrong = call("send", "C:\\a.txt")
+            self.assertEqual((code, said, wrong.split()[0], box.call_count), (1, "", "NOT_RUNNING", 0))
+            with mock.patch.multiple(sys, stdout=None, stderr=None), mock.patch.object(settings, "language", return_value="de"):
+                self.assertEqual(console.main(["send", "C:\\a.txt"]), 1)
+            self.assertIn("Startmenü", box.call_args[0][0])
+        with mock.patch.object(service, "start", return_value=True) as start, mock.patch.object(console, "START", 0.3):
+            self.assertEqual(call("send", "C:\\a.txt")[2].split()[0], "NOT_RUNNING")
+        start.assert_called_once_with()
+
+    def test_what_goes_wrong_there_is_told_by_the_window(self):
+        self.serve()
+        with mock.patch.object(Double, "share", side_effect=PhoneError("NO_BLUETOOTH", "")), mock.patch.object(service, "start") as start, \
+                mock.patch.object(console, "_box") as box, mock.patch.multiple(sys, stdout=None, stderr=None):
+            self.assertEqual(console.main(["send", "C:\\a.txt"]), 1)
+        self.assertEqual((start.call_count, box.call_count), (0, 0))
+
+    def test_the_box(self):
+        with mock.patch.object(console.ctypes, "windll") as windll:
+            console._box("Hello")
+        self.assertEqual(windll.user32.MessageBoxW.call_args[0][1:3], ("Hello", "MirrorHand"))
+
+
 class Without(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -111,7 +177,7 @@ class Without(unittest.TestCase):
     def test_from_a_console(self):
         done = subprocess.run([sys.executable, "-m", "mirrorhand", "--help"], cwd=ROOT, capture_output=True, text=True, timeout=60)
         self.assertEqual((done.returncode, done.stderr), (0, ""))
-        for command in ("status", "look", "act", "zoom", "studio"):
+        for command in ("status", "look", "act", "zoom", "send", "studio"):
             self.assertIn(command, done.stdout)
 
 

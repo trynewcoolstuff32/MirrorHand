@@ -4,6 +4,7 @@
 The icons come from the fonts of Windows. mirrorhand.elements compares with drawings of its own, so a test with these is a fair one.
 """
 
+import io
 import math
 from functools import cache
 from pathlib import Path
@@ -12,7 +13,7 @@ import numpy as np
 import winrt.windows.foundation
 import winrt.windows.foundation.collections
 import winrt.windows.storage.streams  # noqa: F401
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
 from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
 from winrt.windows.media.ocr import OcrEngine
 
@@ -25,6 +26,7 @@ ICONS = {"back": "\ue76b", "forward": "\ue76c", "close": "\ue711", "add": "\ue71
          "camera": "\ue722", "microphone": "\ue720", "play": "\ue768", "pause": "\ue769", "send": "\ue724", "download": "\ue896", "check": "\ue73e",
          "info": "\ue946", "refresh": "\ue72c", "cart": "\ue7bf", "bell": "\uea8f", "chat": "\ue8bd"}
 SWITCHES = {"iOS 18": (60, 36, 31.5, 2.3), "iOS 26": (74, 33, 45, 2.3)}  # width, height, width of the knob, margin around it
+TINTS = {"blue": ("#007aff", "#0a84ff"), "yellow": ("#e0a800", "#ffd60a"), "green": ("#1daa61", "#21c063")}  # of handles: most apps, Notes, WhatsApp
 SMOOTH = 3  # small shapes are drawn larger and then reduced, which gives them soft edges
 
 
@@ -605,3 +607,57 @@ def home(size=SIZES[0], seed=1, contrast=1.0, apps=APPS, dock=4):
     for i, colour, icon in zip(range(dock), ("#2fc05a", "#2a7cf0", "#f04a6a", "#3a3a40"), ("person", "search", "play", "chat"), strict=False):
         p.app(p.width / 2 + (i - (dock - 1) / 2) * p.width * .23, p.height - 90, "", colour, icon)
     return p
+
+
+def over_the_air(picture, quality=70):
+    """As it comes over the air: with less colour than brightness, and a little blurred."""
+    out = io.BytesIO()
+    picture.save(out, "JPEG", quality=quality, subsampling=2)
+    return Image.open(out).convert("RGB")
+
+
+def _wrapped(words, letters, wide):
+    lines = [[]]
+    for word in words:
+        if lines[-1] and letters.getlength(" ".join([*lines[-1], word])) > wide:
+            lines.append([])
+        lines[-1].append(word)
+    return lines
+
+
+def marked_page(paragraphs, first, last, *, size=SIZES[0], dark=False, tint="blue", share=.2, letters=20, ground=None, left=24, right=476, top=150, tight=False,
+                into=0):
+    """A page with a text that is marked from the first to the last of these words, counted over all paragraphs. assumed, nobody has measured it:
+    the marking covers the line, a handle of 2 stands at both ends, with a knob of 11 above the first and below the last one.
+    tight: marked only as far as the writing goes, as in Safari. into: it begins so many units after the beginning of the first word.
+    -> Page, the marked text"""
+    page = Page(size, dark, ground or ("#000000" if dark else "#ffffff"))
+    page.status_bar(), page.bar("Notes")
+    k, writing, high, tint = page.k, font(FONTS / "segoeui.ttf", round(letters * page.k)), letters * 1.32, TINTS[tint][dark]
+    fill = tuple(round(g + share * (t - g)) for g, t in zip(ImageColor.getrgb(page.ground), ImageColor.getrgb(tint), strict=True))
+    rows, marks, text, n, y = [], [], "", 0, top
+    for paragraph in paragraphs:
+        for line in _wrapped(paragraph.split(), writing, (right - left) * k):
+            a, b = max(first - n, 0), min(last - n, len(line) - 1)
+            if a <= b:
+                x0 = left + writing.getlength(" ".join([*line[:a], ""]) if a else "") / k + into * (first >= n)
+                x1 = left + writing.getlength(" ".join(line[:b + 1])) / k
+                begins, ends = first >= n, last < n + len(line)
+                marks.append((y, x0, x1 if ends or tight else right, begins, ends))
+                text += (" " if text and not text.endswith("\n") else "") + " ".join(line[a:b + 1])
+            rows.append((y, line))
+            n, y = n + len(line), y + high
+        text += "\n" if text and last >= n else ""
+    for y, x0, x1, *_ in marks:
+        page.box(x0, y - high / 2, x1, y + high / 2, fill)
+    for y, line in rows:
+        page.text(left, y, " ".join(line), letters)
+    for y, x0, x1, begins, ends in marks:
+        for shown, x, knob in (begins, x0, 14 - 5.5), (ends, x1, 14 + high + 5.5):
+            if shown:
+                def draw(pen, s, knob=knob):
+                    pen.rectangle((7 * s, 14 * s, 9.3 * s, (14 + high) * s), tint)
+                    pen.ellipse((2.6 * s, (knob - 5.6) * s, 13.7 * s, (knob + 5.6) * s), tint)
+
+                page.smooth(x - 8, y - high / 2 - 14, x + 8, y + high / 2 + 14, draw)
+    return page, text.strip()

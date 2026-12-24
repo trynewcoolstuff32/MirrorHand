@@ -94,7 +94,6 @@ def copy_python(tree):
     folder, licenses = tree / "python", tree / "licenses"
     with zipfile.ZipFile(download(PYTHON, PYTHON_SHA256, OUT / "downloads")) as archive:
         archive.extractall(folder)
-    (folder / "pythonw.exe").unlink()  # the rule of the firewall names python.exe
     licenses.mkdir()
     (folder / "LICENSE.txt").rename(licenses / "Python.txt")
     # With this file, Python looks for modules only here: neither the environment nor the working folder can put others in their place.

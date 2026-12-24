@@ -9,9 +9,12 @@ What `mirrorhand/share.py` and `mirrorhand/ask.py` do, what protects the exchang
 | Wish | What happens |
 | --- | --- |
 | Files to the iPhone | Safari opens a page with the files. Touch and hold a picture to save it to Photos. «Download» puts any file into the Files app |
+| A folder to the iPhone | It becomes a ZIP file in the temporary folder of the PC when it is sent, and is deleted when the iPhone has it. A tap in the Files app unpacks it. Up to 16 GB, as for files from the iPhone. Links in the folder are left out |
+| «Send to» in the Explorer | `python -m mirrorhand send <files and folders>` sends them and starts MirrorHand first if it is not running. A notification of Windows says what became of it. The installer makes the entry «iPhone» |
 | Files from the iPhone | Safari opens a page with one button. The person chooses photos, videos or files. They land in «Downloads» on the PC |
-| Paste text from the PC | Up to 300 characters are typed. Longer text, other scripts, emoji and line breaks go through the clipboard of the iPhone |
+| Paste text from the PC | Up to 400 characters are typed, without a line break at the end. Longer text, other scripts, emoji and line breaks go through the clipboard of the iPhone. If [the shortcut](SHORTCUT.md#it-stays-awake) is awake, that goes for everything over 40 characters, and nothing opens |
 | Get what was copied on the iPhone | Text and pictures come through a page that MirrorHand opens, fills with Cmd+V and closes again |
+| Get a marked text without a page | After Cmd+C in the window it comes by itself. If the shortcut is not awake, MirrorHand reads it from the picture and says so. Not if there is a doubt, an address or a code: then only the exact way counts |
 | Translate, explain or ask about a part of the screen | The marked part goes to the AI program of the person |
 
 It needs the PC and the iPhone in the same Wi-Fi, and a Windows firewall that lets MirrorHand accept connections. The port is different every time, so the firewall rule must name the program and not a port.
@@ -142,8 +145,8 @@ Both programs were not called while this was built, because they use up the plan
 | `PAGE_NOT_OPENED` | The iPhone does not reach the PC. Same Wi-Fi? Guest networks often separate the devices. Does the Windows firewall let MirrorHand through? In your own Wi-Fi, [make the network private](DOCTOR.md#the-firewall) instead of allowing public ones. Is a VPN on? |
 | `NO_NETWORK` | The PC is in no network, or `host` is not one of its addresses |
 | `CLIPBOARD_FAILED` | Nothing was copied on the iPhone, or another app came to the front |
-| `FILE_NOT_READABLE` | The file is gone, locked by another program or a folder. Make a ZIP file of a folder |
-| `TOO_LARGE` | More than 16 MB of text. Send it as a file |
+| `FILE_NOT_READABLE` | The file is gone or locked by another program. If that is one file of a folder, nothing of the folder is sent |
+| `TOO_LARGE` | More than 16 MB of text: send it as a file. Or a folder of more than 16 GB, or one that leaves less than 1 GB free on this PC |
 | `AI_NOT_INSTALLED` | Install Claude Code or Codex |
 | `AI_SIGNED_OUT` | Start the program named in the message once and sign in there |
 | `AI_FAILED` | The message contains the words of the program, for example that the plan is used up |

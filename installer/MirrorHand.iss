@@ -76,6 +76,8 @@ Source: {#Tree}\python\python.exe; DestDir: {app}\python; Flags: ignoreversion
 [Icons]
 ; Windows shows the messages of a program only if a link in the start menu carries its ID.
 Name: {autoprograms}\{#Name}; Filename: {app}\MirrorHand.exe; IconFilename: {app}\MirrorHand.ico; AppUserModelID: {#Id}
+; «Send to > iPhone» of the Explorer. pythonw.exe opens no console.
+Name: {usersendto}\iPhone; Filename: {app}\python\pythonw.exe; Parameters: -m mirrorhand send; IconFilename: {app}\MirrorHand.ico
 
 [Registry]
 Root: HKCU; Subkey: {#Run}; ValueType: string; ValueName: {#Name}; ValueData: """{app}\MirrorHand.exe"" --background"; Tasks: autostart

@@ -725,7 +725,7 @@ class WithThePhone(Case):
         self.assertEqual(len(self.phone.steps), 2)
 
     def test_what_the_iphone_would_change_or_the_keyboard_cannot_type_is_pasted(self):
-        for text in ("Grüsse", "smile 🙂", 'say "hi"', "print('hi')", "a -- b", "two  spaces", "line\r\nbreak", "tab\t", "x" * 301):
+        for text in ("Grüsse", "smile 🙂", 'say "hi"', "print('hi')", "a -- b", "two  spaces", "line\r\nbreak", "tab\t", "x" * 401):
             with self.subTest(text=text[:20]):
                 self.phone = Iphone()
                 self.assertEqual(self.to_phone(text), "pasted")

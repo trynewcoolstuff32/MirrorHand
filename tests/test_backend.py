@@ -56,10 +56,11 @@ from mirrorhand.model import PhoneError
 from mirrorhand.notices import Notice
 from mirrorhand.steps import parse
 from tests.doctor_double import Sick, healthy
+from tests.drawn import marked_page, over_the_air
 from tests.known import met
 from tests.stand import Stand
 from tests.test_chat import DOUBLE
-from tests.test_exchange import Hand, Iphone
+from tests.test_exchange import Hand, Iphone, Windows
 from tests.test_extend import DESKTOP, Cast, Page
 from tests.test_extend import Hands as Fingers
 from tests.test_extend import Phone as Safari
@@ -124,7 +125,8 @@ class Case(unittest.TestCase):
         self.addCleanup(self.no_thread_left)
 
     def no_thread_left(self):
-        until(lambda: not [t for t in threading.enumerate() if t.name.startswith(("api", "backend", "bridge", "connect", "exchange", "schedule", "share"))])
+        ours = "api", "backend", "bridge", "connect", "copies", "exchange", "schedule", "share"
+        until(lambda: not [t for t in threading.enumerate() if t.name.startswith(ours)])
 
     def serve(self):
         self.backend = Backend()
@@ -617,7 +619,7 @@ class FilesAndClipboard(Case):
         iphone, clipboard, file, other = Iphone(), [], self.user / "a.txt", self.user / "b.pdf"
         file.write_text("content"), other.write_text("content")
         self.backend.exchange._phones, self.backend.exchange.bridge.folder = lambda who: Hand(iphone, who), self.user / "Downloads"
-        self.backend.exchange._put = lambda *content: clipboard.append(content)  # not the one of this PC
+        self.backend.exchange._put, self.backend.exchange._here = lambda *content: clipboard.append(content), Windows(clipboard)  # not that of this PC
         here = mock.patch.object(network, "at", return_value=network.Net("Wi-Fi", 0, category=network.PRIVATE))  # not the one of this PC
         with here, mock.patch.multiple(share, own_address=lambda: "127.0.0.1", LINGER=0.3), mock.patch.object(exchange, "language", return_value="de"):
             news = self.listen()
@@ -631,14 +633,35 @@ class FilesAndClipboard(Case):
             iphone.page.report("done")
             self.assertEqual(self.hear(news, "share"), {"state": "done", "way": "to_phone", "done": 1, "name": "b.pdf"})
             iphone.text = "Grüsse"
-            self.assertEqual(self.call("POST /v1/clipboard/from-phone", {}), {"text": "Grüsse", "files": [], "public": False, "ok": True})
-            self.assertEqual(self.hear(news, "received"), {"files": [], "text": True})
+            self.assertEqual(self.call("POST /v1/clipboard/from-phone", {}), {"text": "Grüsse", "files": [], "read": False, "public": False, "ok": True})
+            self.assertEqual(self.hear(news, "received"), {"files": [], "text": True, "read": False})
             iphone.files = [("Bild.png", b"\x89PNG")]
             found, = self.call("POST /v1/clipboard/from-phone", {})["files"]
             self.assertEqual((Path(found).read_bytes(), clipboard), (b"\x89PNG", [("Grüsse", ()), ("Grüsse", (Path(found),))]))
         self.assertEqual(self.refused("POST /v1/clipboard/from-phone", {"quiet": True})[:2], (422, "NOT_QUIET"))
         self.assertEqual(self.refused("POST /v1/clipboard/to-phone", {})[:2], (400, "BAD_REQUEST"))
         self.assertEqual(self.refused("POST /v1/helper", {"prompt": "sweet?"})[:2], (422, "NO_HELPER"))
+        self.backend.exchange._put = lambda *content: clipboard.append(content)
+        width = self.stand.iphone.size[0]
+        self.assertEqual(self.call("POST /v1/clipboard/from-screen", {"region": [0, 0, 250, 100]}), {"width": width // 2, "height": width // 5, "ok": True})
+        self.assertEqual(clipboard[-1][2].size, (width // 2, width // 5))
+        self.assertEqual(self.refused("POST /v1/clipboard/from-screen", {"region": [0, 0, 1, 1]})[:2], (400, "BAD_REQUEST"))
+
+    def test_cmd_c_on_the_iphone_is_enough(self):
+        """The window sends only the keys, and the text is in the clipboard of this PC."""
+        self.begin()
+        iphone, clipboard = Iphone(), []
+        page, text = marked_page(["Wir treffen uns beim grossen Baum neben der Kirche"], 0, 8)
+        iphone.picture = over_the_air(page.picture)
+        self.backend.exchange._phones = lambda who: Hand(iphone, who)
+        self.backend.exchange._put, self.backend.exchange._here = lambda *content: clipboard.append(content), Windows(clipboard)
+        news = self.listen()
+        self.hear(news, "state")
+        with contextlib.closing(Link(PERSON)) as window:
+            window("keys", mods=8, down=[6])
+            window("keys", mods=0, down=[])
+        self.assertEqual(self.hear(news, "received"), {"files": [], "text": False, "read": True})
+        self.assertEqual((clipboard, iphone.steps), ([(text, ())], []))
 
     def test_a_switch_without_any_effect_is_not_shown(self):
         self.serve()

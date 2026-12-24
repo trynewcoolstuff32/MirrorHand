@@ -13,7 +13,7 @@ You can use MirrorHand without it. Files and long texts then go through a page i
 | Drop files on the MirrorHand window | Pictures and videos land in Photos, everything else in Files |
 | Paste a long text or a picture from the PC | It is in the app that is open on the iPhone |
 | Share something on the iPhone, then tap «MirrorHand» | It lies in «Downloads» on the PC and in its clipboard, so Ctrl+V pastes it. Several files at once are fine |
-| Copy on the iPhone, paste on the PC | MirrorHand gets the clipboard of the iPhone |
+| Copy on the iPhone, paste on the PC | MirrorHand gets the clipboard of the iPhone. While the shortcut [is awake](#it-stays-awake), nothing opens there |
 | Start the shortcut yourself, for example with a double tap on the back of the iPhone | The PC gets what you copied last |
 | Come home with the iPhone | A notification says that it is connected, if you add the [automation](#a-notification-when-the-iphone-connects) |
 
@@ -132,7 +132,19 @@ In the Shortcuts app, open «Automation», tap «+», then «Bluetooth». Choose
 
 The PC decides what the notification says and whether there is one. After an interruption of less than 10 minutes there is none. The switch «Notify on the iPhone» in the settings of MirrorHand turns off all notifications of the shortcut. It appears there as soon as the shortcut works.
 
-If your PC is missing in the list of Bluetooth devices, take «Wi-Fi» and the name of your network instead.
+If your PC is missing in the list of Bluetooth devices, take «Wi-Fi» and the name of your network instead. On iOS 27, take the trigger «Keyboard»: for the iPhone, MirrorHand is one. Whether it lists the PC is not tried yet.
+
+## It stays awake
+
+The first copy starts the shortcut, and you see the search of the iPhone for 1 to 3 s. After that the shortcut waits for the next one, and nothing opens any more. What you copy with Ctrl+C in the window is then on the PC by itself, exactly as it was copied. With the automation above, it is awake as soon as the iPhone is connected.
+
+It ends 10 min after the last copy, when Bluetooth goes, or when iOS ends it, for example with the lock. The next copy starts it again. If you start it yourself or from the share sheet, it does its work and ends at once.
+
+To turn this off, set `clipboard` in `%USERPROFILE%\.mirrorhand\settings.json`:
+
+```json
+{"clipboard": {"awake": false}}
+```
 
 ## Without the PC window
 
@@ -155,7 +167,7 @@ Everybody who has the link can read the whole shortcut. In the public record of 
 1. The shortcut asks the PC for a random address that is valid once and for 60 s.
 2. It appends the SHA-256 of its key and this address. The PC computes the same and compares. The key itself never leaves the iPhone: it stands behind the `#`, a part that programs do not send.
 3. It asks «what shall I do?», gets one word and an address, fetches what is there, does it and asks again. That question is the receipt.
-4. When there is nothing left to do, the PC says `stop`.
+4. When there is nothing left to do, the PC leaves the question open for up to 15 s and then says `wait`, so the shortcut asks again. Once it need not stay awake, the PC says `stop`.
 
 | Word | What the shortcut does |
 | --- | --- |
@@ -165,6 +177,7 @@ Everybody who has the link can read the whole shortcut. In the public record of 
 | `clipboard` | takes what is in the clipboard |
 | `send` | sends what it has, one thing after the other |
 | `ask` | asks a model, see [below](#a-model-on-the-iphone) |
+| `wait` | nothing: it does not know this word, and asks again |
 | `stop` | ends |
 
 MirrorHand starts the shortcut through the search of the iPhone, as you would. If it does not answer within 6 s, or is silent for 20 s, MirrorHand takes the way over Safari for whatever is missing. What has failed twice in a row is not tried again for an hour, or until you start the shortcut yourself. More than 100 MB go through Safari at once, because a shortcut holds a file in memory.
@@ -230,6 +243,9 @@ python -m mirrorhand.helper "question and text". The model is small: check the a
 - Whether the Bluetooth automation lists the PC, and whether the iPhone is in the Wi-Fi by then.
 - Whether iOS ends the shortcut before 100 MB.
 - What happens if it is started while it is still running.
+- How long iOS lets it stay awake, with the app from before in front and after the lock, and what the iPhone shows meanwhile and at the end.
+- Whether it may read the clipboard while another app is in front.
+- What staying awake costs the battery.
 - Whether two files of the same name both stay when they are saved.
 - Whether the build works as described, by hand and by an agent, and how long it takes.
 

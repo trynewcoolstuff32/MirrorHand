@@ -48,7 +48,7 @@ EVERY = 0.1  # s between two reports of progress
 STALLED = 120.0  # s for a download: Safari takes no more bytes while it asks the person whether to load the file
 OPEN_TIME = 6.0  # s until the page must have reported, per attempt
 KEY_TIME = 2.0  # s until the page must have noticed a key press
-MAX_TYPED = 300  # characters; at the measured 56 to 106 per second about as long as the way through Safari
+MAX_TYPED = 400  # characters; at the measured 56 to 106 per second at most as long as the measured 7.3 s through Safari
 MAX_TEXT = 2**24  # bytes
 MAX_FILES = 500
 MAX_BYTES = 16 * 2**30  # from the iPhone, per page
@@ -353,7 +353,7 @@ def size_of(path):
         with open(path, "rb") as file:
             return os.fstat(file.fileno()).st_size
     except OSError as e:
-        why = "a folder cannot be sent, make a ZIP file of it" if path.is_dir() else e.strerror
+        why = "this is a folder, and pack.py has not made a ZIP file of it" if path.is_dir() else e.strerror
         raise PhoneError("FILE_NOT_READABLE", f"{path.name}: {why}") from None
 
 

@@ -160,7 +160,8 @@ class Requests(Case):
         ("POST /v1/receive", None, {"text": "Now choose on the iPhone", "public": True}),
         ("POST /v1/clipboard/to-phone", {"text": "x"}, {"how": "typed", "public": False}),
         ("POST /v1/clipboard/to-phone", {"files": ["C:\\a.png"]}, {"how": "pasted", "public": False}),
-        ("POST /v1/clipboard/from-phone", None, {"text": "from the iPhone", "files": [], "public": False}),
+        ("POST /v1/clipboard/from-phone", None, {"text": "from the iPhone", "files": [], "read": False, "public": False}),
+        ("POST /v1/clipboard/from-screen", {"region": [10, 20, 300, 400]}, {"width": 100, "height": 50}),
         ("GET /v1/chat", None, {"ai": ["claude"], "chosen": "claude", "messages": [], "now": None}),
         ("POST /v1/chat", {"text": "Hello"}, {}),
         ("POST /v1/chat/prepare", {"ai": "codex"}, {}),
@@ -185,6 +186,7 @@ class Requests(Case):
         ("GET /v1/devices", None, {"devices": [{"id": "a1", "name": "Test phone"}]}),
         ("PUT /v1/devices/a1", {"name": "Zoë", "id": "other"}, {"id": "a1", "name": "Zoë"}),
         ("PUT /v1/settings", {"theme": "dark", "body": 1}, {"language": "en", "theme": "dark", "body": 1}),
+        ("POST /v1/share", {"files": ["C:\\b.png"], "tell": True}, {"how": "saved", "text": "Saved in Files", "public": False}),
         ("GET /v1/settings", None, {"language": "en", "theme": "dark", "body": 1}),
     )
 
@@ -195,8 +197,9 @@ class Requests(Case):
         self.assertEqual(self.double.calls, [
             ("Claude", "home"), ("Claude", "wait 0"), ("answer", 3, False), ("answer", "a", True), ("skill", "new-1", {"day": "today"}),
             ("skill", "broken", None), "start", "cancel", ("site", "http://localhost:5173/", ["layout"]), ("share", ["C:\\a.png"], [20, 30.5]),
-            "expect", "connect", "receive", ("to phone", "x"), ("to phone", ["C:\\a.png"]), ("chat", "Hello", ""), ("prepare", "codex"), "stop chat",
-            "new chat", "stop extend", ("report", "", True), ("show report", "r1")])
+            "expect", "connect", "receive", ("to phone", "x"), ("to phone", ["C:\\a.png"]),
+            ("from screen", [10, 20, 300, 400]), ("chat", "Hello", ""), ("prepare", "codex"), "stop chat", "new chat",
+            "stop extend", ("report", "", True), ("show report", "r1"), ("share", ["C:\\b.png"], None, "told")])
 
     def test_status_is_the_state_with_the_phone(self):
         status, answer = self.call("GET", "/v1/status")

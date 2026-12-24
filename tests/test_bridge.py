@@ -62,7 +62,7 @@ class Case(unittest.TestCase):
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": str(self.folder / "home")})
         patch.start()
         self.addCleanup(patch.stop)
-        self.set(LOOK=0.02, SOON=0.2, BUSY=0.5, COMES=20.0)  # a PC with much to do may take its time
+        self.set(LOOK=0.02, SOON=0.2, BUSY=0.5, COMES=20.0, AWAKE=0)  # a PC with much to do may take its time
         self.set(share, LINGER=0)
         self.got, self.moves = [], []
         self.bridge = Bridge(self.got.append, self.inbox, HERE, free_port(), lambda *progress: self.moves.append(progress))
@@ -702,6 +702,161 @@ class Model(Case):
         self.addCleanup(server.close)
         done = subprocess.run([sys.executable, "-m", "mirrorhand.helper", "süss?"], cwd=ROOT, capture_output=True, timeout=180, check=False)
         self.assertEqual((done.stdout.decode(), done.returncode), ("answer to süss?\r\n", 0), done.stderr)
+
+
+class Awake(Case):
+    """The shortcut stays on the iPhone and waits: from the second time on, nothing shows there."""
+
+    def setUp(self):
+        super().setUp()
+        self.set(AWAKE=60.0, HOLD=5.0, PROMPT=1.0)
+        self.install()
+        self.addCleanup(self.bridge.left)
+        self.phone.text = "one"
+
+    def wake(self):
+        self.bridge.from_phone(self.phone)
+        until(lambda: any(run.held for run in self.bridge._runs.values()))  # awake() counts it from the answer before
+        self.phone.steps.clear()
+
+    def test_only_the_first_time_shows_something(self):
+        self.assertFalse(self.bridge.awake())
+        self.assertEqual(self.bridge.from_phone(self.phone).text, "one")
+        self.assertEqual(self.phone.steps, ['open "MirrorHand"'])
+        until(self.bridge.awake)
+        before = self.phone.screen
+        self.phone.screen = mock.Mock(side_effect=before)
+        for text in ("two", "drei 🙂\nZeilen"):
+            self.phone.text = text
+            self.assertEqual(self.bridge.from_phone(self.phone).text, text)
+            until(self.bridge.awake)
+        self.phone.text = ""
+        self.assertEqual(self.bridge.paste_quietly("vier 🙂" * 200, self.phone), "pasted")
+        self.assertTrue(self.phone.pages["Notes"].endswith("vier 🙂" * 200))
+        until(self.bridge.awake)
+        self.assertIsNone(self.bridge.send_files([self.file("a.png", PNG)], self.phone))
+        self.assertEqual(([i.name for i in self.phone.photos], len(self.phone.runs)), (["a.png"], 2))  # the test and this one
+        self.assertEqual((self.phone.steps, self.phone.screen.call_count), (['open "MirrorHand"', "key cmd+v"], 0))
+
+    def test_it_is_quick(self):
+        self.wake()
+        took = []
+        for i in range(5):
+            self.phone.text, start = str(i), time.monotonic()
+            self.assertEqual(self.bridge.from_phone(self.phone).text, str(i))
+            took.append(time.monotonic() - start)
+            until(self.bridge.awake)
+        self.assertLess(min(took), 1.0)
+
+    def test_quietly_nothing_is_started(self):
+        self.assertIsNone(self.bridge.from_phone(self.phone, quiet=True))
+        self.assertIsNone(self.bridge.paste_quietly("x", self.phone))
+        self.assertEqual((self.phone.steps, self.bridge._todo), ([], []))
+        self.wake()
+        self.assertEqual(self.bridge.from_phone(self.phone, quiet=True).text, "one")
+        self.assertEqual(self.phone.steps, [])
+
+    def test_it_asks_again_and_again_and_does_nothing_meanwhile(self):
+        self.set(HOLD=0.05)
+        self.wake()
+        asked = len(self.phone.running[0].requests)
+        until(lambda: len(self.phone.running[0].requests) > asked + 6)
+        self.assertEqual((self.phone.text, self.phone.notes, self.phone.saved, self.got, self.phone.errors), ("one", [], [], [], []))
+
+    def test_it_ends_by_itself(self):
+        self.set(AWAKE=0.3)
+        self.bridge.from_phone(self.phone)
+        self.phone.finish(10)
+        self.assertEqual((self.bridge.awake(), self.phone.errors), (False, []))
+
+    def test_it_ends_when_the_iphone_or_the_program_goes(self):
+        for end in self.bridge.left, self.bridge.close:
+            self.wake()
+            end()
+            self.phone.finish(10)
+            self.assertEqual((self.bridge.awake(), self.phone.errors), (False, []))
+
+    def test_the_person_can_turn_it_off(self):
+        for chosen in {"awake": False}, {"awake": True}, "nonsense":
+            self.settings(clipboard=chosen)
+            self.bridge.from_phone(self.phone)
+            if chosen == {"awake": False}:
+                self.phone.finish(10)
+            until(lambda chosen=chosen: self.bridge.awake() == (chosen != {"awake": False}))
+            self.bridge.left()
+            self.phone.finish(10)
+
+    def test_turned_off_while_it_waits(self):
+        self.set(HOLD=0.05)
+        self.wake()
+        self.settings(clipboard={"awake": False})
+        self.phone.finish(10)
+        self.assertEqual(self.phone.errors, [])
+
+    def test_after_the_lock_it_is_started_again(self):
+        """iOS has closed the connection, so the PC knows."""
+        self.wake()
+        self.phone.lock()
+        until(lambda: not self.bridge.awake())
+        self.assertIsNone(self.bridge.from_phone(self.phone, quiet=True))
+        self.assertEqual(self.bridge.from_phone(self.phone).text, "one")
+        self.assertEqual(self.phone.steps, ['open "MirrorHand"'])
+
+    def test_one_that_has_ended_without_a_word_is_noticed_soon(self):
+        def dies(path, form):
+            self.phone.hook = lambda path, form: None
+            raise ValueError("ended")
+
+        self.wake()
+        self.phone.hook = dies  # before it comes for what it was told
+        start = time.monotonic()
+        self.assertIsNone(self.bridge.from_phone(self.phone, quiet=True))
+        self.assertLess(time.monotonic() - start, 5)
+        self.wake()
+        self.phone.hook = dies
+        self.assertIsNone(self.bridge.send_files([self.file("a.txt"), self.file("b.txt")], self.phone))
+        self.assertEqual(([i.name for i in self.phone.saved], self.phone.steps), (["a.txt", "b.txt"], ['open "MirrorHand"']))  # each of them once
+        self.assertEqual(self.bridge._failed, {})
+
+    def test_a_question_over_another_connection_takes_over(self):
+        """The first one is lost with the Wi-Fi, but its end has not come through."""
+        self.wake()
+        until(lambda: any(run.held for run in self.bridge._runs.values()))
+        run = next(run for run in self.bridge._runs.values() if run.held)
+        self.phone.hook = mock.Mock(side_effect=ValueError("ended"))
+        answers = []
+        second = threading.Thread(target=lambda: answers.append(self.bridge.next(run)))
+        second.start()
+        until(lambda: not self.phone.running)
+        self.assertTrue(run.held)
+        with self.bridge._change:
+            self.bridge._todo.append(bridge._Job("text", "x", device=self.id))
+            self.bridge._change.notify_all()
+        second.join(10)
+        self.assertEqual(answers[0]["do"], "text")
+
+    def test_started_by_hand_or_from_a_share_sheet_it_does_not_stay(self):
+        """There the person sees it until it ends."""
+        self.phone.start()
+        self.phone.finish(10)
+        self.phone.start([note("shared")])
+        self.phone.finish(10)
+        until(lambda: len(self.got) == 2)
+        self.assertEqual(({clip.text for clip in self.got}, self.phone.errors), ({"one", "shared"}, []))
+
+    def test_started_by_the_iphone_when_it_connects_it_stays(self):
+        self.bridge.came(self.id)
+        self.phone.start()
+        until(self.bridge.awake)
+        self.assertEqual(self.bridge.from_phone(self.phone).text, "one")
+        self.assertEqual(self.phone.steps, [])  # not even the first time
+
+    def test_a_person_who_starts_it_as_well(self):
+        self.wake()
+        time.sleep(bridge.SOON)
+        self.phone.start()
+        until(lambda: self.got == [Clip("one")])
+        self.assertTrue(self.bridge.awake())
 
 
 class Learning(Case):

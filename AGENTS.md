@@ -177,7 +177,7 @@ These come only to programs that use the [local API](docs/API.md) or the Python 
 | `UNAUTHORIZED`, `NOT_ALLOWED`, `TOO_LATE` | the token is old, only the person may do this, or the question is closed | read `api.json` again; leave the rest to the person |
 | `NO_SESSION`, `NO_DEVICE`, `NO_CLIENT`, `NO_CHECK`, `NOTICE_GONE` | nothing with this name or id is there | list them again |
 | `SKILL_EXISTS`, `SKILL_NOT_SAVED` | the name is taken or the file has changed; Windows did not write it | another name, or once more |
-| `NOT_WRITTEN`, `FILE_NOT_READABLE`, `TOO_LARGE` | a file cannot be written or read, or a text has over 16 MB | check path and disk; send a file instead |
+| `NOT_WRITTEN`, `FILE_NOT_READABLE`, `TOO_LARGE` | a file cannot be written or read, a text has over 16 MB, or a folder over 16 GB | check path and disk; send a file instead |
 | `SETTINGS_BUSY`, `SETTINGS_DAMAGED`, `NAME_TAKEN` | the settings of an AI program are locked, unreadable, or have another `mirrorhand`; nothing has changed | close that program, or enter it [by hand](docs/CLIENTS.md#by-hand) |
 | `BAD_SCHEDULE`, `NO_SCHEDULE` | a [planned skill](docs/SKILLS.md#let-it-run-by-itself) has a wrong time or needs a password; or none has this id | fix what the detail names, or list them again |
 | `CONNECT_FAILED` | the mirroring could not be started from the PC, for the reason in the detail | ask the person: on the iPhone, Control Center > Screen Mirroring > MirrorHand |
@@ -185,7 +185,7 @@ These come only to programs that use the [local API](docs/API.md) or the Python 
 | `SOURCE_GONE`, `CAST_FAILED`, `EXTEND_OFF` | [extra screen](docs/EXTEND.md#if-it-does-not-work): the window has gone, Edge could not send it, or nothing runs | choose again; is Microsoft Edge installed? |
 | `NO_NOTICES` | iPhone or Windows gives no notifications | `python -m mirrorhand.notices --check` |
 | `NO_SITE`, `SEVERAL_SITES`, `NOT_LOCAL`, `SITE_NOT_REACHED`, `SITE_SILENT` | [website test](docs/TESTING.md#if-it-does-not-work): no server, several, not on this PC, the iPhone did not arrive, or the page is silent | start the server or name its address; check the Wi-Fi |
-| `CLIPBOARD_BUSY`, `NOT_QUIET` | another program holds the clipboard of Windows; that of the iPhone cannot come without something showing there | once more; ask without `quiet` if the person agrees |
+| `CLIPBOARD_BUSY`, `NOT_QUIET` | another program holds the clipboard of Windows; without something showing on the iPhone nothing certain could be copied | once more; ask without `quiet` if the person agrees |
 | `AI_NOT_INSTALLED`, `AI_SIGNED_OUT`, `AI_FAILED`, `AI_TIMEOUT`, `AI_STOPPED` | the person's AI program is missing, signed out, failed, silent or stopped | the person installs it or signs in; else once more |
 | `NO_HELPER` | no [model on the iPhone](docs/SHORTCUT.md#a-model-on-the-iphone) is set up | do it without |
 | `UPDATE_FAILED`, `UPDATE_REFUSED` | the update did not arrive, or its signature is wrong; nothing has changed | later again; report a wrong signature |
