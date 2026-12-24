@@ -2,16 +2,18 @@
 //! Mouse, pen, touch and keyboard: who gets what. Every contact belongs to one thing from the moment it comes down
 //! until it leaves: to the iPhone, to the window, or to a button.
 
+use super::view::Control;
 use super::{App, BAR_STAYS, BAR_STAYS_TOUCH, Choice, Effect};
 use crate::anim::{Spring, Time};
 use crate::bar;
 use crate::control::{Button, Command, Phase};
+use crate::drawer::Press;
 use crate::geometry::{Point, Rect, point, rect};
-use crate::island::Press;
+use crate::home::Page;
 use crate::keys::{Act, Key, Layout};
 use crate::phone::Zone;
 use crate::place;
-use crate::theme::{self, motion};
+use crate::theme::motion;
 use crate::touch::Spot;
 use crate::waiting;
 
@@ -44,7 +46,19 @@ pub enum Cursor {
     /// Along the diagonal from top left to bottom right, and the other one.
     Falling,
     Rising,
+    /// Where a frame can be drawn.
+    Cross,
 }
+
+/// Keys by their number in Windows.
+pub(super) const ESCAPE: u16 = 0x01;
+pub(super) const TAB: u16 = 0x0F;
+pub(super) const ENTER: u16 = 0x1C;
+pub(super) const SPACE: u16 = 0x39;
+pub(super) const UP: u16 = 0x148;
+pub(super) const LEFT: u16 = 0x14B;
+pub(super) const RIGHT: u16 = 0x14D;
+pub(super) const DOWN: u16 = 0x150;
 
 /// How far a contact moves before it is no click any more, for a mouse and for a finger.
 const SLACK: f32 = 5.0;
@@ -55,6 +69,8 @@ const TWICE: f64 = 0.5;
 const TIP_AFTER: f64 = 0.6;
 /// So far down from the upper edge of the phone the mouse brings the bar.
 const BRINGS_BAR: f32 = 44.0;
+/// One notch of the wheel moves a long text in the drawer by so many units.
+const SCROLLS: f32 = 48.0;
 /// How far from the edge of the picture a movement has to go before it is a swipe.
 const LEAVES_EDGE: f32 = 3.0;
 
@@ -78,7 +94,16 @@ enum Grab {
         button: Option<bar::Button>,
     },
     Corner,
-    Island(Option<Press>),
+    /// On the drawer. If the hand is at its outer edge and moves, the drawer goes with it.
+    Drawer {
+        press: Option<Press>,
+        from: Point,
+        /// How far beside the edge the hand took hold of it.
+        beyond: f32,
+        pulls: bool,
+    },
+    /// Draws a frame around a text.
+    Pick,
     /// On something that can be pressed while there is no picture. If it moves, it takes the window along.
     Waiting {
         press: waiting::Press,
@@ -98,7 +123,8 @@ pub struct Pointer {
     grabs: Vec<(Contact, Grab)>,
     drag: Option<Drag>,
     resize: Option<Resize>,
-    hover: Option<bar::Button>,
+    /// What the mouse is on: a button of the bar or of the drawer.
+    hover: Option<Control>,
     /// Since when, until something is pressed.
     rests: Option<Time>,
     /// The last click on the bar beside its buttons.
@@ -136,14 +162,10 @@ impl Pointer {
         self.drag.is_some()
     }
 
-    pub fn touches(&self) -> bool {
-        self.grabs.iter().any(|g| !g.0.is_mouse())
-    }
-
     /// Contacts that were for the iPhone do nothing more, even if they stay down.
     pub fn let_go(&mut self) {
         for (_, grab) in &mut self.grabs {
-            if matches!(grab, Grab::Finger | Grab::Edge { .. } | Grab::HomeLine { .. } | Grab::Film { .. }) {
+            if matches!(grab, Grab::Finger | Grab::Edge { .. } | Grab::HomeLine { .. } | Grab::Film { .. } | Grab::Pick) {
                 *grab = Grab::Nothing;
             }
         }
@@ -179,8 +201,8 @@ impl App {
                 let grab = self.pull(contact, self.pointer.grabs[i].1, at, now);
                 self.pointer.grabs.remove(i);
                 self.release(contact, grab, at, now);
-                if !contact.is_mouse() {
-                    self.bar_until = now + BAR_STAYS_TOUCH;
+                if !contact.is_mouse() && self.bar_under(at, now).is_some() {
+                    self.bar_until = now + BAR_STAYS_TOUCH; // a finger that uses it does not rest on it like a mouse
                 }
             }
             _ => {}
@@ -194,7 +216,9 @@ impl App {
             Grab::Finger => self.hand.lift(now),
             Grab::Window { .. } => self.drop_window(now),
             Grab::Corner => self.end_resize(now),
-            _ => self.island.pressed = None,
+            Grab::Drawer { pulls: true, .. } => self.release_drawer(now),
+            Grab::Pick => self.cancel_pick(),
+            _ => self.drawer.pressed = None,
         }
     }
 
@@ -214,14 +238,21 @@ impl App {
         }
         if let Some(button) = self.bar_under(at, now) {
             if contact == Contact::Right {
-                self.open_menu(false, now);
+                let under = self.bar_out(now).area(bar::Button::Main);
+                self.open_menu(under, false, now);
                 return Grab::Nothing;
             }
             return if contact == Contact::Middle { Grab::Nothing } else { Grab::Window { from: at, button } };
         }
-        if let Some(press) = self.island_under(at, now) {
-            self.island.pressed = press;
-            return Grab::Island(press);
+        if let Some(press) = self.drawer_under(at, now) {
+            if [Contact::Middle, Contact::Right].contains(&contact) {
+                return Grab::Nothing;
+            }
+            self.drawer.pressed = press;
+            return Grab::Drawer { press, from: at, beyond: self.beyond_drawer(at, now), pulls: false };
+        }
+        if self.picks() {
+            return self.grab_text(contact, at, now);
         }
         if let Some(press) = self.waiting_under(at, now).filter(|_| ![Contact::Middle, Contact::Right].contains(&contact)) {
             return Grab::Waiting { press, from: at };
@@ -249,7 +280,22 @@ impl App {
                 self.start_resize(at, right, down);
                 Grab::Corner
             }
-            Zone::Outside if !contact.is_mouse() && self.bar_now(now).body.contains(at) => Grab::Window { from: at, button: None },
+            Zone::Outside if !contact.is_mouse() && self.bar_out(now).body.contains(at) => Grab::Window { from: at, button: None },
+            _ => Grab::Nothing,
+        }
+    }
+
+    /// The person draws a frame around a text: nothing of it goes to the iPhone.
+    fn grab_text(&mut self, contact: Contact, at: Point, now: Time) -> Grab {
+        if [Contact::Middle, Contact::Right].contains(&contact) {
+            self.cancel_pick();
+            return Grab::Nothing;
+        }
+        match self.phone_now(now).zone(at, self.monitor.scale) {
+            Zone::Picture(spot) | Zone::Edge(spot) => {
+                self.pick(spot, true);
+                Grab::Pick
+            }
             _ => Grab::Nothing,
         }
     }
@@ -294,7 +340,15 @@ impl App {
             }
             Grab::Window { .. } => self.drag(at, now),
             Grab::Corner => self.resize(at, now),
-            Grab::Island(Some(press)) => self.island.pressed = Some(press).filter(|p| self.island_under(at, now) == Some(Some(*p))),
+            Grab::Drawer { press: Some(Press::Grip), from, beyond, pulls } if pulls || moved(from, slack) => {
+                self.pull_drawer(at, beyond, now);
+                return Grab::Drawer { press: Some(Press::Grip), from, beyond, pulls: true };
+            }
+            Grab::Drawer { press: Some(press), .. } => self.drawer.pressed = Some(press).filter(|p| self.drawer_under(at, now) == Some(Some(*p))),
+            Grab::Pick if self.picks() => {
+                let spot = self.phone_now(now).nearest(at);
+                self.pick(spot, false);
+            }
             Grab::Menu => self.highlight(at),
             _ => {}
         }
@@ -319,14 +373,13 @@ impl App {
                 }
                 _ => self.hand.release(now),
             },
-            // A finger that came down a little beside a button meant the button, except where the bar comes. A mouse
-            // that clicks beside the phone meant what lies behind it.
-            Grab::Edge { spot, .. } if touch && !self.film_runs() && !self.bar_now(now).body.contains(at) => {
-                let phone = self.phone_now(now);
-                if phone.home_line(spot) {
+            // Above the picture a finger brings the bar.
+            Grab::Edge { .. } if touch && at.y < self.phone_now(now).screen.y => self.hello(now),
+            // A finger that came down a little beside a button meant the button. A mouse that clicks beside the phone
+            // meant what lies behind it.
+            Grab::Edge { spot, .. } if touch && !self.film_runs() => {
+                if self.phone_now(now).home_line(spot) {
                     self.press(Button::Home, now);
-                } else if at.y < phone.screen.y {
-                    self.hello(now); // the frame above the picture brings the bar
                 } else if self.begin(contact, spot, now) == Grab::Finger {
                     self.release(contact, Grab::Finger, at, now);
                 }
@@ -339,7 +392,7 @@ impl App {
                 } else if self.small {
                     self.set_small(false, now);
                 } else if let Some(button) = button.filter(|b| self.bar_under(at, now) == Some(Some(*b))) {
-                    self.click(button, touch, now);
+                    self.click(button, now);
                 } else if button.is_none() && self.bar_under(at, now) == Some(None) {
                     let near = |p: Point| (at.x - p.x).hypot(at.y - p.y) < 2.0 * SLACK_TOUCH * self.monitor.scale;
                     if before.is_some_and(|(then, there)| now - then < TWICE && near(there)) {
@@ -347,17 +400,23 @@ impl App {
                     } else {
                         self.pointer.clicked = Some((now, at));
                     }
+                } else if touch {
+                    self.hello(now); // where the bar comes, or on a phone without a picture
                 }
             }
             Grab::Film { .. } if self.film_middle(at, now) => self.film_tap(now),
             Grab::Waiting { press, .. } if self.waiting_under(at, now) == Some(press) => self.press_waiting(press),
             Grab::Corner => self.end_resize(now),
-            Grab::Island(press) => {
-                self.island.pressed = None;
-                if let Some(press) = press.filter(|p| self.island_under(at, now) == Some(Some(*p))) {
-                    self.pressed(press, now);
+            Grab::Drawer { pulls: true, .. } => self.release_drawer(now),
+            Grab::Drawer { press, .. } => {
+                self.drawer.pressed = None;
+                match press.filter(|p| self.drawer_under(at, now) == Some(Some(*p))) {
+                    Some(Press::More) => self.open_tools_menu(touch, now),
+                    Some(press) => self.pressed(press, now),
+                    None => {}
                 }
             }
+            Grab::Pick => self.end_pick(),
             Grab::Menu => {
                 self.highlight(at);
                 self.choose_highlighted(now);
@@ -366,12 +425,11 @@ impl App {
         }
     }
 
-    pub(super) fn click(&mut self, button: bar::Button, touch: bool, now: Time) {
+    pub(super) fn click(&mut self, button: bar::Button, now: Time) {
         match button {
-            bar::Button::Keyboard => self.press(Button::Keyboard, now),
+            bar::Button::Main => self.choose(Choice::Main(Page::Phone), now),
             bar::Button::Home => self.press(Button::Home, now),
             bar::Button::Apps => self.press(Button::Apps, now),
-            bar::Button::More => self.open_menu(touch, now),
             bar::Button::Minimize => self.hide(now),
             bar::Button::Large => self.toggle_large(now),
             bar::Button::Close => self.choose(Choice::Quit, now),
@@ -380,24 +438,22 @@ impl App {
 
     /// The name of the button on which the mouse has rested for a while, and where the button is.
     pub fn tip(&self, now: Time) -> Option<(&'static str, Rect)> {
-        let there = self.bar.target() > 0.0 && !self.menu_is_open() && self.pointer.tip_at().is_some_and(|at| now >= at);
-        self.pointer.hover.filter(|_| there).map(|button| (self.name(button), self.bar_now(now).area(button)))
+        let there = !self.menu_is_open() && self.pointer.tip_at().is_some_and(|at| now >= at);
+        match self.pointer.hover.filter(|_| there)? {
+            Control::Bar(button) if self.bar.target() > 0.0 => Some((self.name(button), self.bar_now(now).area(button))),
+            Control::Drawer(_) => {
+                let body = self.drawer_body(now);
+                self.drawer.tip().map(|(name, at)| (name, at.moved(point(body.x, body.y))))
+            }
+            _ => None,
+        }
     }
 
     /// `Some(None)`: the bar, but none of its buttons. A bar that nobody sees is not there.
     fn bar_under(&self, at: Point, now: Time) -> Option<Option<bar::Button>> {
         let bar = self.bar_now(now);
-        (self.bar.target() > 0.0 && bar.body.contains(at)).then(|| bar.hit(at))
-    }
-
-    fn island_under(&self, at: Point, now: Time) -> Option<Option<Press>> {
-        self.island.hit(at - self.island_place(now), now)
-    }
-
-    /// The top centre of the island on the desktop.
-    pub(super) fn island_place(&self, now: Time) -> Point {
-        let phone = self.phone_now(now);
-        point(phone.screen.center().x, phone.screen.y + theme::island::TOP * phone.unit + self.drop.value(now))
+        let there = self.bar.target() > 0.0 && bar.body.contains(at) && at.y < self.phone_now(now).screen.y;
+        there.then(|| bar.hit(at))
     }
 
     fn highlight(&mut self, at: Point) {
@@ -418,7 +474,7 @@ impl App {
         let scene = self.scene(now);
         let near = !self.hidden && at.is_some_and(|p| scene.phone.contains(p) || (!self.small && scene.bar.contains(p)));
         // Only the upper edge brings the bar. Everywhere else the phone is alone on the desktop.
-        let at_top = near && at.is_some_and(|p| p.y < self.now_body(now).y + BRINGS_BAR * self.monitor.scale);
+        let at_top = near && at.is_some_and(|p| p.y < self.now_screen(now).y + BRINGS_BAR * self.monitor.scale);
         if self.at_top && !at_top {
             self.bar_until = self.bar_until.max(now + BAR_STAYS);
         }
@@ -434,17 +490,20 @@ impl App {
             return;
         }
         self.waiting_hover(at, now);
-        let hover = at.and_then(|p| self.bar_under(p, now)).flatten();
+        let on_drawer = at.and_then(|p| self.drawer_under(p, now));
+        let body = self.drawer_body(now);
+        self.drawer.point_at(at.filter(|_| on_drawer.is_some()).map(|p| p - point(body.x, body.y)), now);
+        let on_bar = at.and_then(|p| self.bar_under(p, now)).flatten().map(Control::Bar);
+        let hover = on_bar.or(on_drawer.flatten().map(Control::Drawer));
         if std::mem::replace(&mut self.pointer.hover, hover) != hover {
             self.pointer.rests = Some(now);
         }
-        self.island.hover = at.and_then(|p| self.island_under(p, now)).flatten();
         self.glow(now);
     }
 
     fn glow(&mut self, now: Time) {
-        for &button in bar::BUTTONS {
-            let lit = self.pointer.hover == Some(button);
+        for button in bar::BUTTONS {
+            let lit = self.pointer.hover == Some(Control::Bar(button));
             self.glow[button as usize].aim(if lit { 1.0 } else { 0.0 }, now, if lit { motion::LIGHT_IN } else { motion::LIGHT_OUT });
         }
     }
@@ -457,6 +516,12 @@ impl App {
         if self.small || !self.pointer.grabs.is_empty() && !self.pointer.resizes() || self.bar_under(at, now).is_some() {
             return Cursor::Arrow;
         }
+        if self.drawer_under(at, now).is_some() {
+            return Cursor::Arrow;
+        }
+        if self.picks() {
+            return Cursor::Cross;
+        }
         let corner = match (&self.pointer.resize, self.phone_now(now).zone(at, self.monitor.scale)) {
             (Some(r), _) => Some(r.right == r.down),
             (None, Zone::Corner { right, down }) => Some(right == down),
@@ -467,7 +532,13 @@ impl App {
 
     /// `notches`: 1 for one click of the wheel, up or to the right. `fine`: from a touchpad.
     pub fn wheel(&mut self, at: Point, notches: f32, wheel: Wheel, fine: bool, now: Time) {
-        if self.small || self.menu_is_open() || self.island_under(at, now).is_some() {
+        if self.small || self.menu_is_open() || self.picks() {
+            return;
+        }
+        if self.drawer_under(at, now).is_some() {
+            if wheel == Wheel::Upright {
+                self.drawer.scroll(-notches * SCROLLS);
+            }
             return;
         }
         let (Zone::Picture(spot) | Zone::Edge(spot)) = self.phone_now(now).zone(at, self.monitor.scale) else { return };
@@ -501,7 +572,7 @@ impl App {
     // ---- Moving the window
 
     fn start_drag(&mut self, from: Point) {
-        let body = self.resting_phone().body;
+        let body = self.resting_phone().screen;
         if let Some((_, center)) = &mut self.before {
             *center = None; // it stays where the person takes it now, also when it gets smaller again
         }
@@ -522,7 +593,7 @@ impl App {
         }
         drag.trail.retain(|t| now - t.0 < 0.08);
         drag.trail.push((now, at));
-        let size = self.resting_phone().body;
+        let size = self.resting_phone().screen;
         let mut body = rect(at.x - drag.offset.x, at.y - drag.offset.y, size.w, size.h);
         if !self.small {
             body = place::reachable(body, &monitor);
@@ -535,7 +606,7 @@ impl App {
         self.place(body);
         let x = self.now[0];
         self.settle(now, None);
-        let goal = self.resting_phone().body.x;
+        let goal = self.resting_phone().screen.x;
         if drag.between {
             self.now[0] = x;
             self.now[0].aim(goal, now, self.feel(motion::PULL));
@@ -551,11 +622,15 @@ impl App {
                 [first, .., last] if last.0 - first.0 > 0.005 && now - last.0 < 0.05 => (last.1 - first.1) * (1.0 / (last.0 - first.0) as f32),
                 _ => Point::default(),
             };
-            let from = self.resting_phone().body;
+            let from = self.resting_phone().screen;
             self.place(place::corner(from, speed, &self.monitor));
-            let goal = self.resting_phone().body;
+            let goal = self.resting_phone().screen;
             self.now[0] = Spring::thrown(from.x, speed.x, goal.x, now, self.feel(motion::THROW));
             self.now[1] = Spring::thrown(from.y, speed.y, goal.y, now, self.feel(motion::THROW));
+        } else {
+            let body = self.resting_phone().screen;
+            self.place(place::with_room(body, &self.monitor));
+            self.now[0].aim(self.resting_phone().screen.x, now, self.feel(motion::PULL));
         }
         self.remember();
     }
@@ -563,7 +638,7 @@ impl App {
     // ---- Dragging a corner
 
     fn start_resize(&mut self, from: Point, right: bool, down: bool) {
-        let body = self.resting_phone().body;
+        let body = self.resting_phone().screen;
         let fixed = point(if right { body.x } else { body.right() }, if down { body.y } else { body.bottom() });
         self.stage = self.monitor.bounds;
         self.before = None;
@@ -573,7 +648,7 @@ impl App {
     fn resize(&mut self, at: Point, now: Time) {
         let Some(Resize { fixed, from, size, right, down }) = self.pointer.resize else { return };
         self.settings.size = place::dragged(size, fixed, from, at);
-        let body = self.resting_phone().body;
+        let body = self.resting_phone().screen;
         self.place(place::from_corner(fixed, body.w, body.h, right, down));
         self.settle(now, None);
     }
@@ -594,6 +669,9 @@ impl App {
             if key.down {
                 self.menu_key(key.scan, now);
             }
+            return false;
+        }
+        if key.down && self.drawer_key(key.scan, now) {
             return false;
         }
         let layout = Layout { ctrl_is_cmd: self.settings.ctrl_is_cmd, accent_left_of_one, shortcuts: self.shared.shortcuts };
@@ -630,11 +708,6 @@ impl App {
     }
 
     fn menu_key(&mut self, scan: u16, now: Time) {
-        const ESCAPE: u16 = 0x01;
-        const ENTER: u16 = 0x1C;
-        const SPACE: u16 = 0x39;
-        const UP: u16 = 0x148;
-        const DOWN: u16 = 0x150;
         let Some(menu) = &mut self.menu else { return };
         match scan {
             UP => menu.step(false),

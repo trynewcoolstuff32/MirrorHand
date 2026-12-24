@@ -90,10 +90,10 @@ fn the_nearest_monitor_counts() {
 #[test]
 fn a_size_never_leaves_the_monitor() {
     let picture = (1284, 2778);
-    let fits = |size| Phone::new(picture, place::unit(picture, size, &MONITOR)).body;
+    let fits = |size| Phone::new(picture, place::unit(picture, size, &MONITOR)).screen;
     assert!(fits(0.5).h < fits(0.7).h && fits(0.7).h < fits(5.0).h);
     let high = place::inside(fits(5.0), &MONITOR);
-    assert!(high.y >= 48.0 && high.bottom() <= 1000.0, "with room for the bar: {high:?}");
+    assert!(high.y >= 40.0 && high.bottom() <= 1000.0, "with room for the bar: {high:?}");
     assert!(place::unit((2778, 1284), 5.0, &MONITOR) * 2.0 < 5.0, "in landscape the width counts");
     assert!(place::unit((1, 1), 1.0, &Monitor { work: rect(0.0, 0.0, 1.0, 1.0), ..MONITOR }) > 0.0);
 }
@@ -299,9 +299,10 @@ fn a_question_leaves_only_its_subject_bright() {
     let painter = Painter::new(None).unwrap();
     let picture = |name| painter.draw(name, &PLAIN).unwrap();
     let (before, asked) = (picture("phone"), picture("asks"));
-    let (w, h) = (before.width as f32, before.height as f32);
-    let screen = Rect::around(point(w / 2.0, h / 2.0 + 24.0), 362.0, 783.0);
-    let on = |p: &Pixels, x: f32, y: f32| light(at(p, screen.x + x * screen.w, screen.y + y * screen.h));
+    let on = |p: &Pixels, x: f32, y: f32| {
+        let screen = Rect::around(point(p.width as f32 / 2.0, p.height as f32 / 2.0 + 24.0), 362.0, 783.0);
+        light(at(p, screen.x + x * screen.w, screen.y + y * screen.h))
+    };
     let (inside, outside) = ((0.158, 0.93), (0.5, 0.7));
     assert!(on(&asked, inside.0, inside.1).abs_diff(on(&before, inside.0, inside.1)) <= 6, "as it was");
     assert!(on(&asked, outside.0, outside.1) * 10 < on(&before, outside.0, outside.1) * 8, "clearly darker");

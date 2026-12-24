@@ -35,6 +35,8 @@ pub enum Shortcut {
     ControlCenter,
     /// The other landscape side is up.
     Turn,
+    /// Opens the drawer beside the phone for the keyboard, and closes it.
+    Tools,
     /// What this PC has in its clipboard, on the iPhone.
     Paste,
     /// Keeps what the iPhone shows as a picture.
@@ -291,6 +293,7 @@ fn shortcut(usage: u8, mods: u8, layout: Layout) -> Option<Shortcut> {
         0x3A if mods == 0 => Shortcut::Home,
         0x3B if mods == 0 => Shortcut::Apps,
         0x3C if mods == 0 => Shortcut::Search,
+        0x42 if mods == 0 => Shortcut::Tools,
         0x45 if mods == 0 => Shortcut::Turn,
         _ => return None,
     })

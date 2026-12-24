@@ -8,7 +8,7 @@ use windows::core::Result;
 
 use crate::anim::Time;
 use crate::canvas::{Canvas, Color};
-use crate::geometry::{Path, Point, Rect, point, rect, rounded};
+use crate::geometry::{Path, Point, Rect, corners, point, rect, rounded};
 use crate::icons::Icon;
 use crate::text::{Font, Lettering, Style};
 use crate::theme::{BLACK, Surface, WHITE, ui as t};
@@ -78,6 +78,22 @@ pub fn next_turn(now: Time) -> Time {
 }
 
 impl Ui<'_> {
+    /// The ground of a thing that lies beside the phone, with the bright line where light catches its edge. `round`: its
+    /// corners, as `corners` takes them.
+    pub fn pane(&self, at: Rect, round: [f32; 4], glass: bool) -> Result<()> {
+        let (c, colors) = (self.canvas, self.colors);
+        let shape = corners(at, round);
+        let (top, bottom) = (point(0.0, at.y), point(0.0, at.bottom()));
+        if glass {
+            c.gradient(&shape, (top, colors.glass[0]), (bottom, colors.glass[1]))?;
+        } else {
+            c.fill(&shape, colors.solid)?;
+        }
+        let line = self.k.max(1.0);
+        let rim = corners(at.inset(line / 2.0), round.map(|r| (r - line / 2.0).max(0.0)));
+        c.stroke_gradient(&rim, line, (top, colors.rim[0]), (bottom, colors.rim[1]))
+    }
+
     pub fn style(&self, font: Font) -> Style {
         font.at(self.k, self.colors.ink)
     }

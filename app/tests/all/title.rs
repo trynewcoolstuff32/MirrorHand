@@ -105,8 +105,13 @@ fn what_is_meant_for_the_iphone_at_its_upper_edge_still_gets_there() {
         desk.click(hand, status);
         let taps: Vec<_> = desk.sent().iter().filter_map(finger).map(|f| (f.1, f.2)).collect();
         assert_eq!((taps[0], taps.last().unwrap().0), ((Phase::Down, 2000), Phase::Up), "{hand:?}");
-        // The messages from the left and the Control Center from the right, beginning in the picture and on the frame.
+        // The messages from the left and the Control Center from the right: in the picture, and above it once the bar has
+        // gone.
         for (x, y) in [(0.2, 2.0), (0.9, 2.0), (0.2, -5.0), (0.9, -5.0)] {
+            if y < 0.0 {
+                desk.app.hover(None, desk.now);
+                desk.wait(6.0);
+            }
             let from = desk.on(x, 0.0) + point(0.0, y);
             let to = desk.on(x, 0.6);
             desk.swipe(hand, from, to);
@@ -192,7 +197,7 @@ fn where_the_usual_size_is_the_largest_the_button_makes_it_smaller() {
     assert!((smaller.h / before.h - 0.75).abs() < 0.01, "{smaller:?}");
     assert_eq!(name(&desk, B::Large), "Maximieren");
     press(&mut desk, B::Large);
-    assert_eq!(desk.picture().h, before.h);
+    assert!((1.0..1.01).contains(&(desk.picture().h / before.h)), "all the room there is");
     press(&mut desk, B::Large);
     assert_eq!(desk.picture(), smaller);
 }

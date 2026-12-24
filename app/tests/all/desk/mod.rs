@@ -7,6 +7,7 @@ use mirrorhand::anim::Time;
 use mirrorhand::api::Errand;
 use mirrorhand::app::{App, Contact, Control, Effect, Env, Kind, Scene};
 use mirrorhand::control::{Command, Mode, News, Phase, State};
+use mirrorhand::drawer::Press;
 use mirrorhand::frames::{Header, Status};
 use mirrorhand::geometry::{Point, Rect, point, rect};
 use mirrorhand::keys::Key;
@@ -41,7 +42,18 @@ pub fn monitor(x: f32, w: f32, h: f32, scale: f32) -> Monitor {
 
 pub fn state(mode: Mode) -> State {
     let nothing = String::new;
-    State { mode, who: nothing(), text: nothing(), step: nothing(), what: nothing(), ask: None, bluetooth: true, paused: false, turned: nothing() }
+    State {
+        mode,
+        who: nothing(),
+        text: nothing(),
+        step: nothing(),
+        what: nothing(),
+        ask: None,
+        bluetooth: true,
+        paused: false,
+        battery: None,
+        turned: nothing(),
+    }
 }
 
 pub fn finger(command: &Command) -> Option<(u8, Phase, u16, u16)> {
@@ -129,9 +141,11 @@ impl Desk {
         self.app.scene(self.now)
     }
 
+    /// What the phone and its drawer show.
     pub fn look(&self) -> String {
         let sheets = self.app.sheets(self.now);
-        format!("{:?}", sheets.iter().find(|s| s.kind == Kind::Phone).expect("the phone is visible").look)
+        let look = |kind| sheets.iter().find(|s| s.kind == kind).map(|s| &s.look);
+        format!("{:?} {:?}", look(Kind::Phone).expect("the phone is visible"), look(Kind::Drawer))
     }
 
     pub fn picture(&self) -> Rect {
@@ -187,10 +201,27 @@ impl Desk {
         found.unwrap_or_else(|| panic!("no button {control:?}")).2.center()
     }
 
+    /// The drawer, all the way out.
+    pub fn open_drawer(&mut self) {
+        if !self.has(Control::Drawer(Press::More)) {
+            let grip = self.button(Control::Drawer(Press::Grip));
+            self.click(Contact::Left, grip);
+            self.wait(1.0);
+        }
+    }
+
+    /// The menu with everything that has no button of its own.
+    pub fn open_menu(&mut self, contact: Contact) {
+        self.open_drawer();
+        let more = self.button(Control::Drawer(Press::More));
+        self.click(contact, more);
+        self.wait(0.2);
+    }
+
     /// The mouse on a place of the bar without a button, with the bar fully there.
     pub fn point_at_bar(&mut self) -> Point {
         let bar = self.scene().bar;
-        let at = point(bar.x + 60.0, bar.center().y);
+        let at = bar.center();
         self.app.hover(Some(at), self.now);
         self.wait(0.6);
         at

@@ -1,71 +1,78 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-//! The bar above the phone: name on the left, then keyboard, home, app switcher and «…» for the iPhone, and at the right
-//! end the three buttons that every window of Windows has, in their usual order.
+//! The bar above the phone, exactly as wide as the phone: on the left what belongs to the iPhone, on the right the three
+//! buttons that every window of Windows has, in their usual order. It comes out from behind the phone when it is needed.
 
 use windows::core::Result;
 
 use crate::canvas::{Canvas, Color};
-use crate::geometry::{Point, Rect, point, rect, rounded};
+use crate::geometry::{Point, Rect, corners, point, rect, rounded};
 use crate::icons;
+use crate::phone::Phone;
 use crate::theme::Surface;
 use crate::theme::bar as t;
-use crate::words::NAME;
+use crate::ui::Ui;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Button {
-    Keyboard,
+    /// The logo opens the main window.
+    Main,
     Home,
     Apps,
-    More,
     Minimize,
     /// As large as the monitor allows, and back.
     Large,
     Close,
 }
 
-/// How many there are, with the hidden one.
-pub const COUNT: usize = 7;
+pub const BUTTONS: [Button; COUNT] = [Button::Main, Button::Home, Button::Apps, Button::Minimize, Button::Large, Button::Close];
+pub const COUNT: usize = 6;
 
-/// Which key opens the iPhone's own keyboard has not been measured yet. Until then its button stays away.
-const KEYBOARD: bool = false;
-pub const BUTTONS: &[Button] = {
-    const ALL: &[Button] = &[Button::Keyboard, Button::Home, Button::Apps, Button::More, Button::Minimize, Button::Large, Button::Close];
-    if KEYBOARD { ALL } else { ALL.split_at(1).1 }
-};
-
-/// The bar next to a small phone is wider than the phone: its buttons need this much.
-const NARROWEST: f32 = 2.0 * t::END + 3.0 * t::WINDOW + t::GROUPS + 3.0 * t::REACH;
-
-/// Where everything in the bar lies. `scale` is the monitor's scaling: the bar stays readable next to a small phone.
+/// Where everything in the bar lies.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bar {
+    /// The part above the phone.
     pub body: Rect,
-    pub scale: f32,
+    /// How large one unit is, in pixels: the scaling of the monitor, or less next to a small phone.
+    pub k: f32,
+    corner: f32,
+    behind: f32,
 }
 
 impl Bar {
-    pub fn width(phone: f32, scale: f32) -> f32 {
-        (phone - 2.0 * t::NARROWER * scale).min(t::WIDEST * scale).max(NARROWEST * scale).round()
+    /// `scale`: that of the monitor. `out`: how much of it has come out from behind the phone, from 0 to 1.
+    pub fn new(phone: &Phone, scale: f32, out: f32) -> Bar {
+        let (b, k) = (phone.screen, scale.min(phone.screen.w / t::FITS));
+        let high = (t::HEIGHT * k).round();
+        let down = (high * (1.0 - out)).round();
+        Bar { body: rect(b.x, b.y - high + down, b.w, high), k, corner: (t::CORNER * phone.unit).min(high), behind: phone.corner().ceil() }
     }
 
-    pub fn new(origin: Point, width: f32, scale: f32) -> Bar {
-        Bar { body: rect(origin.x, origin.y, width, (t::HEIGHT * scale).round()), scale }
+    /// All of it, with the part behind the phone.
+    pub fn whole(&self) -> Rect {
+        Rect { h: self.body.h + self.behind, ..self.body }
+    }
+
+    pub fn moved(self, by: Point) -> Bar {
+        Bar { body: self.body.moved(by), ..self }
+    }
+
+    pub fn corners(&self) -> [f32; 4] {
+        [self.corner, self.corner, 0.0, 0.0]
     }
 
     /// The area that reacts, larger than what is highlighted.
     pub fn area(&self, button: Button) -> Rect {
-        let before = |last: Button| last as usize as f32 - button as usize as f32;
-        let (after, wide) = if button as usize > Button::More as usize {
-            (t::END + t::WINDOW * before(Button::Close), t::WINDOW)
+        let i = button as usize as f32;
+        let x = if button as usize <= Button::Apps as usize {
+            self.body.x + (t::LEFT + t::NEXT * i) * self.k
         } else {
-            (t::END + 3.0 * t::WINDOW + t::GROUPS + t::REACH * before(Button::More), t::REACH)
+            self.body.right() - (t::RIGHT + t::NEXT * (Button::Close as usize as f32 - i)) * self.k
         };
-        let center = point(self.body.right() - (after + wide / 2.0) * self.scale, self.body.center().y);
-        Rect::around(center, wide * self.scale, t::REACH * self.scale)
+        Rect::around(point(x, self.body.center().y), t::NEXT * self.k, self.body.h)
     }
 
     pub fn hit(&self, at: Point) -> Option<Button> {
-        BUTTONS.iter().copied().find(|b| self.area(*b).contains(at))
+        BUTTONS.into_iter().find(|b| self.area(*b).contains(at))
     }
 }
 
@@ -78,59 +85,36 @@ pub struct Lit {
 }
 
 pub fn draw(canvas: &Canvas, bar: &Bar, surface: &Surface, glass: bool, lit: Lit) -> Result<()> {
-    let Bar { body, scale: s } = *bar;
-    let shape = rounded(body, t::CORNER * s);
-    let (top, bottom) = (point(0.0, body.y), point(0.0, body.bottom()));
-    if glass {
-        canvas.gradient(&shape, (top, surface.glass[0]), (bottom, surface.glass[1]))?;
-    } else {
-        canvas.fill(&shape, surface.solid)?;
-    }
-    let line = s.max(1.0);
-    let rim = rounded(body.inset(line / 2.0), t::CORNER * s - line / 2.0);
-    canvas.stroke_gradient(&rim, line, (top, surface.rim[0]), (bottom, surface.rim[1]))?;
-
-    let middle = body.center().y;
-    let room = bar.area(BUTTONS[0]).x;
-    if room >= body.x + t::MARK_ROOM * s {
-        icons::mark(canvas, point(body.x + t::MARK_AT * s, middle), t::MARK * s, surface.mark)?;
-    }
-    let name = t::NAME.at(s, surface.ink);
-    let left = body.x + t::NAME_AT * s;
-    if canvas.letters.measure(NAME, &name, f32::MAX)?.x <= room - left {
-        canvas.text(NAME, &name, rect(left, body.y, room - left, body.h))?;
-    }
-    for &button in BUTTONS {
+    let k = bar.k;
+    Ui { canvas, colors: surface, k }.pane(bar.whole(), bar.corners(), glass)?;
+    for button in BUTTONS {
         let (glow, area) = (lit.glow[button as usize], bar.area(button));
         let [hover, pressed] = if button == Button::Close { surface.close } else { [surface.hover, surface.pressed] };
         let color = if lit.pressed == Some(button) { pressed } else { hover.alpha(glow) };
         if color.a > 0.0 {
-            let place = Rect::around(area.center(), area.w.min(area.h) - t::LIGHT_SMALLER * s, area.h - t::LIGHT_SMALLER * s);
-            canvas.fill(&rounded(place, t::LIGHT_CORNER * s), color)?;
+            canvas.fill(&rounded(Rect::around(area.center(), t::LIGHT * k, t::LIGHT * k), t::LIGHT_CORNER * k), color)?;
         }
         let on_red = if lit.pressed == Some(button) { 1.0 } else { glow };
         let ink = if button == Button::Close { surface.ink.mix(surface.on_close, on_red) } else { surface.ink };
-        icon(canvas, button, lit.large, area.center(), s, ink)?;
+        icon(canvas, button, lit.large, area.center(), k, ink, surface)?;
     }
     Ok(())
 }
 
-fn icon(canvas: &Canvas, button: Button, large: bool, at: Point, s: f32, ink: Color) -> Result<()> {
+fn icon(canvas: &Canvas, button: Button, large: bool, at: Point, k: f32, ink: Color, surface: &Surface) -> Result<()> {
     match button {
-        Button::Keyboard => icons::keyboard(canvas, at, t::KEYBOARD * s, ink),
-        Button::Home => icons::home(canvas, at, t::HOME * s, ink),
-        Button::Apps => icons::cards(canvas, at, t::APPS * s, ink),
-        Button::More => icons::dots(canvas, at, t::MORE * s, ink),
-        Button::Minimize => icons::minimize(canvas, at, t::TITLE * s, ink),
-        Button::Large if large => icons::restore(canvas, at, t::TITLE * s, ink),
-        Button::Large => icons::maximize(canvas, at, t::TITLE * s, ink),
-        Button::Close => icons::close(canvas, at, t::TITLE * s, ink),
+        Button::Main => icons::mark(canvas, at, t::MARK * k, surface.mark),
+        Button::Home => icons::grid(canvas, at, t::HOME * k, ink),
+        Button::Apps => icons::sheets(canvas, at, t::APPS * k, ink),
+        Button::Minimize => icons::minimize(canvas, at, t::TITLE * k, ink),
+        Button::Large if large => icons::restore(canvas, at, t::TITLE * k, ink),
+        Button::Large => icons::maximize(canvas, at, t::TITLE * k, ink),
+        Button::Close => icons::close(canvas, at, t::TITLE * k, ink),
     }
 }
 
-/// The shadow the bar throws; it lies in the shadow window, below the glass.
-pub fn shadow(canvas: &Canvas, bar: &Bar, surface: &Surface, strength: f32) -> Result<()> {
-    let s = bar.scale;
-    let shape = rounded(bar.body.moved(point(0.0, t::SHADOW.down * s)), t::CORNER * s);
-    canvas.blurred(t::SHADOW.blur * s, |c| c.fill(&shape, surface.shadow.alpha(t::SHADOW.dark * strength)))
+/// The shadow that something beside the phone throws; it lies in the shadow window, below the glass.
+pub fn shadow(canvas: &Canvas, at: Rect, round: [f32; 4], k: f32, surface: &Surface, dark: crate::theme::Shadow) -> Result<()> {
+    let shape = corners(at.moved(point(0.0, dark.down * k)), round);
+    canvas.blurred(dark.blur * k, |c| c.fill(&shape, surface.shadow.alpha(dark.dark)))
 }

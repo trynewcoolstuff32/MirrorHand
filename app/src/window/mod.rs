@@ -210,7 +210,7 @@ struct Program {
     shoot_until: Time,
     /// What the diary knows about the windows: the monitors, whether the phone is hidden, and whether the card is open.
     known: (Vec<Monitor>, bool, bool),
-    cursors: [HCURSOR; 3],
+    cursors: [HCURSOR; 4],
     /// The name of the button under the mouse. Without it the buttons work all the same.
     tip: Option<Tip>,
     timer: Owned<HANDLE>,
@@ -295,7 +295,7 @@ impl Program {
         let tell = teller.clone();
         let api = Api::start(home, move |word| tell.tell(Report::Api(word)));
         let symbol = desk.is_none().then(|| Symbol::new(layers.get(Kind::Card)));
-        let cursors = [IDC_ARROW, IDC_SIZENWSE, IDC_SIZENESW].map(|c| unsafe { LoadCursorW(None, c) }.unwrap_or_default());
+        let cursors = [IDC_ARROW, IDC_SIZENWSE, IDC_SIZENESW, IDC_CROSS].map(|c| unsafe { LoadCursorW(None, c) }.unwrap_or_default());
         let timer = unsafe { Owned::new(CreateWaitableTimerExW(None, None, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS.0)?) };
         let tip = Tip::new(layers.get(Kind::Phone)).inspect_err(|e| log::note(&format!("no names for buttons: {e}"))).ok();
         let (graphics, frames) = (Some(graphics), Frames::new(&frames));

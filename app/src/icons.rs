@@ -141,6 +141,27 @@ pub fn play(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<(
     canvas.stroke(&path, size * 0.12, color) // rounds the corners
 }
 
+/// To the title before.
+pub fn previous(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<()> {
+    skip(canvas, center, size, -1.0, color)
+}
+
+pub fn next(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<()> {
+    skip(canvas, center, size, 1.0, color)
+}
+
+/// Two arrows that go to one side.
+fn skip(canvas: &Canvas, center: Point, size: f32, side: f32, color: Color) -> Result<()> {
+    for x in [-0.44, 0.02] {
+        let at = |dx: f32, y: f32| point(center.x + side * (x + dx) * size, center.y + y * size);
+        let [top, tip, foot] = [at(0.0, -0.27), at(0.42, 0.0), at(0.0, 0.27)];
+        let path = Path::from(top.x, top.y).to(tip.x, tip.y).to(foot.x, foot.y).close();
+        canvas.fill(&path, color)?;
+        canvas.stroke(&path, size * 0.09, color)?; // rounds the corners
+    }
+    Ok(())
+}
+
 /// A screen that plays something.
 pub fn film(canvas: &Canvas, center: Point, size: f32, color: Color) -> Result<()> {
     let at = Place::new(center, size);

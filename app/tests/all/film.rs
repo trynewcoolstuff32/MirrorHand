@@ -8,9 +8,9 @@ use mirrorhand::api::Errand;
 use mirrorhand::app::{Contact, Control, Wheel};
 use mirrorhand::content::Content;
 use mirrorhand::control::{Ask, Button, Command, Mode, Phase};
+use mirrorhand::drawer::Press;
 use mirrorhand::frames::{Header, Status};
 use mirrorhand::geometry::{Rect, point};
-use mirrorhand::island::Press;
 use mirrorhand::settings::Settings;
 use serde_json::json;
 
@@ -81,7 +81,7 @@ fn an_iphone_that_is_really_turned_turns_the_window() {
     let lying = desk.picture();
     assert!(!desk.follows(VIDEO));
     assert_eq!(desk.picture(), lying, "a video leaves it on its side");
-    assert!(desk.says(HINT) && !desk.has(Control::Island(Press::Large)), "larger it does not get");
+    assert!(desk.says(HINT) && !desk.has(Control::Drawer(Press::Large)), "larger it does not get");
     assert!(desk.follows(TURNED) && desk.follows(UPRIGHT));
     let after = desk.picture();
     assert!((after.w - before.w).abs() <= 1.0 && (after.h - before.h).abs() <= 1.0);
@@ -135,26 +135,26 @@ fn it_says_once_what_this_is_and_again_when_a_hand_comes() {
     let mut desk = desk(UPRIGHT);
     desk.shows(VIDEO);
     desk.wait(1.0);
-    assert!(desk.says(HINT) && desk.has(Control::Island(Press::Large)));
+    assert!(desk.says(HINT) && desk.has(Control::Drawer(Press::Large)));
     desk.wait(6.0);
-    assert!(!desk.has(Control::Island(Press::Large)));
+    assert!(!desk.has(Control::Drawer(Press::Large)));
     desk.shows((1440, 1440));
     desk.wait(1.0);
-    assert!(!desk.has(Control::Island(Press::Large)), "it is still the same time");
+    assert!(!desk.has(Control::Drawer(Press::Large)), "it is still the same time");
     let over = desk.on(0.5, 0.3);
     desk.app.hover(Some(over), desk.now);
     desk.wait(1.0);
-    assert!(desk.has(Control::Island(Press::Large)));
+    assert!(desk.has(Control::Drawer(Press::Large)));
     desk.wait(5.0);
-    assert!(!desk.has(Control::Island(Press::Large)), "a mouse that lies there does not keep it");
+    assert!(!desk.has(Control::Drawer(Press::Large)), "a mouse that lies there does not keep it");
     desk.shows(UPRIGHT);
     desk.wait(1.0);
     desk.shows(VIDEO);
     desk.wait(1.0);
-    assert!(desk.has(Control::Island(Press::Large)), "a new video");
+    assert!(desk.has(Control::Drawer(Press::Large)), "a new video");
     desk.shows(UPRIGHT);
     desk.wait(1.0);
-    assert!(!desk.has(Control::Island(Press::Large)));
+    assert!(!desk.has(Control::Drawer(Press::Large)));
 }
 
 /// The phone at the right edge of the monitor, where most people leave it, with a video.
@@ -170,7 +170,7 @@ fn at_the_edge() -> (Desk, Rect) {
 }
 
 fn press(desk: &mut Desk, press: Press) {
-    let at = desk.button(Control::Island(press));
+    let at = desk.button(Control::Drawer(press));
     desk.click(Contact::Left, at);
     desk.wait(1.5);
 }
@@ -185,7 +185,7 @@ fn the_video_gets_large_and_the_phone_finds_back_to_its_place() {
         assert!(large.right() <= 3840.0 && large.y >= 0.0);
         if by_button {
             press(&mut desk, Press::Small);
-            assert!(!desk.has(Control::Island(Press::Small)) && desk.has(Control::Island(Press::Large)));
+            assert!(!desk.has(Control::Drawer(Press::Small)) && desk.has(Control::Drawer(Press::Large)));
         } else {
             desk.shows(UPRIGHT);
             desk.wait(1.5);
@@ -258,14 +258,14 @@ fn swipes_and_wheels_on_the_video_go_nowhere_but_say_why() {
     }
     desk.click(Contact::Right, from);
     assert_eq!(desk.sent(), []);
-    assert!(desk.has(Control::Island(Press::Large)));
+    assert!(desk.has(Control::Drawer(Press::Large)));
     desk.wait(6.0);
     for wheel in [Wheel::Upright, Wheel::Sideways, Wheel::Pinch] {
         desk.app.wheel(from, 1.0, wheel, false, desk.now);
         desk.wait(0.5);
     }
     assert_eq!(desk.sent(), []);
-    assert!(desk.has(Control::Island(Press::Large)));
+    assert!(desk.has(Control::Drawer(Press::Large)));
 }
 
 #[test]
@@ -280,9 +280,11 @@ fn back_and_home_work_from_the_edges_and_from_the_bar() {
         desk.sent();
         let (p, m) = (desk.picture(), 15.0);
         let first = |desk: &mut Desk| desk.sent().iter().find_map(finger);
-        let (left, below, right) = (point(p.x - m, p.center().y), point(p.center().x, p.bottom() + m), point(p.right() + m, p.center().y));
+        // Not where the drawer has its handle.
+        let (high, below) = (p.y + 0.2 * p.h, point(p.center().x, p.bottom() + m));
+        let (left, right) = (point(p.x - m, high), point(p.right() + m, high));
         desk.swipe(Contact::Left, left, p.center());
-        assert_eq!(first(&mut desk), Some((1, Phase::Down, 0, 5000)));
+        assert_eq!(first(&mut desk), Some((1, Phase::Down, 0, 2000)));
         desk.swipe(Contact::Touch(1), below, p.center());
         assert_eq!(first(&mut desk), Some((1, Phase::Down, 5000, 10000)));
         desk.swipe(Contact::Left, right, p.center());
@@ -299,7 +301,7 @@ fn back_and_home_work_from_the_edges_and_from_the_bar() {
 fn what_lies_on_the_glass_is_lifted_when_the_video_begins_and_when_it_ends() {
     let mut desk = desk(UPRIGHT);
     for size in [VIDEO, UPRIGHT] {
-        let start = if size == VIDEO { desk.on(0.4, 0.6) } else { point(desk.picture().x - 10.0, desk.picture().center().y) };
+        let start = if size == VIDEO { desk.on(0.4, 0.6) } else { point(desk.picture().x - 10.0, desk.on(0.0, 0.2).y) };
         desk.contact(Contact::Left, Phase::Down, start);
         desk.wait(0.05);
         desk.contact(Contact::Left, Phase::Move, start + point(60.0, 0.0));
@@ -329,7 +331,7 @@ fn files_have_no_place_and_a_question_no_frame() {
     let mut asks = state(Mode::Approval);
     asks.ask = Some(ask);
     desk.state(asks);
-    assert!(desk.has(Control::Island(Press::Yes)) && desk.look().contains("frame: None"));
+    assert!(desk.has(Control::Drawer(Press::Yes)) && desk.look().contains("frame: None"));
     desk.shows(UPRIGHT);
     desk.wait(1.0);
     assert!(!desk.look().contains("frame: None"));

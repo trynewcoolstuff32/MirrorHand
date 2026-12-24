@@ -8,8 +8,8 @@ use mirrorhand::api::{Errand, Word};
 use mirrorhand::app::{Choice, Control, Effect};
 use mirrorhand::content::Content;
 use mirrorhand::control::{Answer, Ask, Command, Mode, News, Phase, Refusal, State};
+use mirrorhand::drawer::Press;
 use mirrorhand::frames::Status;
-use mirrorhand::island::Press;
 use mirrorhand::settings::Settings;
 use serde_json::{Value, json};
 
@@ -47,13 +47,13 @@ fn event(desk: &mut Desk, name: &str, value: Value) {
 }
 
 #[track_caller]
-fn island_says(desk: &Desk, text: &str) {
+fn drawer_says(desk: &Desk, text: &str) {
     let look = desk.look();
     assert!(look.contains(&format!("\"{text}\"")), "not «{text}»: {look}");
 }
 
-fn island_is_silent(desk: &Desk) -> bool {
-    desk.look().contains("shown: None")
+fn drawer_is_silent(desk: &Desk) -> bool {
+    !desk.look().contains("notice: Some")
 }
 
 /// Ctrl and a letter, down and up again.
@@ -95,13 +95,13 @@ fn files_that_are_dropped_go_to_the_iphone_and_to_this_place() {
     assert_eq!(*sent, files(&["Bericht.docx"]));
     assert!(x.abs_diff(125) <= 1 && y.abs_diff(541) <= 1, "in units of a picture 500 wide: {x}, {y}");
     desk.wait(1.0);
-    island_says(&desk, "Sendet Bericht.docx");
+    drawer_says(&desk, "Sendet Bericht.docx");
     let end = |state: &str| json!({"state": state, "way": "to_phone", "done": 1, "name": "Bericht.docx"});
     event(&mut desk, "share", end("done"));
     answer(&mut desk, job, Ok(json!({"text": "In Dateien gesichert"})), 0);
-    island_says(&desk, "In Dateien gesichert");
+    drawer_says(&desk, "In Dateien gesichert");
     desk.wait(3.0);
-    assert!(island_is_silent(&desk), "{}", desk.look());
+    assert!(drawer_is_silent(&desk), "{}", desk.look());
 }
 
 #[test]
@@ -115,14 +115,14 @@ fn what_the_person_has_to_do_there_stays_until_it_is_done() {
         drop(&mut desk, &["b.txt"]);
         event(&mut desk, "share", state("running"));
         desk.wait(90.0);
-        island_says(&desk, "Jetzt auf dem iPhone sichern");
+        drawer_says(&desk, "Jetzt auf dem iPhone sichern");
         assert_eq!(asked(&mut desk), None, "a second page would cover the first one");
         event(&mut desk, "share", state(end));
         let second = asked(&mut desk).expect("now it is the turn of the next one");
         answer(&mut desk, second, Ok(json!({"text": "Jetzt auf dem iPhone sichern"})), 0);
         desk.wait(20.0);
         event(&mut desk, "share", state(end));
-        island_says(&desk, says);
+        drawer_says(&desk, says);
     }
 }
 
@@ -133,21 +133,21 @@ fn nobody_has_to_wait_for_a_page_that_is_never_closed() {
         paste(&mut desk, 5, Content::Files(files(&["a.txt"])));
         let job = asked(&mut desk).unwrap();
         answer(&mut desk, job, Ok(json!({"how": "page"})), 5);
-        island_says(&desk, "Jetzt auf dem iPhone sichern");
+        drawer_says(&desk, "Jetzt auf dem iPhone sichern");
         desk
     };
     let mut desk = page();
     drop(&mut desk, &["b.txt"]);
-    let stop = desk.button(Control::Island(Press::Stop));
+    let stop = desk.button(Control::Drawer(Press::Stop));
     desk.click(mirrorhand::app::Contact::Left, stop);
     assert!(asked(&mut desk).is_some_and(|a| matches!(a.1, Errand::Share { .. })), "the person does not want to read about it any more");
     let mut desk = page();
     desk.wait(700.0);
-    assert!(island_is_silent(&desk));
+    assert!(drawer_is_silent(&desk));
     let mut desk = page();
     desk.app.news(News::Lost, desk.now);
     desk.wait(0.5);
-    assert!(island_is_silent(&desk), "the page has gone with the service");
+    assert!(drawer_is_silent(&desk), "the page has gone with the service");
     desk.state(state(Mode::Ready));
     paste(&mut desk, 5, Content::Files(files(&["a.txt"])));
     assert!(asked(&mut desk).is_some(), "the iPhone has never had it in its clipboard");
@@ -177,14 +177,14 @@ fn one_goes_after_the_other() {
     drop(&mut desk, &["d.txt"]);
     assert_eq!(asked(&mut desk), None);
     desk.wait(0.6);
-    island_says(&desk, "Sendet 3 Dateien");
+    drawer_says(&desk, "Sendet 3 Dateien");
     answer(&mut desk, first, Ok(json!({})), 0);
     desk.wait(0.6);
-    island_says(&desk, "Sendet d.txt");
+    drawer_says(&desk, "Sendet d.txt");
     let second = asked(&mut desk).unwrap();
     drop(&mut desk, &["e.txt"]);
     answer(&mut desk, second, Err(Refusal::new("NO_NETWORK", "wlan0")), 0);
-    island_says(&desk, "Nicht im selben WLAN");
+    drawer_says(&desk, "Nicht im selben WLAN");
     assert_eq!(asked(&mut desk), None, "the next ones would fail as well");
 }
 
@@ -194,9 +194,9 @@ fn a_question_of_the_ai_comes_first() {
     drop(&mut desk, &["a.txt"]);
     let ask = Ask { id: json!(1), text: "Senden?".into(), yes: "Ja".into(), no: "Nein".into(), area: None };
     desk.state(State { who: "Claude".into(), ask: Some(ask), ..state(Mode::Approval) });
-    assert!(desk.has(Control::Island(Press::Yes)) && !desk.has(Control::Island(Press::Stop)));
+    assert!(desk.has(Control::Drawer(Press::Yes)) && !desk.has(Control::Drawer(Press::Stop)));
     desk.state(State { who: "Claude".into(), ..state(Mode::Ai) });
-    island_says(&desk, "Sendet a.txt");
+    drawer_says(&desk, "Sendet a.txt");
 }
 
 #[test]
@@ -206,14 +206,14 @@ fn whoever_cancels_hears_nothing_more_of_it() {
     let job = asked(&mut desk).unwrap();
     drop(&mut desk, &["next.txt"]);
     desk.wait(0.6);
-    let stop = desk.button(Control::Island(Press::Stop));
+    let stop = desk.button(Control::Drawer(Press::Stop));
     desk.click(mirrorhand::app::Contact::Left, stop);
     assert!(desk.effects.contains(&Effect::Cancel(job.0)));
     assert!(!desk.effects.iter().any(|e| matches!(e, Effect::Ask(..) | Effect::Send(_))), "neither the next one goes nor a touch to the iPhone");
     desk.wait(0.3);
-    island_says(&desk, "Angehalten.");
+    drawer_says(&desk, "Angehalten.");
     answer(&mut desk, job, Ok(json!({"text": "Zu spät"})), 0);
-    island_says(&desk, "Angehalten.");
+    drawer_says(&desk, "Angehalten.");
 }
 
 #[test]
@@ -235,13 +235,13 @@ fn a_problem_is_said_in_words() {
         drop(&mut desk, &["a.txt"]);
         let job = asked(&mut desk).unwrap();
         answer(&mut desk, job, Err(Refusal::new(code, detail)), 0);
-        island_says(&desk, said);
+        drawer_says(&desk, said);
     }
     let mut desk = Desk::ready(1.0);
     let at = desk.on(0.5, 0.5);
     desk.app.dropped(Content::Nothing, at, desk.now);
     desk.wait(0.3);
-    island_says(&desk, "Das lässt sich nicht lesen");
+    drawer_says(&desk, "Das lässt sich nicht lesen");
 }
 
 #[test]
@@ -271,9 +271,9 @@ fn ctrl_v_pastes_what_this_pc_has() {
     let job = asked(&mut desk).unwrap();
     assert_eq!(job.1, Errand::TextToPhone("Grüsse".into()));
     desk.wait(0.6);
-    island_says(&desk, "Setzt den Text ein");
+    drawer_says(&desk, "Setzt den Text ein");
     answer(&mut desk, job, Ok(json!({"how": "pasted"})), 7);
-    assert!(island_is_silent(&desk), "everybody sees that it stands there");
+    assert!(drawer_is_silent(&desk), "everybody sees that it stands there");
     // The iPhone has it now, so its own way is the fastest.
     paste(&mut desk, 7, Content::Text("not read again".into()));
     assert!(is_cmd_v(&desk.sent()));
@@ -281,11 +281,11 @@ fn ctrl_v_pastes_what_this_pc_has() {
     let job = asked(&mut desk).unwrap();
     assert_eq!(job.1, Errand::FilesToPhone(files(&["Bild.png"])));
     answer(&mut desk, job, Ok(json!({"how": "copied"})), 8);
-    island_says(&desk, "Kopiert. Setz es auf dem iPhone ein.");
+    drawer_says(&desk, "Kopiert. Setz es auf dem iPhone ein.");
     paste(&mut desk, 9, Content::Files(files(&["Bild.png"])));
     let job = asked(&mut desk).unwrap();
     answer(&mut desk, job, Ok(json!({"how": "saved"})), 9);
-    island_says(&desk, "Auf dem iPhone gesichert");
+    drawer_says(&desk, "Auf dem iPhone gesichert");
     paste(&mut desk, 10, Content::Text("abc".into()));
     let job = asked(&mut desk).unwrap();
     answer(&mut desk, job, Ok(json!({"how": "typed"})), 10);
@@ -321,21 +321,21 @@ fn what_is_copied_on_the_iphone_can_be_had_here_too() {
     with_ctrl(&mut desk, C);
     desk.wait(1.0);
     assert_eq!(asked(&mut desk), None, "the iPhone shows how it is fetched, so it waits for the person");
-    island_says(&desk, "Auch am PC?");
-    let get = desk.button(Control::Island(Press::Fetch));
+    drawer_says(&desk, "Auch am PC?");
+    let get = desk.button(Control::Drawer(Press::Fetch));
     desk.click(mirrorhand::app::Contact::Left, get);
     assert!(!desk.effects.iter().any(|e| matches!(e, Effect::Send(_))), "no touch goes to the iPhone");
     let job = asked(&mut desk).unwrap();
     assert_eq!(job.1, Errand::FromPhone);
     answer(&mut desk, job, Ok(json!({"text": "Kopiertes", "files": []})), 21);
-    island_says(&desk, "Am PC kopiert");
+    drawer_says(&desk, "Am PC kopiert");
     paste(&mut desk, 21, Content::Text("not read".into()));
     assert!(is_cmd_v(&desk.sent()), "it is still in the clipboard of the iPhone as well");
     with_ctrl(&mut desk, (0x2D, 0x58));
     desk.wait(0.5);
-    island_says(&desk, "Auch am PC?");
+    drawer_says(&desk, "Auch am PC?");
     desk.wait(6.0);
-    assert!(island_is_silent(&desk), "whoever does not want it is not asked for long");
+    assert!(drawer_is_silent(&desk), "whoever does not want it is not asked for long");
 }
 
 #[test]
@@ -347,7 +347,7 @@ fn files_are_chosen_on_the_iphone() {
         assert_eq!(job.1, Errand::Receive);
         answer(&mut desk, job, Ok(json!({"text": "Jetzt auf dem iPhone wählen"})), 0);
         desk.wait(40.0);
-        island_says(&desk, "Jetzt auf dem iPhone wählen");
+        drawer_says(&desk, "Jetzt auf dem iPhone wählen");
         desk
     };
     let news = |state: &str, name: &str| json!({"state": state, "way": "from_phone", "done": 0.5, "name": name});
@@ -356,7 +356,7 @@ fn files_are_chosen_on_the_iphone() {
     for name in ["IMG_0815.jpg", "IMG_0816.jpg"] {
         event(&mut desk, "share", news("running", name));
         desk.wait(0.4);
-        island_says(&desk, &format!("Empfängt {name}"));
+        drawer_says(&desk, &format!("Empfängt {name}"));
         assert!(asked(&mut desk).is_none(), "a page for this one would cover the other");
     }
     event(&mut desk, "share", news("done", "IMG_0816.jpg"));
@@ -365,10 +365,10 @@ fn files_are_chosen_on_the_iphone() {
     event(&mut desk, "share", news("running", "IMG_0815.jpg"));
     event(&mut desk, "share", news("done", "IMG_0815.jpg"));
     desk.wait(0.4);
-    assert!(island_is_silent(&desk), "the card of the file says the rest: {}", desk.look());
+    assert!(drawer_is_silent(&desk), "the card of the file says the rest: {}", desk.look());
     let mut desk = page();
     event(&mut desk, "share", json!({"state": "done", "way": "to_phone", "done": 1.0, "name": "old.txt"}));
-    island_says(&desk, "Jetzt auf dem iPhone wählen");
+    drawer_says(&desk, "Jetzt auf dem iPhone wählen");
     event(&mut desk, "share", news("running", "IMG_0815.jpg"));
     desk.app.news(News::Lost, desk.now);
     desk.wait(1.0);
@@ -398,9 +398,9 @@ fn ctrl_shift_c_copies_there_and_brings_it_here() {
         let job = asked(&mut desk).unwrap();
         assert_eq!(job.1, Errand::FromPhone);
         desk.wait(0.5);
-        island_says(&desk, "Kopiert vom iPhone");
+        drawer_says(&desk, "Kopiert vom iPhone");
         answer(&mut desk, job, result, 30);
-        island_says(&desk, says);
+        drawer_says(&desk, says);
     }
 }
 
@@ -410,12 +410,12 @@ fn what_the_iphone_sends_is_announced() {
     let part = |state: &str| json!({"state": state, "way": "from_phone", "done": 0.25, "name": "IMG_0815.jpg"});
     event(&mut desk, "share", part("running"));
     desk.wait(0.4);
-    island_says(&desk, "Empfängt IMG_0815.jpg");
+    drawer_says(&desk, "Empfängt IMG_0815.jpg");
     event(&mut desk, "share", part("failed"));
-    island_says(&desk, "Das hat nicht geklappt.");
+    drawer_says(&desk, "Das hat nicht geklappt.");
     desk.wait(7.0);
     event(&mut desk, "received", json!({"files": [], "text": true}));
-    island_says(&desk, "Am PC kopiert");
+    drawer_says(&desk, "Am PC kopiert");
     assert!(!desk.app.arrival_is_open(), "a text needs no card");
     event(&mut desk, "something new", json!({"whatever": 1}));
 }

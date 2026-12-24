@@ -21,8 +21,9 @@ const CORNER: PCWSTR = w!("MirrorHandCorner");
 const ARRIVAL: PCWSTR = w!("MirrorHandArrival");
 
 /// From back to front.
-pub const KINDS: [Kind; COUNT] = [Kind::Shadow, Kind::Stage, Kind::Phone, Kind::Bar, Kind::Menu, Kind::Floor, Kind::Arrival, Kind::Card, Kind::Popup];
-pub const COUNT: usize = 9;
+pub const KINDS: [Kind; COUNT] =
+    [Kind::Shadow, Kind::Stage, Kind::Drawer, Kind::Bar, Kind::Phone, Kind::Menu, Kind::Floor, Kind::Arrival, Kind::Card, Kind::Popup];
+pub const COUNT: usize = 10;
 
 pub struct Layers {
     all: [HWND; COUNT],
@@ -57,7 +58,9 @@ impl Layers {
         let shadow = make(PART, ASIDE | THROUGH, WINDOW_STYLE(0), None)?;
         let stage = make(PART, ASIDE | THROUGH, WINDOW_STYLE(0), Some(shadow))?;
         let phone = make(CLASS, if quiet { ASIDE } else { TALLY }, WS_SYSMENU | WS_MINIMIZEBOX, Some(shadow))?;
-        let bar = make(PART, ASIDE, WINDOW_STYLE(0), Some(phone))?;
+        // These two come out from behind the phone, so it does not own them.
+        let drawer = make(PART, ASIDE, WINDOW_STYLE(0), Some(shadow))?;
+        let bar = make(PART, ASIDE, WINDOW_STYLE(0), Some(shadow))?;
         let menu = make(PART, ASIDE, WINDOW_STYLE(0), Some(phone))?;
         // The card is there without the phone as well, so it has a floor of its own.
         let floor = make(PART, ABOVE | THROUGH | WS_EX_NOACTIVATE, WINDOW_STYLE(0), None)?;
@@ -73,11 +76,11 @@ impl Layers {
             // The iPhone composes its characters itself.
             ImmAssociateContext(phone, HIMC::default());
         }
-        [phone, bar, menu, arrival, card, popup].into_iter().for_each(leave_touches_alone);
-        let all = [shadow, stage, phone, bar, menu, floor, arrival, card, popup];
+        [phone, drawer, bar, menu, arrival, card, popup].into_iter().for_each(leave_touches_alone);
+        let all = [shadow, stage, drawer, bar, phone, menu, floor, arrival, card, popup];
         // The app has movements of its own.
         all.into_iter().for_each(|w| _ = switch_on(w, DWMWA_TRANSITIONS_FORCEDISABLED));
-        let glass = [bar, menu, arrival, card, popup].into_iter().all(|w| switch_on(w, DWMWA_USE_HOSTBACKDROPBRUSH));
+        let glass = [drawer, bar, menu, arrival, card, popup].into_iter().all(|w| switch_on(w, DWMWA_USE_HOSTBACKDROPBRUSH));
         Ok(Layers {
             all,
             places: [Rect::default(); COUNT],
@@ -130,6 +133,13 @@ impl Layers {
 
     pub fn show(&mut self, kind: Kind, shown: bool) {
         if std::mem::replace(&mut self.shown[kind as usize], shown) == shown {
+            return;
+        }
+        if shown && matches!(kind, Kind::Drawer | Kind::Bar) {
+            // `ShowWindow` would put it in front of the phone.
+            const BEHIND: SET_WINDOW_POS_FLAGS =
+                SET_WINDOW_POS_FLAGS(SWP_SHOWWINDOW.0 | SWP_NOACTIVATE.0 | SWP_NOMOVE.0 | SWP_NOSIZE.0 | SWP_NOOWNERZORDER.0 | SWP_NOREDRAW.0);
+            let _ = unsafe { SetWindowPos(self.get(kind), Some(self.get(Kind::Phone)), 0, 0, 0, 0, BEHIND) };
             return;
         }
         let how = match (kind, shown) {

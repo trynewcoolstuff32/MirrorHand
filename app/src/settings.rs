@@ -6,6 +6,8 @@ use std::{fs, io};
 
 use serde::{Deserialize, Serialize};
 
+use crate::drawer::Width;
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Settings {
@@ -22,11 +24,24 @@ pub struct Settings {
     pub other_side_up: bool,
     /// An iPhone was connected through Bluetooth before, so it need not be paired again.
     pub paired: bool,
+    /// How far the drawer beside the phone is out, and how far it goes at the next click.
+    pub drawer: Width,
+    pub drawer_opens: Width,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { place: None, small_place: None, size: 1.0, on_top: true, ctrl_is_cmd: true, other_side_up: false, paired: false }
+        Settings {
+            place: None,
+            small_place: None,
+            size: 1.0,
+            on_top: true,
+            ctrl_is_cmd: true,
+            other_side_up: false,
+            paired: false,
+            drawer: Width::Closed,
+            drawer_opens: Width::Wide,
+        }
     }
 }
 
@@ -46,6 +61,8 @@ impl Settings {
             size: if settings.size.is_finite() { settings.size.clamp(0.4, 3.0) } else { 1.0 },
             place: settings.place.filter(sane),
             small_place: settings.small_place.filter(sane),
+            // A click that opens nothing would look broken.
+            drawer_opens: if settings.drawer_opens == Width::Closed { Width::Wide } else { settings.drawer_opens },
             ..settings
         }
     }

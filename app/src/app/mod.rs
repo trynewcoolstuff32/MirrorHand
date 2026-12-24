@@ -7,6 +7,7 @@
 mod arrival;
 mod connect;
 mod corner;
+mod drawer;
 mod exchange;
 mod film;
 mod messages;
@@ -22,10 +23,10 @@ use crate::anim::{Fade, Feel, Spring, Time};
 use crate::api::{Chat, Errand, Word};
 use crate::bar::{self, Bar};
 use crate::control::{Ask, Button, Command, Mode, News, State};
+use crate::drawer::{Drawer, Press};
 use crate::frames::{Header, Status};
 use crate::geometry::{Point, Rect, point};
 use crate::home::Page;
-use crate::island::{Fit, Island, Notice, Press};
 use crate::keys::{Combo, Keyboard, Shortcut};
 use crate::menu::{Entry, Menu};
 use crate::phone::{MARGIN, Phone};
@@ -36,7 +37,7 @@ use crate::shared::Shared;
 use crate::text::Lettering;
 use crate::theme::{self, Surface, motion};
 use crate::touch::{Hand, Spot, spot};
-use crate::words::{Language, Words, doing};
+use crate::words::{Language, Words};
 
 pub use corner::{Badge, Cause, Writing};
 pub use messages::Message;
@@ -137,7 +138,10 @@ pub struct Scene {
     /// The phone with the margin around it that also takes touches.
     pub phone: Rect,
     pub shadow: Rect,
+    /// The bar when all of it is out, as far as it is above the phone.
     pub bar: Rect,
+    /// The window with the drawer, if anything of it can be seen.
+    pub drawer: Option<Rect>,
     /// How much of the bar and of the menu is there, from 0 to 1.
     pub bar_seen: f32,
     pub menu: Option<Rect>,
@@ -181,8 +185,6 @@ pub struct App {
     /// How much of the frame around what the open question is about is there, and where it is or was.
     framed: Fade,
     frame: [f32; 4],
-    /// How far below its usual place the island hangs, so that a question does not cover what it is about.
-    drop: Spring,
     /// Size of the screen of the iPhone in the last picture that showed it.
     shape: (u32, u32),
     /// Whether its picture is turned to the left in landscape, as the service says it, until the person knows better.
@@ -202,12 +204,13 @@ pub struct App {
     /// The size before the phone was made as large as it can be, and its middle unless it was moved since.
     before: Option<(f32, Option<Point>)>,
     /// The numbers of the phone as it is drawn now.
-    now: [Spring; 6],
+    now: [Spring; 5],
     seen: Fade,
     /// Empty while nothing changes its size.
     stage: Rect,
 
-    island: Island,
+    drawer: Drawer,
+    tools: drawer::Tools,
     bar: Fade,
     bar_until: Time,
     /// The mouse is on the phone or its bar, and so far up that the bar shall be there.
@@ -267,7 +270,6 @@ impl App {
             answered: None,
             framed: Fade::at(0.0),
             frame: [0.0; 4],
-            drop: Spring::at(0.0),
             shape: USUAL,
             turned_left: None,
             pictures: 0,
@@ -281,10 +283,11 @@ impl App {
             hidden: true,
             closing: false,
             before: None,
-            now: [Spring::at(0.0); 6],
+            now: [Spring::at(0.0); 5],
             seen: Fade::at(0.0),
             stage: Rect::default(),
-            island: Island::new(letters),
+            drawer: Drawer::new(letters),
+            tools: drawer::Tools::default(),
             bar: Fade::at(0.0),
             bar_until: 0.0,
             near: false,
@@ -306,6 +309,9 @@ impl App {
             ticket: 0,
             out: Vec::new(),
         };
+        if wanted.is_none() {
+            app.leave_room_for_drawer();
+        }
         app.keep_inside();
         app.settle(now, None);
         app.tick(now);
@@ -370,6 +376,11 @@ impl App {
                     state.mode = if state.mode == Mode::Ai { Mode::Ready } else { state.mode };
                 }
                 let connected = state.bluetooth && state.mode != Mode::Offline;
+                if connected && self.cut_off.is_some() {
+                    self.asks_what_plays();
+                } else if !connected {
+                    self.nothing_plays();
+                }
                 self.cut_off = if connected { None } else { self.cut_off.or(Some(now)) };
                 if state.bluetooth {
                     self.why_not.clear();
@@ -508,7 +519,7 @@ impl App {
     pub fn word(&mut self, word: Word, clipboard: u32, now: Time) {
         match word {
             Word::Done(ticket, errand, answer) => {
-                if !self.exchanged(ticket, &errand, &answer, clipboard, now) {
+                if !self.exchanged(ticket, &errand, &answer, clipboard, now) && !self.tools_answered(&errand, &answer, now) {
                     self.done(errand, answer, now);
                 }
             }
@@ -519,6 +530,7 @@ impl App {
                 "notice" => self.noticed(&value),
                 "message" => self.message(&value),
                 "state" => self.offers(Some(&value)),
+                "media" => self.plays(&value),
                 _ => {}
             },
         }
@@ -529,34 +541,7 @@ impl App {
         std::mem::take(&mut self.out)
     }
 
-    // ---- What the island says
-
-    fn notice(&self, now: Time) -> Option<Notice> {
-        let waits = || self.ai_waits().then_some(Notice::Human);
-        if !self.is_live() {
-            return self.just_said(now).or_else(waits); // the waiting screen says what is needed
-        }
-        match self.header.status {
-            Status::Interrupted => return Some(Notice::Interrupted),
-            Status::Asleep => return waits(), // the phone says the rest itself
-            _ => {}
-        }
-        // A question cannot wait, and what the person does goes before what an AI does.
-        let ai = self.state.as_ref().and_then(|s| self.about_ai(s));
-        if let Some(notice) = ai.clone().filter(|n| matches!(n, Notice::Asks { .. })).or_else(|| self.exchange_notice(now)).or(ai) {
-            return Some(notice);
-        }
-        if now < self.unknown_until {
-            return Some(Notice::Missing(self.words().unknown.into()));
-        }
-        let missing = self.cut_off.is_some_and(|since| (MISSING_AFTER..MISSING_AFTER + HINT_FOR).contains(&(now - since)));
-        if missing || now < self.hint_until {
-            let words = self.words();
-            let why = if self.state.is_some() { self.why_apart().unwrap_or(words.no_touch) } else { words.no_control };
-            return Some(Notice::Missing(why.into()));
-        }
-        self.film_notice(now).or_else(|| (now - self.turned_at < READY_FOR).then(|| Notice::Ready(self.device_name())))
-    }
+    // ---- What an AI does and asks
 
     /// What the AI asks, as long as nobody has answered.
     fn question<'a>(&self, state: &'a State) -> Option<&'a Ask> {
@@ -568,63 +553,11 @@ impl App {
         self.state.as_ref().is_some_and(|s| s.paused && !s.who.is_empty() && self.question(s).is_none())
     }
 
-    fn about_ai(&self, state: &State) -> Option<Notice> {
-        let words = self.words();
-        let who = if state.who.is_empty() { words.an_ai.to_owned() } else { state.who.clone() };
-        if let Some(ask) = self.question(state) {
-            let (yes, no) = self.answers(ask);
-            return Some(Notice::Asks { who, question: ask.text.clone(), yes, no });
-        }
-        match state.mode {
-            Mode::Ai | Mode::Approval => {
-                let doing = doing(&state.step, &state.what, &state.text, self.env.language);
-                Some(Notice::Works { who, doing: if doing.is_empty() { words.thinks.into() } else { doing } })
-            }
-            Mode::Human if state.paused || !state.who.is_empty() => Some(Notice::Human),
-            _ => None,
-        }
-    }
-
     /// What stands on the buttons for yes and no.
     fn answers(&self, ask: &Ask) -> (String, String) {
         // The control part writes «Yes» and «No» if the AI gave no words of its own.
         let or = |text: &String, usual: &str, ours: &str| if ["", usual].contains(&text.trim()) { ours.to_owned() } else { text.clone() };
         (or(&ask.yes, "Yes", self.words().yes), or(&ask.no, "No", self.words().no))
-    }
-
-    fn device_name(&self) -> String {
-        let name = self.header.name.trim();
-        if name.is_empty() { "iPhone".into() } else { name.into() }
-    }
-
-    fn fit(&self) -> Fit {
-        let phone = self.resting_phone();
-        let (u, s) = (phone.unit, self.monitor.scale);
-        let pill = phone.tall && phone.portrait();
-        Fit {
-            unit: u,
-            text: u.max(theme::island::LEAST_TEXT * s),
-            room: phone.screen.w.min(theme::phone::SCREEN * u) - theme::island::BESIDE * u,
-            pill,
-            tiny: self.small,
-        }
-    }
-
-    fn pressed(&mut self, press: Press, now: Time) {
-        let command = match press {
-            Press::Stop => return self.cancel_exchange(now),
-            Press::Fetch => return self.fetch(),
-            Press::Large | Press::Small => return self.film_large(press == Press::Large, now),
-            Press::Pause => Command::Pause,
-            Press::Resume => Command::Resume,
-            Press::Yes | Press::No => {
-                let Some(ask) = self.state.as_ref().and_then(|s| s.ask.as_ref()) else { return };
-                // The question goes at once, not only when the other side has confirmed the answer.
-                self.answered = Some(ask.id.clone());
-                Command::Answer { id: ask.id.clone(), yes: press == Press::Yes }
-            }
-        };
-        self.send(command);
     }
 
     // ---- Place and size
@@ -637,7 +570,7 @@ impl App {
             (self.center, place::unit(self.form(), self.settings.size, &self.monitor))
         };
         let phone = Phone::new(self.form(), unit);
-        phone.moved(point((center.x - phone.body.w / 2.0).round(), (center.y - phone.body.h / 2.0).round()))
+        phone.moved(point((center.x - phone.screen.w / 2.0).round(), (center.y - phone.screen.h / 2.0).round()))
     }
 
     fn place(&mut self, body: Rect) {
@@ -645,7 +578,7 @@ impl App {
     }
 
     fn keep_inside(&mut self) {
-        let body = self.resting_phone().body;
+        let body = self.resting_phone().screen;
         self.place(if self.small { place::corner(body, Point::default(), &self.monitor) } else { place::inside(body, &self.monitor) });
     }
 
@@ -657,7 +590,7 @@ impl App {
         }
         if feel.is_some() {
             let monitor = |body: Rect| place::monitor(&self.monitors, body.center()).bounds;
-            let stage = monitor(goal.body).with(monitor(self.now_body(now)));
+            let stage = monitor(goal.screen).with(monitor(self.now_screen(now)));
             self.stage = if self.stage == Rect::default() { stage } else { self.stage.with(stage) };
         }
         for (spring, goal) in self.now.iter_mut().zip(goal.numbers()) {
@@ -673,11 +606,11 @@ impl App {
             return Phone::mixed(numbers, tall);
         }
         // Sharp while it only moves.
-        Phone::mixed([numbers[0].round(), numbers[1].round(), numbers[2], numbers[3], numbers[4], numbers[5]], tall)
+        Phone::mixed([numbers[0].round(), numbers[1].round(), numbers[2], numbers[3], numbers[4]], tall)
     }
 
-    fn now_body(&self, now: Time) -> Rect {
-        self.phone_now(now).body
+    fn now_screen(&self, now: Time) -> Rect {
+        self.phone_now(now).screen
     }
 
     /// Whether the phone changes its size or appears, which happens on the stage.
@@ -686,10 +619,10 @@ impl App {
     }
 
     fn set_size(&mut self, size: f32, now: Time) {
-        let old = self.resting_phone().body;
+        let old = self.resting_phone().screen;
         self.before = None;
         self.settings.size = size;
-        let new = self.resting_phone().body;
+        let new = self.resting_phone().screen;
         self.place(place::resized(old, new.w, new.h, &self.monitor));
         self.settle(now, self.feel(motion::RESIZE));
         self.remember();
@@ -873,6 +806,7 @@ impl App {
                 return self.remember();
             }
             Shortcut::ControlCenter => return self.control_center(now),
+            Shortcut::Tools => return self.toggle_tools(now),
         };
         self.press(button, now);
     }
@@ -913,7 +847,8 @@ impl App {
         self.send(Command::Press(button));
     }
 
-    fn open_menu(&mut self, touch: bool, now: Time) {
+    /// Everything that has no button of its own, below `under`.
+    fn open_menu(&mut self, under: Rect, touch: bool, now: Time) {
         let words = self.words();
         let ctrl = |key: &str| format!("{} {key}", words.ctrl);
         let shortcut = |s, text, keys: &str| Entry::new(Choice::Do(s), text, keys);
@@ -944,10 +879,9 @@ impl App {
             Entry::new(Choice::Quit, words.quit, ""),
         ];
         if self.state.as_ref().is_some_and(|s| s.paused) {
-            // Also while the island has something else to say.
+            // Also while the drawer has something else to say.
             entries.splice(0..0, [Entry::new(Choice::Pause, words.resume, ""), Entry::Line]);
         }
-        let under = self.bar_now(now).area(bar::Button::More);
         self.menu = Menu::new(entries, under, self.monitor.work, self.monitor.scale, touch, &self.letters).ok();
         self.menu_seen = Fade::at(if self.env.motion { 0.0 } else { 1.0 });
         self.menu_seen.aim(1.0, now, motion::MENU);
@@ -983,15 +917,12 @@ impl App {
     // ---- Time
 
     fn bar_now(&self, now: Time) -> Bar {
-        let (body, s) = (self.now_body(now), self.monitor.scale);
-        let width = Bar::width(body.w, s);
-        let top = body.y - ((theme::bar::GAP + theme::bar::HEIGHT) * s).round();
-        let mut left = (body.center().x - width / 2.0).round();
-        if width > body.w {
-            // Next to a small phone it stands out on both sides, but never beyond the monitor.
-            left = left.min(self.monitor.work.right() - width).max(self.monitor.work.x);
-        }
-        Bar::new(point(left, top), width, s)
+        Bar::new(&self.phone_now(now), self.monitor.scale, self.bar.value(now))
+    }
+
+    /// The same when all of it has come out from behind the phone.
+    fn bar_out(&self, now: Time) -> Bar {
+        Bar::new(&self.phone_now(now), self.monitor.scale, 1.0)
     }
 
     /// Does what is due. Call it after every event and whenever `next` says so.
@@ -1007,7 +938,7 @@ impl App {
         if !staged {
             self.stage = Rect::default();
         }
-        let used = self.at_top || self.pointer.touches() || self.menu_is_open() || self.pointer.holds_window();
+        let used = self.at_top || self.menu_is_open() || self.pointer.holds_window();
         let wanted = !self.hidden && !self.small && !staged && (used || now < self.bar_until);
         let seconds = self.seconds(if wanted { motion::BAR_IN } else { motion::BAR_OUT });
         self.bar.aim(if wanted { 1.0 } else { 0.0 }, now, seconds);
@@ -1015,20 +946,12 @@ impl App {
             self.menu = None;
         }
         let running = self.header.status == Status::Running;
-        let missing = self.is_live() && running && self.cut_off.is_some_and(|since| now - since >= MISSING_AFTER);
-        self.island.alert = missing.then_some(self.words().only_picture);
         let frame = self.state.as_ref().filter(|_| running && !self.film_runs()).and_then(|s| self.question(s)).and_then(|a| a.area);
         self.frame = frame.unwrap_or(self.frame);
         self.framed.aim(if frame.is_some() { 1.0 } else { 0.0 }, now, self.seconds(motion::FRAME));
-        let (notice, fit, words) = (self.notice(now), self.fit(), self.words());
-        let motion = self.env.motion && !staged;
-        if self.island.show(notice, fit, words, now, motion).is_err() {
-            self.island = Island::new(self.letters.clone()); // out of memory; the next round tries again
-        }
-        let drop = frame.map_or(0.0, |area| self.way_down(area));
-        self.drop.aim(drop, now, self.feel(motion::RESIZE));
         self.tick_connect(now);
         self.tick_exchange(now);
+        self.tick_drawer(staged, now);
         self.tick_corner(now);
         self.tick_arrival(now);
         if self.closing && self.hidden && !staged {
@@ -1037,25 +960,16 @@ impl App {
         }
     }
 
-    /// Below what a question is about, if the question would cover it and there is room.
-    fn way_down(&self, [_, top, _, bottom]: [f32; 4]) -> f32 {
-        let phone = self.resting_phone();
-        let (screen, gap) = (phone.screen.h, theme::island::BELOW * phone.unit);
-        let high = theme::island::TOP * phone.unit + self.island.height() + gap;
-        if self.small || top * screen > high || bottom * screen + high > screen { 0.0 } else { bottom * screen + gap - theme::island::TOP * phone.unit }
-    }
-
     /// True while something moves by itself.
     pub fn animates(&self, now: Time) -> bool {
         let fades = [&self.live, &self.dim, &self.asleep, &self.seen, &self.bar, &self.menu_seen, &self.framed, &self.flash];
         let phone = fades.iter().any(|f| !f.rests(now))
             || self.glow.iter().any(|f| !f.rests(now))
             || self.now.iter().any(|s| !s.rests(now))
-            || !self.drop.rests(now)
             || self.dots.iter().any(|d| d.moves(now))
             || self.exchange_animates(now)
             || self.connect_animates(now)
-            || !self.island.rests(now);
+            || self.drawer_animates(now);
         phone && !self.hidden_for_good(now) || self.corner_animates(now) || self.arrival_animates(now)
     }
 
@@ -1089,7 +1003,8 @@ impl App {
             times.push(self.pointer.tip_at().and_then(later));
             times.extend(self.exchange_next().map(later));
             times.extend(self.connect_next().map(later));
-            if self.env.motion && (self.island.moves() || self.breathes(now)) {
+            times.push(self.drawer_next(now));
+            if self.env.motion && self.breathes(now) {
                 times.push(Some(now + 1.0 / motion::MARKS_PER_SECOND));
             }
         }
@@ -1111,14 +1026,17 @@ impl App {
         let staged = self.staged(now);
         // The phone's own window waits where it will be needed next.
         let rests = if staged { self.resting_phone() } else { phone };
-        let margin = if self.small { 0.0 } else { ((MARGIN * s).round() - (rests.screen.x - rests.body.x)).max(0.0) };
-        let bar = self.bar_now(now).body;
-        let shadow = rests.body.with(bar).inset(-(theme::phone::SHADOW_REACH * rests.unit).ceil()).rounded();
+        let margin = if self.small { 0.0 } else { (MARGIN * s).round() };
+        let drawer = self.drawer_window(now);
+        // The same while the bar moves, so that nothing but what is drawn there changes.
+        let all = rests.screen.with(self.bar_out(now).body);
+        let shadow = drawer.map_or(all, |d| all.with(d)).inset(-(theme::phone::SHADOW_REACH * rests.unit).ceil()).rounded();
         Scene {
             visible: !self.hidden_for_good(now),
-            phone: rests.body.inset(-margin),
+            phone: rests.screen.inset(-margin),
             shadow,
-            bar,
+            bar: self.bar_out(now).body,
+            drawer,
             bar_seen: self.bar.value(now),
             menu: self.menu.as_ref().map(Menu::window),
             menu_seen: self.menu_seen.value(now),

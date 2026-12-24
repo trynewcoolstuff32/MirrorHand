@@ -8,11 +8,11 @@ use super::exchange::Flying;
 use super::{App, Choice, Env};
 use crate::anim::{Fade, Time, step};
 use crate::arrival;
-use crate::bar::{self, Bar, Button};
+use crate::bar::{self, BUTTONS, Bar, Button};
 use crate::canvas::{Canvas, Group};
 use crate::card;
-use crate::geometry::{Path, Point, Rect, point, rect, rounded};
-use crate::island::{self, Press};
+use crate::drawer;
+use crate::geometry::{Path, Point, Rect, corners, point, rect, rounded};
 use crate::menu::{self, Menu};
 use crate::phone::{self, Phone, Picture};
 use crate::theme::{self, BLACK, Surface, WORKING, files, motion};
@@ -26,8 +26,10 @@ pub enum Kind {
     Shadow,
     /// All of the phone while it changes its size, on one surface that does not move.
     Stage,
-    Phone,
+    /// These two come out from behind the phone.
+    Drawer,
     Bar,
+    Phone,
     Menu,
     /// Shadows of the cards above the clock.
     Floor,
@@ -41,7 +43,7 @@ pub enum Kind {
 impl Kind {
     /// The blurred desktop shines through this one.
     pub fn is_glass(self) -> bool {
-        matches!(self, Kind::Bar | Kind::Menu | Kind::Arrival | Kind::Card | Kind::Popup)
+        matches!(self, Kind::Drawer | Kind::Bar | Kind::Menu | Kind::Arrival | Kind::Card | Kind::Popup)
     }
 }
 
@@ -50,6 +52,7 @@ impl Kind {
 pub enum Look {
     Phone(Box<PhoneLook>),
     Shadow(ShadowLook),
+    Drawer(Box<drawer::Look>),
     Bar(BarLook),
     Menu(MenuLook),
     Floor(FloorLook),
@@ -72,7 +75,7 @@ pub struct Sheet {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Control {
     Bar(Button),
-    Island(Press),
+    Drawer(drawer::Press),
     /// On the screen that says how to connect.
     Waiting(waiting::Press),
     Menu(Choice),
@@ -122,16 +125,15 @@ pub struct PhoneLook {
     letters: f32,
     /// What an open question is about, on the picture from 0 to 1, and how much of its frame is there.
     frame: Option<([f32; 4], f32)>,
-    /// How much of the blue edge is there while files are held over the phone, and files on their way into the island.
+    /// How much of the blue edge is there while files are held over the phone, and files on their way into the drawer.
     rim: f32,
     flying: Option<(Flying, f32)>,
+    mouth: Point,
+    /// What the person has drawn around a text.
+    picked: Option<[Spot; 2]>,
     flash: f32,
     waiting: Option<waiting::Look>,
     language: Language,
-    island: island::Look,
-    /// Larger or smaller than at rest, and from where.
-    island_scale: f32,
-    island_at: Point,
     /// Place, how much of it is there, and whether it leaves.
     dots: [Option<(Spot, f32, bool)>; 2],
     /// Only on the stage: how much of the phone is there at all. The windows at rest leave the shadow to its own.
@@ -141,7 +143,18 @@ pub struct PhoneLook {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShadowLook {
     phone: Phone,
-    bar: Option<(Bar, Surface, f32)>,
+    surface: Surface,
+    /// What has come out from behind the phone.
+    beside: Vec<Tab>,
+}
+
+/// The bar or the drawer: where it is with its corners, how large one unit is, and what shadow it throws.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Tab {
+    at: Rect,
+    round: [f32; 4],
+    k: f32,
+    shadow: theme::Shadow,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -192,8 +205,13 @@ impl App {
         let sheet = |kind, place, seen, look| Sheet { kind, place, seen, look, area: None };
         let mut all = vec![sheet(Kind::Shadow, scene.shadow, still, Look::Shadow(self.shadow_look(at(scene.shadow), now)))];
         all.extend(scene.stage.map(|place| sheet(Kind::Stage, place, 1.0, Look::Phone(self.phone_look(at(place), true, now).into()))));
+        let drawer = scene.drawer.zip(scene.drawer.and_then(|place| self.drawer_look(at(place), now)));
+        all.extend(drawer.map(|(place, look)| sheet(Kind::Drawer, place, 1.0, Look::Drawer(look.into()))));
+        // It moves with its window. Its corners are not quite those of the phone, so it does not stay there unseen.
+        let bar = self.bar_now(now).whole();
+        let seen = (scene.bar_seen / theme::bar::THERE).min(1.0);
+        all.push(sheet(Kind::Bar, bar, seen, Look::Bar(self.bar_look(at(bar), now))));
         all.push(sheet(Kind::Phone, scene.phone, still, Look::Phone(self.phone_look(at(scene.phone), false, now).into())));
-        all.push(sheet(Kind::Bar, scene.bar, scene.bar_seen, Look::Bar(self.bar_look(at(scene.bar), now))));
         let menu = scene
             .menu
             .zip(self.menu.clone())
@@ -210,19 +228,11 @@ impl App {
             all.extend(self.menu.iter().flat_map(Menu::choices).map(|(choice, name, place)| (Control::Menu(choice), name.to_owned(), place)));
         }
         if !self.small && !self.hidden {
-            let bar = self.bar_now(now);
-            all.extend(bar::BUTTONS.iter().map(|b| (Control::Bar(*b), self.name(*b).to_owned(), bar.area(*b))));
+            let bar = self.bar_out(now);
+            all.extend(BUTTONS.into_iter().map(|b| (Control::Bar(b), self.name(b).to_owned(), bar.area(b))));
         }
-        let at = self.island_place(now);
-        all.extend(self.island.buttons().map(|(press, name, place)| {
-            let name = match press {
-                Press::Pause => words.pause,
-                Press::Stop => words.cancel,
-                _ => name,
-            };
-            let name = name.to_owned();
-            (Control::Island(press), name, place.moved(at))
-        }));
+        let body = self.drawer_body(now);
+        all.extend(self.drawer.buttons().into_iter().map(|(press, name, place)| (Control::Drawer(press), name, place.moved(point(body.x, body.y)))));
         all.extend(self.waiting_buttons(now).into_iter().map(|(press, place)| {
             let offers = press == waiting::Press::Picture && self.offers_to_connect();
             let of = |(what, through)| format!("{what} · {through}: {}", if offers { words.connect } else { words.waits });
@@ -241,20 +251,14 @@ impl App {
     pub(super) fn name(&self, button: Button) -> &'static str {
         let words = self.words();
         match button {
-            Button::Keyboard => words.keyboard,
+            Button::Main => words.open_main,
             Button::Home => words.home,
             Button::Apps => words.apps,
-            Button::More => words.more,
             Button::Minimize => words.minimize,
             Button::Large if self.is_large() => words.restore,
             Button::Large => words.maximize,
             Button::Close => words.close,
         }
-    }
-
-    /// Whether the island takes a click at this place for itself.
-    pub fn island_covers(&self, at: Point, now: Time) -> bool {
-        self.island.hit(at - self.island_place(now), now).is_some()
     }
 
     /// The phone in a window whose top left corner lies at `origin`. `stage`: with everything around it.
@@ -272,16 +276,15 @@ impl App {
             film: self.film_runs(),
             dim: self.dim.value(now),
             asleep: self.asleep.value(now),
-            letters: if self.small { 0.0 } else { phone.unit.max(theme::island::LEAST_TEXT * self.monitor.scale) },
+            letters: if self.small { 0.0 } else { phone.unit.max(theme::phone::LEAST_TEXT * self.monitor.scale) },
             frame: Some((self.frame, self.framed.value(now))).filter(|f| f.1 > 0.0),
             rim,
             flying,
+            mouth: self.drawer_mouth(&phone) + back,
+            picked: self.picked(),
             flash: self.flash.value(now),
             waiting,
             language: self.env.language,
-            island: self.island.look(now, self.env.motion),
-            island_scale: phone.unit / self.resting_phone().unit,
-            island_at: self.island_place(now) + back,
             dots: [dot(&self.dots[0]), dot(&self.dots[1])],
             stage: stage.then(|| self.seen.value(now)),
         }
@@ -298,16 +301,26 @@ impl App {
 
     fn shadow_look(&self, origin: Point, now: Time) -> ShadowLook {
         let back = point(-origin.x, -origin.y);
-        let bar = self.bar_now(now);
-        let bar = Bar { body: bar.body.moved(back), ..bar };
-        let seen = self.bar.value(now);
-        ShadowLook { phone: self.phone_now(now).moved(back), bar: (seen > 0.0).then_some((bar, self.env.surface, seen)) }
+        let bar = self.bar_now(now).moved(back);
+        let bar = (self.bar.value(now) > 0.0).then(|| Tab { at: bar.whole(), round: bar.corners(), k: bar.k, shadow: theme::bar::SHADOW });
+        let body = self.drawer_body(now);
+        let drawer = self.drawer_window(now).and_then(|_| self.drawer.look(point(body.x, body.y) + back, self.env.surface, false, now, false));
+        let drawer = drawer.map(|look| {
+            let (at, round) = look.shape();
+            Tab { at, round, k: self.drawer_fit().k, shadow: theme::drawer::SHADOW }
+        });
+        ShadowLook { phone: self.phone_now(now).moved(back), surface: self.env.surface, beside: bar.into_iter().chain(drawer).collect() }
+    }
+
+    fn drawer_look(&self, origin: Point, now: Time) -> Option<drawer::Look> {
+        let body = self.drawer_body(now);
+        self.drawer.look(point(body.x - origin.x, body.y - origin.y), self.env.surface, self.env.glass, now, self.env.motion)
     }
 
     fn bar_look(&self, origin: Point, now: Time) -> BarLook {
         let bar = self.bar_now(now);
         BarLook {
-            bar: Bar { body: bar.body.moved(point(-origin.x, -origin.y)), ..bar },
+            bar: bar.moved(point(-origin.x, -origin.y)),
             surface: self.env.surface,
             glass: self.env.glass,
             lit: bar::Lit { glow: self.glow.map(|g| g.value(now)), pressed: self.pressed_button(), large: self.is_large() },
@@ -319,17 +332,8 @@ impl Look {
     pub fn draw(&self, canvas: &Canvas, picture: &Picture) -> Result<()> {
         match self {
             Look::Phone(look) => draw_phone(canvas, look, picture),
-            Look::Shadow(ShadowLook { phone, bar: None }) => phone::shadow(canvas, phone, 1.0),
-            Look::Shadow(ShadowLook { phone, bar: Some((bar, surface, seen)) }) => {
-                let shadows = |c: &Canvas| {
-                    phone::shadow(c, phone, 1.0)?;
-                    bar::shadow(c, bar, surface, *seen)
-                };
-                // Glass in the sun is brighter than the shadow around it.
-                let under = rounded(bar.body, theme::bar::CORNER * bar.scale);
-                canvas.group(Group { clip: Some(&under), outside: true, ..Default::default() }, shadows)?;
-                canvas.group(Group { clip: Some(&under), opacity: 1.0 - seen, ..Default::default() }, |c| phone::shadow(c, phone, 1.0))
-            }
+            Look::Shadow(look) => look.draw(canvas, &look.beside),
+            Look::Drawer(look) => drawer::draw(canvas, look),
             Look::Bar(look) => bar::draw(canvas, &look.bar, &look.surface, look.glass, look.lit),
             Look::Menu(look) => menu::draw(canvas, &look.menu, look.origin, &look.surface, look.glass),
             Look::Floor(look) => look.cards.iter().try_for_each(|(body, seen)| card::shadow(canvas, *body, look.scale, &look.surface, *seen)),
@@ -343,10 +347,12 @@ impl Look {
         if let Look::Phone(look) = self { Some(look.picture) } else { None }
     }
 
-    /// Where the blurred desktop shines through: a rectangle in the window and the radius of its corners.
+    /// Where the blurred desktop shines through: a rectangle in the window and the radius of its corners. Those behind the
+    /// phone are round as well, which nobody sees.
     pub fn glass(&self) -> Option<(Rect, f32)> {
         match self {
-            Look::Bar(look) if look.glass => Some((look.bar.body, theme::bar::CORNER * look.bar.scale)),
+            Look::Drawer(look) if look.glass => Some((look.shape().0, look.corner)),
+            Look::Bar(look) if look.glass => Some((look.bar.whole(), look.bar.corners()[0])),
             Look::Menu(look) if look.glass => {
                 let back = point(-look.origin.x, -look.origin.y);
                 Some((look.menu.sheet.moved(back), theme::menu::CORNER * look.menu.scale))
@@ -358,13 +364,25 @@ impl Look {
     }
 }
 
+impl ShadowLook {
+    /// Glass in the sun is brighter than the shadow around it, so below it there is none.
+    fn draw(&self, canvas: &Canvas, beside: &[Tab]) -> Result<()> {
+        if let [first, rest @ ..] = beside {
+            let under = corners(first.at, first.round);
+            return canvas.group(Group { clip: Some(&under), outside: true, ..Default::default() }, |c| self.draw(c, rest));
+        }
+        phone::shadow(canvas, &self.phone, 1.0)?;
+        self.beside.iter().try_for_each(|tab| bar::shadow(canvas, tab.at, tab.round, tab.k, &self.surface, tab.shadow))
+    }
+}
+
 fn draw_phone(canvas: &Canvas, look: &PhoneLook, picture: &Picture) -> Result<()> {
     let opacity = look.stage.unwrap_or(1.0);
     canvas.group(Group { opacity, ..Default::default() }, |c| {
         if look.stage.is_some() {
             phone::shadow(c, &look.phone, 1.0)?;
         }
-        phone::body(c, &look.phone)?;
+        phone::ground(c, &look.phone)?;
         if let Some(waiting) = &look.waiting {
             waiting::draw(c, &look.phone, waiting, look.language.words(), 1.0)?;
         }
@@ -385,13 +403,15 @@ fn draw_phone(canvas: &Canvas, look: &PhoneLook, picture: &Picture) -> Result<()
             rim(c, &look.phone, look.rim)?;
         }
         if let Some((flying, way)) = &look.flying {
-            fly(c, &look.phone, flying, *way, look.island_at)?;
+            fly(c, &look.phone, flying, *way, look.mouth)?;
+        }
+        if let Some(picked) = look.picked {
+            pick(c, &look.phone, picked)?;
         }
         if look.flash > 0.0 {
             c.fill(&rounded(look.phone.screen, look.phone.corner()), theme::phone::FLASH.alpha(look.flash))?;
         }
-        let island = Group { scale: look.island_scale, around: look.island_at, ..Default::default() };
-        c.group(island, |c| island::draw(c, &look.island, look.island_at))
+        phone::edge(c, &look.phone)
     })
 }
 
@@ -405,11 +425,10 @@ fn rim(c: &Canvas, phone: &Phone, there: f32) -> Result<()> {
     })
 }
 
-/// Files leave the hand, rise in a bow and vanish in the island, which goes on from there. `way`: from 0 to 1.
-fn fly(c: &Canvas, phone: &Phone, flying: &Flying, way: f32, island: Point) -> Result<()> {
+/// Files leave the hand and vanish in a bow behind the edge where the drawer is, which goes on from there. `way`: from 0 to 1.
+fn fly(c: &Canvas, phone: &Phone, flying: &Flying, way: f32, to: Point) -> Result<()> {
     let (s, u) = (phone.screen, phone.unit);
     let from = point(s.x + flying.from.x * s.w, s.y + flying.from.y * s.h);
-    let to = island + point(0.0, files::END * u);
     let way = way * way * (3.0 - 2.0 * way);
     let at = point(from.x + (to.x - from.x) * way * way, from.y + (to.y - from.y) * way);
     let size = u * (1.0 - motion::FLIES_SMALLER * way);
@@ -453,6 +472,19 @@ fn frame(c: &Canvas, phone: &Phone, [left, top, right, bottom]: [f32; 4], there:
             c.fill(&screen, t::BESIDE)?;
             c.blurred(t::GLOW_BLUR * u, |c| c.stroke(&shape, t::GLOW * u, t::GLOW_COLOR))
         })?;
+        c.stroke(&shape, t::LINE * u, t::LINE_COLOR)
+    })
+}
+
+/// The frame that a person draws. What is beside it steps back.
+fn pick(c: &Canvas, phone: &Phone, [a, b]: [Spot; 2]) -> Result<()> {
+    use theme::pick as t;
+    let (s, u) = (phone.screen, phone.unit);
+    let (x, y) = (s.x + a.x.min(b.x) * s.w, s.y + a.y.min(b.y) * s.h);
+    let shape = rounded(rect(x, y, (a.x - b.x).abs() * s.w, (a.y - b.y).abs() * s.h), t::CORNER * u);
+    let screen = rounded(s, phone.corner());
+    c.group(Group { clip: Some(&screen), ..Default::default() }, |c| {
+        c.group(Group { clip: Some(&shape), outside: true, ..Default::default() }, |c| c.fill(&screen, t::BESIDE))?;
         c.stroke(&shape, t::LINE * u, t::LINE_COLOR)
     })
 }

@@ -322,7 +322,7 @@ fn nothing_stays_pressed_when_the_program_dies() {
 #[test]
 fn a_picture_that_stands_still_costs_nothing() {
     let mut program = Program::ready(DESK);
-    // The island says for a moment that the iPhone is there, and the bar shows itself.
+    // The drawer says for a moment that the iPhone is there, and the bar shows itself.
     let settled = Instant::now() + Duration::from_secs(6);
     program.until("everything rests", |_| Instant::now() > settled);
     let before = program.processor_time();
@@ -336,7 +336,7 @@ fn a_picture_that_stands_still_costs_nothing() {
 fn the_program_never_takes_the_keyboard_from_the_person_in_tests() {
     let mut program = Program::ready(DESK);
     let all = |p: &Program| ["MirrorHand", "MirrorHandPart", "MirrorHandArrival", "MirrorHandCorner"].map(|class| p.windows(class)).concat();
-    program.until("windows exist", |p| all(p).len() == 9);
+    program.until("windows exist", |p| all(p).len() == 10);
     let front = unsafe { GetForegroundWindow() };
     let ours = all(&program);
     assert!(!ours.contains(&front));

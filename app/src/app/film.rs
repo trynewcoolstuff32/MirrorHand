@@ -5,8 +5,8 @@
 
 use super::App;
 use crate::anim::Time;
+use crate::drawer::{Notice, Press};
 use crate::geometry::{Point, Rect};
-use crate::island::{Notice, Press};
 use crate::phone::contained;
 use crate::theme::motion;
 use crate::touch::Spot;
@@ -138,8 +138,8 @@ impl App {
         self.hand.lift(now);
         self.center = back.unwrap_or(self.center);
         if back.is_none() || self.small {
-            let body = self.resting_phone().body;
-            self.place(crate::place::resized(self.now_body(now), body.w, body.h, &self.monitor));
+            let body = self.resting_phone().screen;
+            self.place(crate::place::resized(self.now_screen(now), body.w, body.h, &self.monitor));
         }
         self.settle(now, self.feel(motion::RESIZE));
     }

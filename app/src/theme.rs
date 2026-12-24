@@ -12,7 +12,7 @@ use crate::text::{Font, Weight};
 pub const BLACK: Color = rgb(0x000000);
 pub const WHITE: Color = rgb(0xFFFFFF);
 
-/// What the island and the card above the clock say with colour.
+/// What the drawer and the card above the clock say with colour.
 pub const READY: Color = rgb(0x32D74B);
 pub const WORKING: Color = rgb(0x0A84FF);
 pub const ASKING: Color = rgb(0xFF9F0A);
@@ -210,7 +210,7 @@ pub mod motion {
     pub const DOT_FROM: f32 = 0.6;
     pub const DOT_SPREADS: f32 = 0.45;
 
-    /// Files are held over the phone, and fly into the island. On the way they lose so much of their size, and at this
+    /// Files are held over the phone, and fly into the drawer. On the way they lose so much of their size, and at this
     /// part of the way they begin to vanish.
     pub const HELD_IN: f32 = 0.12;
     pub const HELD_OUT: f32 = 0.2;
@@ -220,16 +220,12 @@ pub mod motion {
     /// How much has arrived moves on.
     pub const PART: f32 = 0.15;
 
-    pub const ISLAND_GROWS: Feel = Feel { response: 0.46, damping: 0.70 };
-    pub const ISLAND_SHRINKS: Feel = Feel { response: 0.36, damping: 0.92 };
-    pub const ISLAND_IN: f32 = 0.22;
+    /// The drawer gets another size. It has no end that swings.
+    pub const DRAWER: Feel = Feel { response: 0.36, damping: 0.90 };
     /// Its new text replaces the old one: the old one is gone at 1 / LEAVES of the time, the new one begins at ARRIVES.
-    pub const ISLAND_TEXT: f32 = 0.34;
-    pub const ISLAND_LEAVES: f32 = 2.4;
-    pub const ISLAND_ARRIVES: f32 = 0.25;
-    /// Its text comes out of a blur and grows by so much.
-    pub const ISLAND_TEXT_GROWS: f32 = 0.08;
-    pub const ISLAND_TEXT_BLUR: f32 = 5.0;
+    pub const DRAWER_TEXT: f32 = 0.30;
+    pub const DRAWER_LEAVES: f32 = 2.4;
+    pub const DRAWER_ARRIVES: f32 = 0.25;
     /// Speed of its marks: the wave while an AI works, the ring while the connection is looked for or something is sent.
     pub const WAVE: f32 = 1.15;
     pub const SEARCH: f32 = 0.55;
@@ -321,15 +317,17 @@ pub mod phone {
     use super::{BLACK, Color, Shadow, WHITE};
 
     pub const SCREEN: f32 = 362.25;
-    pub const EDGE: f32 = 6.25;
     /// Radius of the screen's corners. iPhones with a home button have square screens; there it is small.
     pub const CORNER: f32 = 37.0;
     pub const CORNER_SQUARE: f32 = 12.0;
 
-    pub const BODY: Color = BLACK;
-    /// The line that keeps the body visible in front of a black desktop.
-    pub const LINE: f32 = 0.9;
-    pub const LINE_COLOR: Color = WHITE.alpha(0.13);
+    /// Behind a picture that does not fill it.
+    pub const GROUND: Color = BLACK;
+    /// The fine bright line at its edge, which keeps it visible in front of a black desktop.
+    pub const LINE: f32 = 1.0;
+    pub const LINE_COLOR: Color = WHITE.alpha(0.30);
+    /// The least scaling of the text on it, in parts of the monitor's.
+    pub const LEAST_TEXT: f32 = 0.8;
 
     /// Two shadows as in daylight.
     pub const SHADOWS: [Shadow; 2] = [Shadow { blur: 14.0, down: 12.0, dark: 0.45 }, Shadow { blur: 30.0, down: 12.0, dark: 0.27 }];
@@ -356,7 +354,7 @@ pub mod touch {
     pub const EDGE_COLOR: Color = BLACK.alpha(0.16);
 }
 
-/// Files over the phone: the blue edge, and the sheets of paper that fly into the island. In units of the phone.
+/// Files over the phone: the blue edge, and the sheets of paper that fly into the drawer. In units of the phone.
 pub mod files {
     use super::{BLACK, Color, Font, Point, Shadow, WHITE, WORKING, Weight, point};
 
@@ -387,8 +385,6 @@ pub mod files {
     pub const KIND_DOWN: f32 = 0.52;
     pub const KIND_BEYOND: f32 = 6.0;
     pub const KIND_HIGH: f32 = 20.0;
-    /// They end so far below the upper edge of the island.
-    pub const END: f32 = 16.0;
 }
 
 /// Around what an AI wants to press, in units of the phone.
@@ -406,48 +402,37 @@ pub mod frame {
     pub const BESIDE: Color = BLACK.alpha(0.38);
 }
 
-/// The bar above the phone.
+/// The bar above the phone, as wide as it is. Its sizes shrink with a small phone.
 pub mod bar {
-    use super::{Font, Shadow, Weight};
+    use super::Shadow;
 
-    pub const HEIGHT: f32 = 44.0;
-    pub const CORNER: f32 = 18.0;
-    /// Between the bar and the phone.
-    pub const GAP: f32 = 4.5;
-    /// How much narrower than the phone, on each side, and its largest width.
-    pub const NARROWER: f32 = 9.0;
-    pub const WIDEST: f32 = 420.0;
-    pub const SHADOW: Shadow = Shadow { blur: 7.0, down: 6.0, dark: 1.0 };
+    pub const HEIGHT: f32 = 40.0;
+    /// Its upper corners, in units of the phone. It goes on behind the phone as far as that one's corners reach.
+    pub const CORNER: f32 = 28.0;
+    /// A phone that is narrower than this makes everything in the bar smaller.
+    pub const FITS: f32 = 287.0;
+    pub const SHADOW: Shadow = Shadow { blur: 7.0, down: 6.0, dark: 0.8 };
+    /// It comes out from behind the phone, and is there as a whole after this part of the way.
+    pub const THERE: f32 = 0.35;
 
-    /// A finger needs this much room, in both directions.
-    pub const REACH: f32 = 44.0;
-    /// The buttons of the window stand a little closer, as people know them.
-    pub const WINDOW: f32 = 40.0;
-    /// After the last button, and between the two groups.
-    pub const END: f32 = 6.0;
-    pub const GROUPS: f32 = 6.0;
-    /// How much smaller the light is than the room of the button, and its corners.
-    pub const LIGHT_SMALLER: f32 = 6.0;
-    pub const LIGHT_CORNER: f32 = 12.0;
+    /// The middle of the first button on the left and of the last on the right, and from one to the next.
+    pub const LEFT: f32 = 33.0;
+    pub const RIGHT: f32 = 34.0;
+    pub const NEXT: f32 = 41.0;
+    /// The light on a button.
+    pub const LIGHT: f32 = 34.0;
+    pub const LIGHT_CORNER: f32 = 10.0;
 
-    /// The logo, where its middle is, and how much room it needs. Then the name.
     pub const MARK: f32 = 20.0;
-    pub const MARK_AT: f32 = 30.5;
-    pub const MARK_ROOM: f32 = 42.0;
-    pub const NAME: Font = Font(19.0, Weight::Semibold);
-    pub const NAME_AT: f32 = 51.0;
-
-    pub const KEYBOARD: f32 = 23.0;
-    pub const HOME: f32 = 22.0;
-    pub const APPS: f32 = 21.0;
-    pub const MORE: f32 = 21.0;
+    pub const HOME: f32 = 19.0;
+    pub const APPS: f32 = 20.0;
     /// Minimize, maximize and close: large enough to read, thin as in every title bar.
     pub const TITLE: f32 = 11.0;
     /// Between a button and its name.
     pub const TIP: f32 = 6.0;
 }
 
-/// The menu of «…» and of the symbol next to the clock.
+/// The menu of the drawer and of the symbol next to the clock.
 pub mod menu {
     use super::{Color, Font, Shadow, WHITE, WORKING, Weight};
 
@@ -483,101 +468,130 @@ pub mod menu {
     pub const LINE_INK: f32 = 0.13;
 }
 
-/// The Dynamic Island. At rest it is measured in units of the phone, with text in units of the text.
-pub mod island {
-    use super::{BLACK, Color, Font, Point, Shadow, WHITE, Weight, point};
+/// The drawer at the side of the phone. Sizes are those of the design, and all of them grow together with the phone, but
+/// not as far: next to a small phone it stays readable.
+pub mod drawer {
+    use super::{Font, Point, Shadow, Weight, point};
 
-    pub const PILL: Point = point(96.75, 28.0);
-    pub const TOP: f32 = 10.75;
-    pub const GROUND: Color = BLACK;
-    pub const LINE_COLOR: Color = WHITE.alpha(0.10);
-    pub const SHADOW: Shadow = Shadow { blur: 9.0, down: 4.0, dark: 0.35 };
-    /// What it leaves free of the screen's width, and the least scaling of its text, in parts of the monitor's.
-    pub const BESIDE: f32 = 20.0;
-    pub const LEAST_TEXT: f32 = 0.8;
-    /// Between it and what a question is about.
-    pub const BELOW: f32 = 14.0;
-    /// In the mini window only the mark fits: its size in parts of the height.
-    pub const TINY_MARK: f32 = 0.62;
+    /// How large one unit is, in parts of the phone's, and at least and at most in parts of the monitor's scaling.
+    pub const UNIT: f32 = 1.15;
+    pub const LEAST: f32 = 0.9;
+    pub const MOST: f32 = 1.25;
+    /// Its middle, in parts of the picture's height.
+    pub const MIDDLE: f32 = 0.48;
+    /// It goes on so far behind the phone, whose corners are round.
+    pub const BEHIND: f32 = 48.0;
+    pub const SHADOW: Shadow = Shadow { blur: 9.0, down: 6.0, dark: 0.8 };
 
-    /// One line: height, where its mark and its text are, and what follows the text.
-    pub const HEIGHT: f32 = 37.0;
-    pub const MARK: f32 = 18.0;
-    pub const MARK_AT: f32 = 22.5;
-    pub const TEXT_AT: f32 = 40.0;
-    pub const END: f32 = 16.0;
+    /// Closed: its size, its corners and the arrow on it, and the dot if something is missing.
+    pub const GRIP: Point = point(22.5, 47.0);
+    pub const GRIP_CORNER: f32 = 12.0;
+    pub const GRIP_SIGN: f32 = 10.0;
+    pub const GRIP_INK: f32 = 0.72;
+    pub const ALERT: f32 = 2.8;
+    pub const ALERT_DOWN: f32 = 10.0;
+
+    /// Symbols only: how wide it is, where the first one is, and from one to the next.
+    pub const RAIL: f32 = 43.0;
+    pub const RAIL_END: f32 = 33.75;
+    pub const RAIL_STEP: f32 = 42.5;
+    pub const RAIL_LIGHT: f32 = 35.0;
+
+    /// With names, from this width on that a hand has pulled out.
+    pub const TOOLS: f32 = 225.0;
+    pub const NAMES_FROM: f32 = 110.0;
+    pub const CORNER: f32 = 17.0;
+    pub const CORNER_LARGE: f32 = 20.0;
+    /// Free room beside the phone, and at the outer edge, where the handle is.
+    pub const INNER: f32 = 12.0;
+    pub const HANDLE: f32 = 19.0;
+    pub const HANDLE_NARROW: f32 = 8.0;
+    /// Its two lines: where they are in that room, the distance between them, and how wide, high and strong they are.
+    pub const HANDLE_AT: f32 = 0.55;
+    pub const HANDLE_GAP: f32 = 5.0;
+    pub const HANDLE_LINE: f32 = 1.4;
+    pub const HANDLE_HIGH: f32 = 19.0;
+    pub const HANDLE_INK: f32 = 0.34;
+    pub const HANDLE_LIT: f32 = 0.7;
+
+    pub const HEAD: f32 = 40.0;
+    pub const HEAD_AT: f32 = 8.0;
+    pub const HEAD_SIGN: f32 = 11.0;
+    pub const HEAD_SIGN_AT: f32 = 12.0;
+    /// How full the battery is, or that only the picture is there.
+    pub const STATE: Font = Font(12.5, Weight::Regular);
+    pub const STATE_BEFORE: f32 = 4.0;
+    pub const ROW: f32 = 32.5;
+    pub const ROW_GAP: f32 = 2.7;
+    /// Before the first row and after the last one, up to the line.
+    pub const ROWS_AFTER: f32 = 2.75;
+    pub const BELOW: f32 = 12.0;
+
+    /// What the iPhone plays, with its three buttons.
+    pub const SONG_HIGH: f32 = 46.0;
+    pub const SONG_LINE: f32 = 17.0;
+    pub const SONG_AT: f32 = 8.0;
+    pub const SONG: Font = Font(13.5, Weight::Medium);
+    pub const ARTIST: Font = Font(12.5, Weight::Regular);
+    pub const SONG_SIGN: f32 = 28.0;
+    pub const PLAY: f32 = 15.0;
+    pub const SKIP: f32 = 15.0;
+
+    /// What it says by itself: how wide it is then and how high at least, where the mark and the text are.
+    pub const SAYS: f32 = 262.0;
+    pub const NOTE: f32 = 50.0;
+    pub const NOTE_MARK: f32 = 19.0;
+    pub const NOTE_MARK_AT: f32 = 13.0;
+    pub const NOTE_TEXT: f32 = 30.0;
+    pub const NOTE_LINE: f32 = 19.0;
+    pub const NOTE_ABOVE: f32 = 8.0;
+    pub const NOTE_GAP: f32 = 8.0;
     pub const NAME: Font = Font(14.5, Weight::Semibold);
-    pub const DOES: Font = Font(14.5, Weight::Regular);
-    pub const DOES_INK: f32 = 0.78;
-    /// Between the two, the least room for the second, and how much of the line the name gets at most.
-    pub const DOES_AFTER: f32 = 4.5;
-    pub const DOES_LEAST: f32 = 30.0;
-    pub const NAME_MOST: f32 = 0.6;
+    pub const DOES: Font = Font(13.5, Weight::Regular);
+    /// A button there, and a symbol that can be pressed.
+    pub const NOTE_BUTTON: f32 = 29.0;
+    pub const NOTE_BUTTON_AROUND: f32 = 13.0;
+    pub const SIGN: f32 = 28.0;
+    pub const NOTE_SIGN: f32 = 12.0;
+    /// The dot of something that is missing, in parts of the mark.
+    pub const DOT: f32 = 0.22;
 
-    /// A button at the end of a line.
-    pub const BUTTON: f32 = 26.0;
-    pub const BUTTON_AFTER: f32 = 11.0;
-    pub const BUTTON_TEXT: Font = Font(13.0, Weight::Semibold);
-    pub const BUTTON_AROUND: f32 = 22.0;
-
-    /// A sentence of up to two lines.
-    pub const HINT: Font = Font(14.0, Weight::Medium);
-    pub const HINT_INK: f32 = 0.92;
-    pub const HINT_AT: f32 = 48.0;
-    pub const HINT_EDGE: f32 = 13.0;
-    pub const HINT_END: f32 = 20.0;
-    pub const HINT_ABOVE: f32 = 9.5;
-    pub const HINT_CORNER: f32 = 27.0;
-    pub const HINT_MARK: f32 = 20.0;
-    pub const HINT_MARK_AT: f32 = 27.0;
-
-    /// A question with two answers.
-    pub const CARD: f32 = 338.0;
-    pub const CARD_CORNER: f32 = 32.0;
-    pub const CARD_LEFT: f32 = 58.0;
-    pub const CARD_RIGHT: f32 = 18.0;
-    pub const CARD_TOP: f32 = 14.0;
-    pub const CARD_MARK: f32 = 32.0;
-    pub const CARD_MARK_AT: Point = point(16.0, 2.0);
-    pub const WHO: Font = Font(13.0, Weight::Medium);
-    pub const WHO_INK: f32 = 0.62;
-    pub const WHO_HIGH: f32 = 17.0;
-    pub const QUESTION: Font = Font(15.5, Weight::Semibold);
-    pub const QUESTION_DOWN: f32 = 19.0;
-    pub const QUESTION_LINES: f32 = 3.0;
-    pub const ANSWERS_AFTER: f32 = 14.0;
-    pub const ANSWERS_EDGE: f32 = 13.0;
+    /// A question, which is the widest of all.
+    pub const ASKS: f32 = 293.0;
+    /// So much of the monitor stays free for it beside the phone.
+    pub const ROOM: f32 = ASKS * MOST;
+    pub const ASK_SIDE: f32 = 21.0;
+    pub const ASK_END: f32 = 27.0;
+    pub const ASK_MARK: f32 = 25.0;
+    pub const ASK_TEXT: f32 = 44.0;
+    pub const ASK_TITLE: f32 = 32.0;
+    pub const TITLE: Font = Font(19.0, Weight::Semibold);
+    pub const TITLE_HIGH: f32 = 25.0;
+    pub const WHO: Font = Font(12.5, Weight::Regular);
+    pub const WHO_HIGH: f32 = 16.0;
+    pub const ASK_LINE: f32 = 12.0;
     pub const ANSWERS_GAP: f32 = 9.0;
-    pub const ANSWER: f32 = 38.0;
-    pub const ANSWER_TEXT: Font = Font(15.0, Weight::Semibold);
+    pub const ASK_BELOW: f32 = 19.0;
+    /// Beside a text that goes on.
+    pub const SCROLL: f32 = 3.0;
+    pub const SCROLL_AT: f32 = 7.0;
+    pub const SCROLL_LEAST: f32 = 18.0;
 
-    /// At rest, when something is missing: a dot, in units of the phone, and where text is large enough, a word.
-    pub const ALERT: Font = Font(12.0, Weight::Semibold);
-    pub const ALERT_INK: f32 = 0.92;
-    pub const ALERT_AT: f32 = 12.0;
-    pub const ALERT_DOT: f32 = 2.8;
-    pub const ALERT_DOT_AT: f32 = 2.6;
-    /// Its text is at most so much larger than the phone.
-    pub const ALERT_MOST: f32 = 1.2;
+    /// The offer to use the mouse.
+    pub const OFFERS: f32 = 223.0;
+    pub const OFFER_SIDE: f32 = 20.0;
+    pub const OFFER_TOP: f32 = 18.0;
+    pub const OFFER_AFTER: f32 = 6.0;
+}
 
-    /// Marks in parts of their room: check, person, ring, dot, and the question mark at the size of 32.
-    pub const CHECK: f32 = 0.92;
-    pub const PERSON: f32 = 0.86;
-    pub const RING: f32 = 0.92;
-    pub const DOT: f32 = 0.25;
-    pub const ASKS: Font = Font(20.0, Weight::Semibold);
-    pub const ASKS_IN: f32 = 32.0;
-    pub const PAUSE: f32 = 0.40;
-    pub const CROSS: f32 = 0.34;
+/// The frame that a person draws around a text, in units of the phone.
+pub mod pick {
+    use super::{BLACK, Color, WHITE};
 
-    /// Buttons: plain ones, those in the colour of the mark, and how much brighter they are pressed and under the mouse.
-    pub const PLAIN: f32 = 0.17;
-    pub const TINTED: f32 = 0.34;
-    pub const TINTED_WHITER: f32 = 0.15;
-    pub const TINTED_LIGHT: f32 = 1.5;
-    pub const YES_LIGHT: f32 = 1.6;
-    pub const PRESSED: f32 = 0.14;
-    pub const HOVER: f32 = 0.07;
+    pub const LINE: f32 = 1.6;
+    pub const LINE_COLOR: Color = WHITE;
+    pub const CORNER: f32 = 4.0;
+    pub const BESIDE: Color = BLACK.alpha(0.32);
 }
 
 /// The card above the clock, and what both cards there have in common.

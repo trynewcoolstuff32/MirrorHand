@@ -20,6 +20,7 @@ mod card;
 mod connect;
 mod content;
 mod control;
+mod drawer;
 mod exchange;
 mod film;
 mod frames;

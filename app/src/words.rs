@@ -30,14 +30,14 @@ impl Language {
 /// `{}` stands for a name.
 #[derive(Debug)]
 pub struct Words {
-    // Dynamic Island
+    // What the drawer says
     pub connected: &'static str,
     pub interrupted: &'static str,
     /// Said by the phone itself, with a second line on what to do.
     pub locked: (&'static str, &'static str),
     pub no_bluetooth: &'static str,
     pub no_control: &'static str,
-    /// Said when somebody touches the picture without Bluetooth, and all the time in the pill.
+    /// Said when somebody touches the picture without Bluetooth, and all the time in the drawer.
     pub no_touch: &'static str,
     pub only_picture: &'static str,
     /// The connection broke before the answer to a command came.
@@ -177,6 +177,25 @@ pub struct Words {
     /// The only words outside of the window, when there is none.
     pub cannot_start: &'static str,
     pub ctrl: &'static str,
+    /// The title of the drawer beside the phone, and its tools.
+    pub tools: &'static str,
+    pub copy_text: &'static str,
+    pub tool_files: &'static str,
+    pub tool_skills: &'static str,
+    pub previous: &'static str,
+    pub play: &'static str,
+    pub next: &'static str,
+    /// The person marks a text on the picture. What became of it.
+    pub pick: &'static str,
+    pub text_copied: &'static str,
+    pub no_text: &'static str,
+    /// Before the name of the person who gets a message.
+    pub to: &'static str,
+    /// The picture is there for the first time.
+    pub picture_on: &'static str,
+    pub use_mouse: &'static str,
+    pub set_up: &'static str,
+    pub later: &'static str,
     pub main_window: &'static Home,
 }
 
@@ -307,12 +326,27 @@ static DEUTSCH: Words = Words {
     open: "Öffnen",
     reveal: "Im Ordner zeigen",
     close: "Schliessen",
-    photo: "Bildschirmfoto",
+    photo: "Screenshot",
     shift: "Umschalt",
     space: "Leertaste",
     now_connected: "{} ist jetzt verbunden",
     cannot_start: "MirrorHand kann nicht starten.",
     ctrl: "Strg",
+    tools: "Werkzeuge",
+    copy_text: "Text kopieren",
+    tool_files: "Dateien",
+    tool_skills: "Skills",
+    previous: "Vorheriger Titel",
+    play: "Wiedergabe",
+    next: "Nächster Titel",
+    pick: "Zieh einen Rahmen um den Text.",
+    text_copied: "Text kopiert",
+    no_text: "Hier ist kein Text",
+    to: "An",
+    picture_on: "Bild verbunden",
+    use_mouse: "Möchtest du dein iPhone mit der Maus bedienen?",
+    set_up: "Einrichten",
+    later: "Später",
     main_window: &HAUPTFENSTER,
 };
 
@@ -448,6 +482,21 @@ static ENGLISH: Words = Words {
     now_connected: "{} is now connected",
     cannot_start: "MirrorHand cannot start.",
     ctrl: "Ctrl",
+    tools: "Tools",
+    copy_text: "Copy Text",
+    tool_files: "Files",
+    tool_skills: "Skills",
+    previous: "Previous Title",
+    play: "Play or Pause",
+    next: "Next Title",
+    pick: "Draw a frame around the text.",
+    text_copied: "Text copied",
+    no_text: "There is no text here",
+    to: "To",
+    picture_on: "Picture Connected",
+    use_mouse: "Would you like to use your iPhone with the mouse?",
+    set_up: "Set Up",
+    later: "Later",
     main_window: &MAIN_WINDOW,
 };
 

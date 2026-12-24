@@ -3,8 +3,8 @@
 
 use crate::geometry::{Point, Rect, point, rect};
 use crate::phone::Phone;
-use crate::theme::bar;
 use crate::theme::place::{REST, STEPS};
+use crate::theme::{bar, drawer};
 
 /// From how far an edge of the monitor draws the phone to itself.
 const PULL: f32 = 20.0;
@@ -33,11 +33,11 @@ pub fn monitor(monitors: &[Monitor], at: Point) -> Monitor {
     nearest.copied().unwrap_or(Monitor { bounds: rect(0.0, 0.0, 1920.0, 1080.0), work: rect(0.0, 0.0, 1920.0, 1040.0), scale: 1.0 })
 }
 
-/// Pixels per unit of the phone: the wanted size, or the largest that fits with the bar above it.
+/// Pixels per unit of the phone: the wanted size, or the largest that fits with the bar above and the drawer beside it.
 pub fn unit(picture: (u32, u32), size: f32, monitor: &Monitor) -> f32 {
-    let one = Phone::new(picture, 1.0).body;
-    let high = monitor.work.h - (bar::HEIGHT + bar::GAP + 2.0 * REST) * monitor.scale;
-    let wide = monitor.work.w - 2.0 * REST * monitor.scale;
+    let one = Phone::new(picture, 1.0).screen;
+    let high = monitor.work.h - (bar::HEIGHT + 2.0 * REST) * monitor.scale;
+    let wide = monitor.work.w - (drawer::ROOM + 2.0 * REST) * monitor.scale;
     (size * monitor.scale).min(high / one.h).min(wide / one.w).max(0.1)
 }
 
@@ -48,15 +48,28 @@ pub fn largest(picture: (u32, u32), monitor: &Monitor) -> f32 {
 
 /// Room above the phone for the bar.
 fn above(monitor: &Monitor) -> f32 {
-    ((bar::HEIGHT + bar::GAP) * monitor.scale).ceil()
+    (bar::HEIGHT * monitor.scale).ceil()
 }
 
-/// Moves the phone so far that all of it is on the monitor.
+/// Moves the phone so far that its drawer has room on one side. It has already nearly everywhere: only a phone on its
+/// side, or a narrow monitor, leaves too little on both.
+pub fn with_room(body: Rect, monitor: &Monitor) -> Rect {
+    let (work, room) = (monitor.work, drawer::ROOM * monitor.scale);
+    let (left, right) = (body.x - work.x, work.right() - body.right());
+    let x = match () {
+        () if left.max(right) >= room => body.x,
+        () if right >= left => (work.right() - room - body.w).max(work.x),
+        () => (work.x + room).min(work.right() - body.w),
+    };
+    rect(x.round(), body.y, body.w, body.h)
+}
+
+/// Moves the phone so far that all of it is on the monitor, and its drawer too.
 pub fn inside(body: Rect, monitor: &Monitor) -> Rect {
     let (work, top) = (monitor.work, above(monitor));
     let x = body.x.min(work.right() - body.w).max(work.x);
     let y = body.y.min(work.bottom() - body.h).max(work.y + top);
-    rect(x, y, body.w, body.h)
+    with_room(rect(x, y, body.w, body.h), monitor)
 }
 
 /// While a hand moves it, the phone may hang out, but never so far that nobody could get it back.

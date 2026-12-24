@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
-//! The iPhone as an object: black edge, continuous corners, shadow, and the picture inside.
+//! The iPhone as an object: its picture with continuous corners, a fine bright edge and a shadow. No case is drawn
+//! around it.
 //!
 //! Sizes come from the design picture. `unit` says how many pixels one of its units is.
 
@@ -21,7 +22,6 @@ pub const MARGIN: f32 = 24.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Phone {
-    pub body: Rect,
     pub screen: Rect,
     pub unit: f32,
     /// Tall enough to have a cut-out at the top instead of a home button.
@@ -31,10 +31,8 @@ pub struct Phone {
 impl Phone {
     /// In whole pixels with the top left corner at 0, 0. `picture` is the size of the mirrored picture.
     pub fn new(picture: (u32, u32), unit: f32) -> Phone {
-        let edge = (t::EDGE * unit).round().max(1.0);
         let (w, h) = Phone::screen_size(picture, unit);
-        let (w, h) = (w.round(), h.round());
-        Phone { body: rect(0.0, 0.0, w + 2.0 * edge, h + 2.0 * edge), screen: rect(edge, edge, w, h), unit, tall: is_tall(picture) }
+        Phone { screen: rect(0.0, 0.0, w.round(), h.round()), unit, tall: is_tall(picture) }
     }
 
     fn screen_size((w, h): (u32, u32), unit: f32) -> (f32, f32) {
@@ -44,20 +42,18 @@ impl Phone {
     }
 
     /// What `mixed` needs to change one phone into another.
-    pub fn numbers(&self) -> [f32; 6] {
-        [self.body.x, self.body.y, self.body.w, self.body.h, self.screen.x - self.body.x, self.unit]
+    pub fn numbers(&self) -> [f32; 5] {
+        [self.screen.x, self.screen.y, self.screen.w, self.screen.h, self.unit]
     }
 
     /// A phone on its way from one place or shape to another. With the numbers of a resting one it is that one.
-    pub fn mixed([x, y, w, h, edge, unit]: [f32; 6], tall: bool) -> Phone {
-        let body = rect(x, y, w, h);
-        Phone { body, screen: body.inset(edge), unit, tall }
+    pub fn mixed([x, y, w, h, unit]: [f32; 5], tall: bool) -> Phone {
+        Phone { screen: rect(x, y, w, h), unit, tall }
     }
 
     /// Larger or smaller around its middle.
     pub fn scaled(self, by: f32) -> Phone {
-        let body = Rect::around(self.body.center(), self.body.w * by, self.body.h * by);
-        Phone { body, screen: Rect::around(body.center(), self.screen.w * by, self.screen.h * by), unit: self.unit * by, tall: self.tall }
+        Phone { screen: Rect::around(self.screen.center(), self.screen.w * by, self.screen.h * by), unit: self.unit * by, tall: self.tall }
     }
 
     /// Where on the picture a point lies. Beyond its edges the numbers go on below 0 and above 1.
@@ -71,7 +67,7 @@ impl Phone {
         // How far outside, and on which side.
         let beyond = |v: f32, from: f32, to: f32| if v < from { v - from } else { (v - to).max(0.0) };
         let (dx, dy) = (beyond(at.x, s.x, s.right()), beyond(at.y, s.y, s.bottom()));
-        let margin = (MARGIN * scale).max(s.x - self.body.x);
+        let margin = MARGIN * scale;
         if dx.abs() > margin || dy.abs() > margin {
             return Zone::Outside;
         }
@@ -92,7 +88,7 @@ impl Phone {
         spot(x.clamp(0.0, 1.0), y.clamp(0.0, 1.0))
     }
 
-    /// In the rectangle of the picture, but where its round corner is already the black body.
+    /// In the rectangle of the picture, but beside its round corner.
     fn beyond_corner(&self, at: Point) -> bool {
         let (r, s) = (self.corner(), self.screen);
         let (dx, dy) = (r - (at.x - s.x).min(s.right() - at.x), r - (at.y - s.y).min(s.bottom() - at.y));
@@ -114,7 +110,7 @@ impl Phone {
     }
 
     pub fn moved(self, by: Point) -> Phone {
-        Phone { body: self.body.moved(by), screen: self.screen.moved(by), ..self }
+        Phone { screen: self.screen.moved(by), ..self }
     }
 }
 
@@ -138,18 +134,21 @@ fn is_tall((w, h): (u32, u32)) -> bool {
 pub fn shadow(canvas: &Canvas, phone: &Phone, strength: f32) -> Result<()> {
     let u = phone.unit;
     for shadow in t::SHADOWS {
-        let path = rounded(phone.body.moved(point(0.0, shadow.down * u)), phone.corner() + t::EDGE * u);
+        let path = rounded(phone.screen.moved(point(0.0, shadow.down * u)), phone.corner());
         canvas.blurred(shadow.blur * u, |c| c.fill(&path, t::SHADOW.alpha(shadow.dark * strength)))?;
     }
     Ok(())
 }
 
-/// The black body with a hairline that keeps it visible in front of a black desktop.
-pub fn body(canvas: &Canvas, phone: &Phone) -> Result<()> {
-    let radius = phone.corner() + t::EDGE * phone.unit;
-    canvas.fill(&rounded(phone.body, radius), t::BODY)?;
+/// What is behind the picture until it is there, a trace smaller, so that nothing dark shines out beside it.
+pub fn ground(canvas: &Canvas, phone: &Phone) -> Result<()> {
+    canvas.fill(&rounded(phone.screen.inset(0.5), phone.corner() - 0.5), t::GROUND)
+}
+
+/// The fine line where light catches the edge.
+pub fn edge(canvas: &Canvas, phone: &Phone) -> Result<()> {
     let line = (t::LINE * phone.unit).max(1.0);
-    canvas.stroke(&rounded(phone.body.inset(line / 2.0), radius - line / 2.0), line, t::LINE_COLOR)
+    canvas.stroke(&rounded(phone.screen.inset(line / 2.0), phone.corner() - line / 2.0), line, t::LINE_COLOR)
 }
 
 /// The mirrored picture on the graphics card.

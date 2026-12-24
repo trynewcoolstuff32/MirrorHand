@@ -1,6 +1,6 @@
 # The window of MirrorHand
 
-The mirrored iPhone as an object on the Windows desktop: the phone, a bar above it, the Dynamic Island as status display, and a card above the clock. It is a program of its own, written in Rust. It starts the Python service, watches it and ends it. Pictures come from the AirPlay part through shared memory. Touches and keys go to the Bluetooth part through a port on this PC. Files, texts and prompts go to the [local API](../docs/API.md). The reasons are in [decision 20](../docs/adr/0020-window-in-rust.md).
+The mirrored iPhone as an object on the Windows desktop: the phone, a bar above it, a drawer with tools beside it, and a card above the clock. It is a program of its own, written in Rust. It starts the Python service, watches it and ends it. Pictures come from the AirPlay part through shared memory. Touches and keys go to the Bluetooth part through a port on this PC. Files, texts and prompts go to the [local API](../docs/API.md). The reasons are in [decision 20](../docs/adr/0020-window-in-rust.md).
 
 ## Build
 
@@ -52,8 +52,8 @@ This draws a scene into a PNG file, with the same code as the window and without
 | `font` | typeface, weights, spacing of the letters | `text.rs` |
 | `motion` | how long everything takes, and how much it swings | `app/` |
 | `place` | steps of the size, mini window, distance to the edges of the monitor | `place.rs` |
-| `phone`, `touch`, `frame`, `files` | body and shadow, dot under the finger, frame of a question, files on their way | `phone.rs`, `app/view.rs` |
-| `bar`, `menu`, `island` | bar with the buttons, menus, Dynamic Island | the file of that name |
+| `phone`, `touch`, `frame`, `files` | edge and shadow, dot under the finger, frame of a question, files on their way | `phone.rs`, `app/view.rs` |
+| `bar`, `menu`, `drawer`, `pick` | bar with the buttons, menus, the drawer, the frame around a text | the file of that name |
 | `card`, `arrival` | the card above the clock, and the one for what comes from the iPhone | the file of that name |
 | `waiting` | how to connect, the code, the lock screen | `waiting.rs` |
 | `symbol` | dot on the symbol next to the clock | `window/symbol.rs` |
@@ -105,12 +105,15 @@ This runs the program for a minute on a desktop that no monitor shows, with draw
 | Ctrl V | pastes what is in the clipboard of Windows: text, pictures, files |
 | Ctrl Shift C | copies on the iPhone and brings it into the clipboard of Windows |
 | Ctrl Shift S | keeps a screenshot in the pictures of Windows |
+| F9 | the drawer for the keyboard: arrows, Enter, Esc |
 | F12 | the other landscape side is up |
 | Alt I, everywhere | show or hide the window |
 
 The keys for the Home Screen, the App Switcher, search, lock, volume and the window can be changed in the settings.
 
-The bar above the phone appears when the mouse goes to the upper edge, or after a tap on the frame there. At its right end are the three buttons of every window: minimize, maximize or restore, close. A double click on the bar also changes between large and before. Closing ends the program, as Alt F4 does.
+The drawer at the side of the phone has the tools. Click its handle, or pull it: first come the symbols, then their names. What MirrorHand has to say or to ask comes out there too. The reasons are in [decision 47](../docs/adr/0047-drawer-beside-the-phone.md).
+
+The bar above the phone appears when the mouse goes to the upper edge, or after a tap right above the picture. At its left end are the main window, Home and the App Switcher, at its right end the three buttons of every window: minimize, maximize or restore, close. A double click on the bar also changes between large and before. Closing ends the program, as Alt F4 does.
 
 Files that are dropped on the phone go to the iPhone. Drag the bar to move the window and a corner of the phone to change its size. The edges between the corners belong to the swipes.
 
@@ -149,7 +152,7 @@ Windows ends some crashes without asking the program first, for example a damage
 | `app/` | everything the window does, without a window: events and the time go in, places, looks and commands come out |
 | `frames`, `control`, `api`, `service` | shared memory with the pictures, port of the Bluetooth part, local API, the process of the service |
 | `touch`, `keys` | from mouse, wheel and fingers to touches; from Windows keys to a physical keyboard |
-| `phone`, `bar`, `island`, `menu`, `waiting`, `card`, `arrival` | what is drawn |
+| `phone`, `bar`, `drawer`, `menu`, `waiting`, `card`, `arrival` | what is drawn |
 | `content`, `shell` | the clipboard, dropped files, Downloads and pictures of Windows |
 | `canvas`, `gpu`, `text`, `icons`, `theme`, `anim`, `geometry` | drawing helpers, all numbers of the design (`theme`), springs |
 | `place`, `settings`, `shared`, `words`, `log`, `clock` | monitors, memory of the window, settings of all parts, German and English, diary, time |

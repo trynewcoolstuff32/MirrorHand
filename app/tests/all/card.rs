@@ -6,10 +6,10 @@ use mirrorhand::api::{Errand, Word};
 use mirrorhand::app::{Cause, Choice, Contact, Control, Effect, Env, Kind, Look, Sheet};
 use mirrorhand::card::Press;
 use mirrorhand::control::{Answer, Ask, Command, Mode, News, Phase, Refusal, State};
+use mirrorhand::drawer::Press as Pressed;
 use mirrorhand::frames::Status;
 use mirrorhand::geometry::{Point, Rect, point};
 use mirrorhand::home::Page;
-use mirrorhand::island::Press as Pressed;
 use mirrorhand::settings::Settings;
 use mirrorhand::theme::{ASKING, LOST, READY};
 use serde_json::{Value, json};
@@ -216,8 +216,8 @@ fn whoever_has_taken_over_can_let_the_ai_go_on_although_the_phone_is_hidden() {
             desk.effects.clear();
             desk.state(waits());
             if !early {
-                assert!(!desk.app.card_is_open(), "the island says it");
-                assert!(desk.has(Control::Island(Pressed::Resume)));
+                assert!(!desk.app.card_is_open(), "the drawer says it");
+                assert!(desk.has(Control::Drawer(Pressed::Resume)));
                 hide(&mut desk);
                 desk.wait(0.5);
             }
@@ -242,12 +242,9 @@ fn the_way_back_for_the_ai_is_there_in_every_state_of_the_iphone() {
         desk.state(waits());
         desk.header(status);
         desk.wait(1.0);
-        // The island tells people first that the picture stands still.
-        assert_eq!(desk.has(Control::Island(Pressed::Resume)), status != Status::Interrupted, "{status:?}");
-        desk.point_at_bar();
-        let more = desk.button(Control::Bar(mirrorhand::bar::Button::More));
-        desk.click(Contact::Left, more);
-        desk.wait(0.3);
+        // The drawer tells people first that the picture stands still.
+        assert_eq!(desk.has(Control::Drawer(Pressed::Resume)), status != Status::Interrupted, "{status:?}");
+        desk.open_menu(Contact::Left);
         assert!(desk.has(Control::Menu(Choice::Pause)), "{status:?}");
         desk.app.choose(Choice::Pause, desk.now);
         assert_eq!(desk.sent(), [Command::Resume]);

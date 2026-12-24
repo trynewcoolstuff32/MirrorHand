@@ -7,9 +7,9 @@ use crate::desk::{A, CTRL, Desk, IPHONE, env, finger, monitor, state};
 use mirrorhand::api::Word;
 use mirrorhand::app::{Choice, Contact, Control, Cursor, Effect, Env, Message, Wheel};
 use mirrorhand::control::{Ask, Button, Command, Mode, News, Phase, State};
+use mirrorhand::drawer::Press;
 use mirrorhand::frames::Status;
 use mirrorhand::geometry::{Rect, point, rect};
-use mirrorhand::island::Press;
 use mirrorhand::keys::Shortcut;
 use mirrorhand::place::Monitor;
 use mirrorhand::service;
@@ -33,9 +33,7 @@ fn every_pixel_hits_what_it_shows_at_every_scaling_and_size() {
                 for (x, y) in [(0.0, 0.5), (0.5, 0.002), (0.31, 0.77), (0.999, 0.4), (0.25, 1.0)] {
                     // The middle of a pixel of the window.
                     let pixel = point((p.x + x * p.w).floor().min(p.right() - 1.0) + 0.5, (p.y + y * p.h).floor().min(p.bottom() - 1.0) + 0.5);
-                    if desk.app.island_covers(pixel, desk.now) {
-                        continue;
-                    }
+                    assert!(!desk.app.drawer_covers(pixel, desk.now), "nothing lies on the picture");
                     desk.click(Contact::Left, pixel);
                     let commands = desk.sent();
                     let (_, _, fx, fy) = commands.iter().find_map(finger).unwrap_or_else(|| panic!("no touch at {x} {y}, scale {scale}, size {size}"));
@@ -139,7 +137,7 @@ fn swipes_from_beside_the_picture_begin_exactly_on_its_edge() {
             for (from, to, (x, y)) in [up, back, forward, control_center, notices] {
                 desk.swipe(contact, from, to);
                 let fingers: Vec<_> = desk.sent().iter().filter_map(finger).collect();
-                let (_, phase, fx, fy) = fingers[0];
+                let (_, phase, fx, fy) = *fingers.first().unwrap_or_else(|| panic!("{contact:?} at {scale} from {from:?}, picture {p:?}"));
                 assert_eq!(phase, Phase::Down);
                 assert!(fx.abs_diff(x) <= 1 && fy.abs_diff(y) <= 1, "{contact:?} at {scale}: {fx} {fy} instead of {x} {y}");
                 assert!(fingers.len() > 10 && fingers.last().unwrap().1 == Phase::Up);
@@ -503,7 +501,7 @@ fn the_waiting_screen_turns_into_the_picture_and_back() {
     assert!(desk.look().contains("live: 0.0"));
 }
 
-// ---- The island
+// ---- What an AI does
 
 fn asks(id: &str) -> State {
     let ask = Ask { id: json!(id), text: "Senden?".into(), yes: String::new(), no: String::new(), area: None };
@@ -514,11 +512,11 @@ fn asks(id: &str) -> State {
 fn the_ai_can_be_paused_and_resumed() {
     let mut desk = Desk::ready(1.0);
     desk.state(State { who: "Claude".into(), step: "open".into(), what: "Safari".into(), ..state(Mode::Ai) });
-    let at = desk.button(Control::Island(Press::Pause));
+    let at = desk.button(Control::Drawer(Press::Pause));
     desk.click(Contact::Left, at);
     assert_eq!(desk.sent(), [Command::Pause], "and the iPhone gets no touch");
     desk.state(State { who: "Claude".into(), ..state(Mode::Human) });
-    let at = desk.button(Control::Island(Press::Resume));
+    let at = desk.button(Control::Drawer(Press::Resume));
     desk.click(Contact::Touch(1), at);
     assert_eq!(desk.sent(), [Command::Resume]);
 }
@@ -526,7 +524,7 @@ fn the_ai_can_be_paused_and_resumed() {
 #[test]
 fn a_question_is_answered_once_and_goes_at_once() {
     let mut desk = Desk::ready(1.0);
-    let (press_yes, press_no) = (Control::Island(Press::Yes), Control::Island(Press::No));
+    let (press_yes, press_no) = (Control::Drawer(Press::Yes), Control::Drawer(Press::No));
     desk.state(asks("q1"));
     let (yes, no) = (desk.button(press_yes), desk.button(press_no));
     desk.contact(Contact::Left, Phase::Down, yes);
@@ -556,7 +554,7 @@ fn what_a_question_is_about_is_framed_until_it_is_answered() {
     let framed = |d: &Desk| d.look().contains("frame: Some(([0.25, 0.5, 0.75, 0.625], 1.0))");
     desk.state(about("q1"));
     assert!(framed(&desk));
-    let yes = desk.button(Control::Island(Press::Yes));
+    let yes = desk.button(Control::Drawer(Press::Yes));
     desk.click(Contact::Left, yes);
     desk.wait(0.5);
     assert!(desk.look().contains("frame: None"));
@@ -566,27 +564,6 @@ fn what_a_question_is_about_is_framed_until_it_is_answered() {
     desk.header(Status::Interrupted);
     desk.wait(0.5);
     assert!(desk.look().contains("frame: None"));
-}
-
-#[test]
-fn a_question_does_not_cover_what_it_is_about() {
-    let mut desk = Desk::ready(1.0);
-    let picture = desk.picture();
-    let mut ask = |id: &str, area: [f32; 4]| {
-        let mut state = asks(id);
-        state.ask.as_mut().unwrap().area = Some(area);
-        desk.state(state);
-        let yes = desk.button(Control::Island(Press::Yes));
-        assert!(desk.app.island_covers(yes, desk.now), "its buttons move with it");
-        (yes.y - picture.y) / picture.h
-    };
-    let usual = ask("low", [0.1, 0.8, 0.4, 0.9]);
-    assert!(usual < 0.2);
-    assert!(ask("top", [0.7, 0.05, 0.95, 0.1]) > 0.1 + usual / 2.0, "below the button at the top");
-    assert_eq!(ask("all", [0.0, 0.0, 1.0, 1.0]), usual, "nowhere is room");
-    desk.state(state(Mode::Ready));
-    desk.wait(2.0);
-    assert!(!desk.app.animates(desk.now));
 }
 
 #[test]
@@ -609,14 +586,6 @@ fn a_command_that_may_have_got_lost_is_said_and_not_repeated() {
     assert!(desk.look().contains("Unklar, ob das ankam"));
     desk.wait(3.0);
     assert!(!desk.look().contains("Unklar, ob das ankam") && desk.sent().is_empty());
-}
-
-#[test]
-fn the_pill_at_rest_lets_touches_through() {
-    let mut desk = Desk::ready(1.0);
-    let p = desk.picture();
-    desk.click(Contact::Left, point(p.center().x, p.y + 24.0));
-    assert_eq!(desk.sent().len(), 2);
 }
 
 #[test]
@@ -686,23 +655,17 @@ fn a_finger_finds_the_bar_and_its_buttons() {
     assert!(desk.sent().is_empty());
     for (button, command) in [(B::Home, Button::Home), (B::Apps, Button::Apps)] {
         let at = desk.button(Control::Bar(button));
-        desk.click(Contact::Touch(1), at + point(20.0, 20.0));
-        assert_eq!(desk.sent(), [Command::Press(command)], "a finger needs 44 pixels");
+        desk.click(Contact::Touch(1), at + point(20.0, 19.0));
+        assert_eq!(desk.sent(), [Command::Press(command)], "a finger needs room");
     }
     desk.wait(5.0);
     assert_eq!(desk.scene().bar_seen, 0.0);
-    // Nothing hovers over a touch screen. A finger on the picture brings the bar as the mouse does.
     let on = desk.on(0.5, 0.5);
-    desk.contact(Contact::Touch(1), Phase::Down, on);
-    desk.wait(6.0);
-    assert_eq!(desk.scene().bar_seen, 1.0, "as long as the finger is there");
-    desk.contact(Contact::Touch(1), Phase::Up, on);
-    desk.wait(3.9);
-    assert_eq!(desk.scene().bar_seen, 1.0);
-    desk.wait(1.0);
-    assert_eq!(desk.scene().bar_seen, 0.0);
+    desk.click(Contact::Touch(1), on);
+    desk.wait(0.3);
+    assert_eq!(desk.scene().bar_seen, 0.0, "a finger on the picture is for the iPhone, as the mouse is");
     desk.effects.clear();
-    // Tapping just above the picture shows it too, pulling down from there opens the Control Center.
+    // Tapping just above the picture shows it, pulling down from there opens the Control Center.
     let above = desk.on(0.8, 0.0) - point(0.0, 14.0);
     desk.click(Contact::Touch(1), above);
     desk.wait(0.3);
@@ -762,8 +725,7 @@ fn where_the_hand_lets_go_counts_even_if_no_movement_was_reported() {
 fn the_edges_of_the_monitor_pull_the_phone() {
     let mut desk = Desk::ready(1.0);
     let from = desk.point_at_bar();
-    // The distance of the black body to the right side of the monitor.
-    let gap_of = |desk: &Desk| 3840.0 - desk.picture().right() - 6.0;
+    let gap_of = |desk: &Desk| 3840.0 - desk.picture().right();
     let gap = gap_of(&desk);
     desk.contact(Contact::Left, Phase::Down, from);
     let place = |desk: &mut Desk, wanted: f32| {
@@ -1046,25 +1008,20 @@ fn a_phone_that_goes_with_its_monitor_stands_on_the_other_one_again() {
 #[test]
 fn the_menu_opens_chooses_and_closes() {
     let mut desk = Desk::ready(1.0);
-    desk.point_at_bar();
-    let more = desk.button(Control::Bar(mirrorhand::bar::Button::More));
-    desk.click(Contact::Left, more);
-    desk.wait(0.2);
+    desk.open_menu(Contact::Left);
     assert!(desk.scene().menu.is_some());
     let at = desk.button(Control::Menu(Choice::OnTop));
     desk.click(Contact::Left, at);
     desk.wait(0.3);
     assert!(desk.scene().menu.is_none() && !desk.scene().on_top);
     // With the keyboard: open, down, Enter.
-    desk.point_at_bar();
-    desk.click(Contact::Left, more);
+    desk.open_menu(Contact::Left);
     desk.key(0x150, 0x28, true);
     desk.key(0x1C, 0x0D, true);
     assert_eq!(desk.sent(), [Command::Press(Button::Search)]);
     // A click beside it closes it and does nothing else.
     desk.wait(0.5);
-    desk.point_at_bar();
-    desk.click(Contact::Left, more);
+    desk.open_menu(Contact::Left);
     assert!(desk.scene().menu.is_some());
     let beside = desk.on(0.2, 0.9);
     desk.click(Contact::Left, beside);
@@ -1080,10 +1037,7 @@ fn the_menu_has_the_control_center_and_the_original_size() {
     desk.wait(1.0);
     assert!(desk.picture().h > usual.h);
     let mut choose = |shortcut, text: &str| {
-        desk.point_at_bar();
-        let more = desk.button(Control::Bar(mirrorhand::bar::Button::More));
-        desk.click(Contact::Left, more);
-        desk.wait(0.2);
+        desk.open_menu(Contact::Left);
         desk.effects.clear();
         let buttons = desk.app.buttons(desk.now);
         let (_, said, place) = buttons.iter().find(|b| b.0 == Control::Menu(Choice::Do(shortcut))).expect("it is in the menu");
@@ -1102,10 +1056,7 @@ fn a_menu_for_fingers_fits_on_a_small_monitor() {
     let small = monitor(0.0, 1920.0, 1200.0, 1.5);
     let mut desk = Desk::with(Settings::default(), vec![small]);
     desk.connect((1284, 2778));
-    desk.point_at_bar();
-    let more = desk.button(Control::Bar(mirrorhand::bar::Button::More));
-    desk.click(Contact::Touch(1), more);
-    desk.wait(0.2);
+    desk.open_menu(Contact::Touch(1));
     let rows: Vec<_> = desk.app.buttons(desk.now).into_iter().filter(|b| matches!(b.0, Control::Menu(_))).map(|b| b.2).collect();
     assert_eq!(rows.len(), 18);
     assert!(rows[0].h > 35.0 * 1.5, "made for fingers: {:?}", rows[0]);

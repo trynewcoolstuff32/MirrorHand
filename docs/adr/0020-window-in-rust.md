@@ -14,8 +14,8 @@ A web view or a GUI toolkit draws through a queue of its own, needs 50 MB or mor
 - All behaviour lies in `App` (`src/app/`), which knows no window and no clock. Events and the time go in. Places, looks and commands come out. A look is a plain value: a window is drawn again only if its look differs from the last one.
 - The same code draws into windows and into PNG files (`--render`). Tests and people can look at every state without a window.
 - Every number of the design is in `theme.rs`: colours, sizes, corners, letters, and how long movements take. The files that draw have none of their own, so the look can change without the code. Texts are in `words.rs`, the shapes of the symbols in `icons.rs`.
-- Several windows instead of one: shadow, stage, phone, bar and menu, and four more for the cards above the clock. Windows gives a click to the window under it, so the shadow lets clicks through and the phone does not. The stage is there only while the phone changes its size. A window that changes its size with every picture would tremble.
-- Phone, shadow and stage go through DirectComposition, bar and menu through Windows.UI.Composition. Only the latter shows the blurred desktop behind a window.
+- Several windows instead of one: shadow, stage, phone, bar, drawer and menu, and four more for the cards above the clock. Windows gives a click to the window under it, so the shadow lets clicks through and the phone does not. The stage is there only while the phone changes its size. A window that changes its size with every picture would tremble.
+- Phone, shadow and stage go through DirectComposition, bar, drawer and menu through Windows.UI.Composition. Only the latter shows the blurred desktop behind a window.
 - A new picture of the iPhone is drawn and handed over at once, and replaces one that still waits for the monitor. Everything else waits until the monitor has taken the last picture, and small changes such as the dot under the finger go with the next picture of the iPhone.
 - Pictures come from shared memory. The window compares cheaply before it draws, because the iPhone repeats equal pictures up to 37 times per second.
 - Touches, keys and buttons pass one gate: `operable`. It is open only while the shared memory says that a live picture runs. On the lock screen, every digit from a keyboard counts as an attempt at the passcode.
@@ -36,7 +36,7 @@ A web view or a GUI toolkit draws through a queue of its own, needs 50 MB or mor
 - From the shared memory to the next refresh of the monitor a picture takes about 1 ms and the rest of the running refresh. What the window manager and the panel add is not measured.
 - Which landscape side is up cannot be read from the picture. The state from the control port may say it (`turned`: `left` or `right`), then all touches follow it. Until then F12 turns them round. The way for the left was measured on an iPhone, the one for the right is assumed to be its mirror image.
 - iOS has no key for the Control Center. Ctrl+4 makes the swipe from the upper right corner. For an iPhone with a home button it goes up from the lower edge, which nobody has tried yet.
-- Windows shows the blurred desktop only from Windows 11 on. Before that, bar and menu are opaque.
+- Windows shows the blurred desktop only from Windows 11 on. Before that, bar, drawer and menu are opaque.
 - A click in the margin beside the phone does nothing, and does not reach the window behind it either. The margin is 18 px wide.
 - WM_POINTER messages cannot be sent from another program. Their way is tested inside of the program, and by hand with injected touches.
 - The coverage of the Rust code is not measured: `llvm-cov` is not part of the toolchain in use.

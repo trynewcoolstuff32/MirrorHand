@@ -13,10 +13,10 @@ use crate::canvas::Color;
 use crate::card::{self, Content, Field, Layout, Press, Sign, Talk};
 use crate::control::{Answer, Command, Mode, Phase, Refusal};
 use crate::devices;
+use crate::drawer;
 use crate::frames::Status;
 use crate::geometry::{Point, Rect, point, rect};
 use crate::home::Page;
-use crate::island;
 use crate::menu::{Entry, Menu};
 use crate::place::{self, Monitor};
 use crate::theme::card::{FOOT_OUT, HIGHEST, SHADOW_REACH, SIDE_OUT, WIDTH};
@@ -511,10 +511,10 @@ impl App {
                 self.corner.uncalled = false;
                 self.talk_to_ai(!self.corner.talks, now);
             }
-            Press::Pause => self.pressed(island::Press::Pause, now),
-            Press::Resume => self.pressed(island::Press::Resume, now),
-            Press::Yes => self.pressed(island::Press::Yes, now),
-            Press::No => self.pressed(island::Press::No, now),
+            Press::Pause => self.pressed(drawer::Press::Pause, now),
+            Press::Resume => self.pressed(drawer::Press::Resume, now),
+            Press::Yes => self.pressed(drawer::Press::Yes, now),
+            Press::No => self.pressed(drawer::Press::No, now),
             Press::Disconnect => self.send(Command::Disconnect),
             // The name stands for the one that is at work.
             Press::Program if self.corner.chat.busy => {}
@@ -675,7 +675,7 @@ impl App {
         self.corner.refusal = self.reason(refusal);
         self.corner.refused_at = now;
         if !self.corner.open {
-            self.tells(island::Notice::Missing(self.corner.refusal.clone()), REFUSAL_FOR, now);
+            self.tells(drawer::Notice::Missing(self.corner.refusal.clone()), REFUSAL_FOR, now);
         }
     }
 

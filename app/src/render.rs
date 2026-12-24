@@ -31,7 +31,7 @@ use crate::text::{Lettering, Style, Weight};
 use crate::theme::{DARK, LIGHT, WHITE};
 use crate::ui::{self, Rank, Row, Ui};
 use crate::words::Language;
-use crate::{home, icons, island, service, waiting};
+use crate::{drawer, home, icons, service, waiting};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -79,6 +79,38 @@ const SCENES: &[Scene] = &[
         let at = p.find(Control::Menu(Choice::Do(Shortcut::Larger)));
         p.app.hover(Some(at), p.now);
     }),
+    ("drawer", |p| {
+        p.connect();
+        p.open_drawer();
+        let at = p.find(Control::Drawer(drawer::Press::Text));
+        p.app.hover(Some(at), p.now);
+    }),
+    ("drawer-narrow", |p| {
+        p.connect();
+        p.pull_drawer(40.0);
+    }),
+    ("drawer-song", |p| {
+        p.connect();
+        p.event("media", json!({"title": "Good Morning", "artist": "The Neighbors", "playing": true}));
+        p.open_drawer();
+    }),
+    ("drawer-works", |p| {
+        p.state(Mode::Ai, "Safari", None);
+        p.wait(1.0);
+        p.open_drawer();
+    }),
+    ("text", |p| {
+        p.connect();
+        p.open_drawer();
+        p.press(Control::Drawer(drawer::Press::Text));
+        let [from, to] = [p.on(0.12, 0.30), p.on(0.86, 0.46)];
+        p.app.contact(Contact::Left, Phase::Down, from, p.now);
+        p.app.contact(Contact::Left, Phase::Move, to, p.now);
+    }),
+    ("picture-first", |p| {
+        p.state(Mode::Offline, "", None);
+        p.wait(6.0);
+    }),
     ("connected", |p| {
         p.connect();
         p.header(Status::Waiting, "");
@@ -98,10 +130,12 @@ const SCENES: &[Scene] = &[
         p.header(Status::Asleep, "");
     }),
     ("bluetooth", |p| {
+        p.connect();
         p.state(Mode::Offline, "", None);
         p.wait(4.0);
     }),
     ("bluetooth-rest", |p| {
+        p.connect();
         p.state(Mode::Offline, "", None);
         p.wait(12.0);
     }),
@@ -196,9 +230,7 @@ const SCENES: &[Scene] = &[
         p.connect();
         p.app.picture(VIDEO, p.now);
         p.wait(1.0);
-        let at = p.find(Control::Island(island::Press::Large));
-        p.app.contact(Contact::Left, Phase::Down, at, p.now);
-        p.app.contact(Contact::Left, Phase::Up, at, p.now);
+        p.press(Control::Drawer(drawer::Press::Large));
     }),
     ("photo", |p| {
         p.connect();
@@ -300,6 +332,9 @@ const SCENES: &[Scene] = &[
 /// These end in the middle of a movement.
 const MOVING: [&str; 5] = ["arrives", "flies", "photo", "grows", "chat-grows"];
 
+/// These show the phone and nothing beside it.
+const ALONE: [&str; 7] = ["phone", "bar", "hover", "pressed", "close", "touch", "photo"];
+
 /// What an iPhone sends to a television.
 const VIDEO: (u32, u32) = (2560, 1440);
 
@@ -311,10 +346,12 @@ struct Play {
 }
 
 impl Play {
-    fn new(options: &Options, desk: &Pixels, size: (u32, u32), letters: Lettering) -> Play {
+    /// `beyond`: so far the monitor goes on to both sides of the picture.
+    fn new(options: &Options, desk: &Pixels, beyond: f32, size: (u32, u32), letters: Lettering) -> Play {
         let s = options.scale;
         let bounds = rect(0.0, 0.0, desk.width as f32, desk.height as f32);
-        let monitor = Monitor { bounds, work: rect(0.0, 0.0, bounds.w, bounds.h - 48.0 * s), scale: s };
+        let wide = rect(-beyond * s, 0.0, bounds.w + 2.0 * beyond * s, bounds.h);
+        let monitor = Monitor { bounds: wide, work: rect(wide.x, 0.0, wide.w, wide.h - 48.0 * s), scale: s };
         let surface = if options.dark { DARK } else { LIGHT };
         let env = Env { surface, dark: options.dark, motion: true, glass: true, language: options.language };
         let place = Some((bounds.w / 2.0, bounds.h / 2.0 + 24.0 * s));
@@ -383,6 +420,7 @@ impl Play {
             ask,
             bluetooth,
             paused: mode == Mode::Human,
+            battery: Some(82),
             turned: String::new(),
         };
         self.app.news(News::State(state), self.now);
@@ -465,11 +503,25 @@ impl Play {
         self.wait(0.6);
     }
 
+    fn open_drawer(&mut self) {
+        self.press(Control::Drawer(drawer::Press::Grip));
+        self.wait(1.0);
+    }
+
+    /// The mouse on the outer edge of the drawer pulls it, so many pixels at a scaling of 100 %.
+    fn pull_drawer(&mut self, by: f32) {
+        let at = self.find(Control::Drawer(drawer::Press::Grip));
+        let end = at + point(by * self.app.scale(), 0.0);
+        self.app.contact(Contact::Left, Phase::Down, at, self.now);
+        self.app.contact(Contact::Left, Phase::Move, end, self.now);
+        self.app.contact(Contact::Left, Phase::Up, end, self.now);
+        self.wait(1.0);
+    }
+
     fn open_menu(&mut self) {
         self.connect();
-        let at = self.point_at(Some(Button::More));
-        self.app.contact(Contact::Left, Phase::Down, at, self.now);
-        self.app.contact(Contact::Left, Phase::Up, at, self.now);
+        self.open_drawer();
+        self.press(Control::Drawer(drawer::Press::More));
         self.wait(0.3);
     }
 }
@@ -520,9 +572,11 @@ impl Painter {
         let desk = match &options.desk {
             Some(file) => png::load(file)?,
             None if ["card", "chat", "arrived"].iter().any(|n| name.starts_with(n)) => desktop(&self.canvas, (520.0, 640.0), options)?,
-            None => desktop(&self.canvas, if self.size.0 > self.size.1 || *name == "film-large" { (1240.0, 700.0) } else { (640.0, 1000.0) }, options)?,
+            None if self.size.0 > self.size.1 || *name == "film-large" => desktop(&self.canvas, (1240.0, 700.0), options)?,
+            None if ALONE.contains(name) => desktop(&self.canvas, (640.0, 1000.0), options)?,
+            None => desktop(&self.canvas, (1120.0, 1000.0), options)?,
         };
-        let mut play = Play::new(options, &desk, self.size, self.canvas.letters.clone());
+        let mut play = Play::new(options, &desk, if ALONE.contains(name) { 400.0 } else { 0.0 }, self.size, self.canvas.letters.clone());
         story(&mut play);
         if !MOVING.contains(name) {
             play.wait(1.3);

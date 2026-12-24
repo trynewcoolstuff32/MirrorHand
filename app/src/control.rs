@@ -196,6 +196,9 @@ pub struct State {
     pub bluetooth: bool,
     #[serde(default)]
     pub paused: bool,
+    /// How full the battery of the iPhone is, in percent, if it has said so.
+    #[serde(default)]
+    pub battery: Option<u8>,
     /// Which way iOS has turned its picture in landscape: `left`, `right`, or empty while nobody knows.
     #[serde(default)]
     pub turned: String,

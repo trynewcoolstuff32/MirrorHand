@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-MIT
 //! Files, text and pictures between this PC and the iPhone. What is dropped or pasted goes there one after the other,
-//! and the island says how far it is. What was copied on the iPhone comes here if the person wants it.
+//! and the drawer says how far it is. What was copied on the iPhone comes here if the person wants it.
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -12,16 +12,16 @@ use crate::anim::{Fade, Time};
 use crate::api::Errand;
 use crate::content::Content;
 use crate::control::{Answer, Command, Refusal};
+use crate::drawer::Notice;
 use crate::frames::Status;
 use crate::geometry::Point;
-use crate::island::Notice;
 use crate::keys::{CMD, COPY, LEFT_CMD, PASTE};
 use crate::theme::motion;
 use crate::touch::Spot;
 
 /// The iPhone needs a moment to copy before anybody asks what it has copied.
 const COPIES_FOR: f64 = 0.4;
-/// How long a result stands in the island: a good one, one that asks for something, a bad one.
+/// How long a result stands in the drawer: a good one, one that asks for something, a bad one.
 const GOOD_FOR: f64 = 2.4;
 const TELLS_FOR: f64 = 5.0;
 const WRONG_FOR: f64 = 6.0;
@@ -31,7 +31,7 @@ const PAGE_FOR: f64 = 630.0;
 /// The answer and the news that all is over come on two ways, so either may be first. Nobody saves a file so quickly.
 const AT_ONCE: f64 = 1.0;
 
-/// Files on their way from the hand into the island.
+/// Files on their way from the hand into the drawer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Flying {
     pub from: Spot,
@@ -44,7 +44,7 @@ pub struct Flying {
 /// A page is open on the iPhone, and the person has something to do there.
 #[derive(Debug)]
 struct Page {
-    /// What the island says until then.
+    /// What the drawer says until then.
     says: String,
     since: Time,
     /// They choose files for this PC. Otherwise they save some that come from here.
@@ -54,7 +54,7 @@ struct Page {
 #[derive(Debug)]
 struct Job {
     errand: Errand,
-    /// What the island says meanwhile.
+    /// What the drawer says meanwhile.
     says: String,
     /// The clipboard of this PC that goes over with it, by its number.
     clipboard: Option<u32>,
@@ -325,7 +325,7 @@ impl App {
         }
     }
 
-    fn why_not(&self, refusal: &Refusal) -> String {
+    pub(super) fn why_not(&self, refusal: &Refusal) -> String {
         let words = self.words();
         let known = match refusal.code.as_str() {
             "NO_NETWORK" | "PAGE_NOT_OPENED" => words.other_network,
@@ -347,7 +347,7 @@ impl App {
         known.to_owned()
     }
 
-    /// Says something in the island for a moment.
+    /// Says something in the drawer for a moment.
     pub(super) fn tells(&mut self, notice: Notice, seconds: f64, now: Time) {
         self.exchange.said = Some((notice, now + seconds));
     }
@@ -370,7 +370,7 @@ impl App {
         if self.exchange.page.take_if(|p| now - p.since >= PAGE_FOR).is_some() {
             self.next_job();
         }
-        self.island.part = self.exchange.part.as_ref().map(|p| p.value(now));
+        self.drawer.part = self.exchange.part.as_ref().map(|p| p.value(now));
         self.exchange.flying.take_if(|f| now - f.since >= motion::FLIES);
         self.exchange.said.take_if(|s| now >= s.1);
     }
@@ -385,7 +385,7 @@ impl App {
         self.exchange.fetch_at.into_iter().chain(self.exchange.said.as_ref().map(|s| s.1)).chain(page)
     }
 
-    /// How much of the blue edge is there, and what is on its way into the island, from 0 to 1.
+    /// How much of the blue edge is there, and what is on its way into the drawer, from 0 to 1.
     pub(super) fn exchange_look(&self, now: Time) -> (f32, Option<(Flying, f32)>) {
         let flying = self.exchange.flying.as_ref().map(|f| (f.clone(), ((now - f.since) / motion::FLIES).clamp(0.0, 1.0) as f32));
         (self.exchange.over.value(now), flying)

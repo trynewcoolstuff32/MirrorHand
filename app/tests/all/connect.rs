@@ -201,6 +201,7 @@ fn a_button_starts_the_mirroring_only_while_the_service_knows_how() {
     let mut desk = waiting(known());
     desk.bluetooth(true);
     desk.offers(false);
+    desk.errands();
     assert_eq!(desk.steps(), ["Done", "Waits"]);
     desk.press(Press::Picture);
     desk.press(Press::Picture);
@@ -312,7 +313,7 @@ fn why_bluetooth_is_of_no_use_is_said_wherever_it_is_missing() {
         desk.bluetooth(false);
         desk.wait(0.5);
         assert!(!desk.look().contains(words), "next time the reason may be another one");
-        // With the picture there, the island says it at the first touch.
+        // With the picture there, the drawer says it at the first touch.
         let mut desk = Desk::ready(1.0);
         desk.bluetooth(false);
         why(&mut desk, code);
@@ -478,7 +479,7 @@ fn an_iphone_that_leaves_while_it_lies_on_its_side_leaves_an_upright_screen() {
 // ---- A picture without Bluetooth
 
 #[test]
-fn whatever_a_person_tries_first_without_bluetooth_the_island_says_what_is_missing() {
+fn whatever_a_person_tries_first_without_bluetooth_the_drawer_says_what_is_missing() {
     let tries: [fn(&mut Desk); 5] = [
         |d| d.click(Contact::Left, d.on(0.5, 0.5)),
         |d| d.click(Contact::Touch(1), d.on(0.5, 0.5)),
@@ -500,9 +501,9 @@ fn whatever_a_person_tries_first_without_bluetooth_the_island_says_what_is_missi
 }
 
 #[test]
-fn the_pill_at_rest_says_that_there_is_only_a_picture() {
+fn the_drawer_at_rest_says_that_there_is_only_a_picture() {
     let mut desk = Desk::ready(1.0);
-    let says = |d: &Desk| d.look().contains("alert: Some((\"Nur Bild\"");
+    let says = |d: &Desk| d.look().contains("notice: None, song: None, state: \"Nur Bild\", alert: true");
     assert!(!says(&desk));
     desk.bluetooth(false);
     assert!(!says(&desk), "a short interruption is not worth a word");
