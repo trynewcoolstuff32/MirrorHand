@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: FSL-1.1-MIT
 """MirrorHand in the background, as a real process with a pretended Bluetooth, see service_double.py."""
 
+import contextlib
 import logging
 import msvcrt
 import os
@@ -139,7 +140,13 @@ class Process(Case):
             except PhoneError as e:
                 answers.append(e.code)
 
-        before = self.service.radio("other.txt")
+        def noticed():
+            """The person goes on touching until then, so it does not matter how busy this PC is."""
+            if self.uses()[-1] != "other":
+                with contextlib.suppress(PhoneError):  # the change may come in the middle of it
+                    self.service.person("touch", x=1000, y=1000, wait=PATIENCE)
+            return self.uses()[-1] == "other"
+
         with (self.service.home / "devices.json.lock").open("r+b") as busy:
             self.until(lambda: self.locks(busy))
             self.service.shows("other")
@@ -147,10 +154,10 @@ class Process(Case):
             waits = threading.Thread(target=touch)
             waits.start()
             time.sleep(1)
-            self.service.person("touch", x=1000, y=1000, wait=PATIENCE)  # on a busy PC the moment would be over before the change is noticed
+        self.until(noticed)
         waits.join(PATIENCE)
-        self.until(lambda: self.uses()[-1] == "other")
-        self.assertEqual((answers, self.service.radio("other.txt")), (["CHANGED"], before))
+        self.assertEqual(answers, ["CHANGED"])
+        self.assertFalse([line for line in self.service.radio("other.txt") if (5000).to_bytes(2, "little").hex() in line], "the touch of the AI")
 
     @staticmethod
     def locks(file):
