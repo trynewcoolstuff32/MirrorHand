@@ -52,7 +52,7 @@ Repeating starts in one of three ways:
 
 When the iPhone comes home after more than 10 min, it was in a pocket and is locked. Then MirrorHand touches nothing. It sends the event `message`, and the window shows «Your iPhone is here» with a button for `POST /v1/connect`:
 
-- At most once per return, and once after a start of MirrorHand. A short gap in Bluetooth does not count.
+- At most once per return, once after a start of MirrorHand, and once after this PC has slept for more than 10 min. A short gap in Bluetooth does not count.
 - Only if the button would work: `auto_connect` is on, the receiver waits, this PC is announced and the places for this set of receivers are known. MirrorHand looks 0, 10, 30 and 60 s after Bluetooth is back, because the Wi-Fi takes longer.
 - `notify.pc` turns it off.
 
@@ -95,5 +95,4 @@ Considered and left out:
 - MirrorHand compares only with the 10 sets it has kept. A new version of `connect.json` starts empty, also without the sets that were never to be tried again: the next picture measures them anew.
 - The same holds for receivers that are new in the network and silent, if with them the list has more than four rows: it is higher then, and every row stands elsewhere.
 - A connection that breaks off while this PC sleeps leaves one line of UxPlay and no silence before it. MirrorHand reads that line, so the receiver waits again at once after the PC has woken up.
-- If this PC slept while the iPhone was away, Windows may report the end of Bluetooth only when it wakes up. Then the absence looks short, and «Your iPhone is here» does not come.
 - The symbol of «Screen Mirroring» has to be the only one of its kind on the first page of the Control Center.

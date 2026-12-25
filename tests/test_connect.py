@@ -846,6 +846,25 @@ class Greeting(Knowing):
             self.comes()
             self.assertEqual(len(self.greeted), greeted)
 
+    def test_when_the_pc_has_slept(self):
+        """Windows says only afterwards that Bluetooth was gone, and for a second. On 25 December 2026 nobody heard anything after ten hours."""
+        for late in True, False:  # whether Bluetooth breaks off at all
+            with self.subTest(late):
+                self.greeted.clear()
+                self.connector.near(True)
+                self.mirrored(True)
+                self.look(0.2)
+                self.mirrored(False)
+                self.look()
+                time.sleep(0.6)  # nothing runs meanwhile
+                self.iphone.log.clear()
+                self.look()
+                for near in (False, True) if late else ():
+                    self.connector.near(near)
+                    self.look(0.1)
+                self.look(2.5)
+                self.assertEqual((len(self.greeted), self.iphone.log), (1, []))
+
     def test_also_when_the_pc_has_just_been_started(self):
         connector = Connector(self.exchange.phone, lambda: Ear(PC, self.group), lambda: self.greeted.append("start"))
         self.addCleanup(connector._frames.close)

@@ -46,7 +46,7 @@ FRESH = 20.0  # s after its last picture an iPhone counts as unlocked: it locks 
 LOST = 28.0  # s, the same if the Wi-Fi broke off and Bluetooth did not. The receiver waits 15 for the iPhone to come back
 TOGETHER = 3.0  # s; if the picture ended so long before Bluetooth, the person has ended it
 AGAIN = 4.0  # s between the two tries
-AWAY = 600.0  # s without Bluetooth, then the iPhone was really away and the person hears that it is here
+AWAY = 600.0  # s without Bluetooth, or in which this PC slept: then the person hears that the iPhone is here
 GREETS = 0.0, 10.0, 30.0, 60.0  # s after its return at which the way may be open: the Wi-Fi needs longer than Bluetooth
 MISSES = 3  # times that the list has not opened, then the way is learned anew. Mostly the iPhone is only locked
 LOOKS = 3  # without success, then it stays quiet: the Control Center must not jump up every time
@@ -177,7 +177,7 @@ class Connector:
         self._awake = self._came = -math.inf  # when the iPhone was last seen unlocked; what that was when it came back
         self._count, self._last, self._began = 0, -math.inf, 0.0  # of the pictures: how many, when the last one, and since when without a gap
         self._tries, self._next = 0, 0.0
-        self._left, self._greets = -math.inf, []  # when Bluetooth broke off; when to look whether there is something to say
+        self._near, self._greets = -math.inf, []  # when Bluetooth was last seen connected; when to look whether there is something to say
         self._was = ""  # what the picture did at the last look
         self._looked = False  # whether this picture was used for a look at the Control Center, well or not
         self._tidied, self._rests = False, 0.0  # whether the list of the person was closed since the picture is there; when the next look may come
@@ -235,14 +235,13 @@ class Connector:
     def _look(self):
         now, info, here = time.monotonic(), self._frames.info(), self._here
         picture = info["state"]
-        came, went, self._was_here = here and not self._was_here, self._was_here and not here, here
+        came, self._was_here = here and not self._was_here, here
         if came:
             self._came, self._tries, self._next = self._awake, 2, now
-            self._greets = [now + after for after in GREETS] if now - self._left > AWAY else []
-        elif went:
-            self._left = now
         elif picture == "waiting" and self._was == "lost" and here:  # the Wi-Fi, not the person: they end it without a gap in the pictures
             self._came, self._tries, self._next = self._awake + LOST - FRESH, 2, now
+        if here:
+            self._is_near(now)
         self._was = picture
         if picture == "live":
             self._tries, self._greets = 0, []
@@ -271,6 +270,12 @@ class Connector:
                 self._tries, self._next = again, time.monotonic() + AGAIN
         elif picture == "waiting" and self._greets and self._greets[0] <= now < self._greets[-1] + AGAIN:
             self._welcome(iphone["id"], now)
+
+    def _is_near(self, now):
+        """Also after a gap without a break of Bluetooth: a PC that has slept hears of it only seconds after it has woken up, or never."""
+        if now - self._near > AWAY:
+            self._greets = [now + after for after in GREETS]
+        self._near = now
 
     def _welcome(self, id, now):
         with contextlib.closing(self._ear()) as ear:
