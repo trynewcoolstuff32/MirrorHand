@@ -76,6 +76,7 @@ def risk(step, target, screen, language="en"):
     """What a person has to approve before this step, or None.
 
     target is the element that the step will touch, if there is one. With the screen that is not masked the person reads the real number."""
+    step, target, screen = _upright(step, target, screen)
     found = _judge(step, target, screen)
     if not found:
         return None
@@ -125,8 +126,31 @@ def _rule(kind):
 
 def kind(step, target, screen):
     """What the step does, one of KINDS, or None. Whatever the person allows: a skill that is only tried out must not send a message again."""
-    found = _judge(step, target, screen)
+    found = _judge(*_upright(step, target, screen))
     return found and found[0]
+
+
+def _upright(step, target, screen):
+    """The same with units as high as on an upright iPhone, because all distances here are meant that way: a screen that lies on its side is
+    500 units wide too, so a row on it is less than half as high."""
+    if not 0 < screen.height < WIDTH:
+        return step, target, screen
+    longer = WIDTH / screen.height
+
+    def point(aim):
+        return aim and replace(aim, at=aim.at and (aim.at[0], aim.at[1] * longer))
+
+    def element(e):
+        return replace(e, y=e.y * longer, h=e.h * longer)
+
+    def line(o):
+        return o._replace(y=o.y * longer, h=o.h * longer)
+
+    elements, lines = tuple(map(element, screen.elements)), tuple(map(line, screen.lines))
+    touched = next((new for old, new in zip(screen.elements, elements, strict=True) if old is target), target and element(target))
+    numbers = tuple(n * longer if i % 2 else n for i, n in enumerate(step.numbers))  # x and y in turn
+    screen = replace(screen, elements=elements, lines=lines, height=WIDTH)
+    return replace(step, target=point(step.target), to=point(step.to), numbers=numbers), touched, screen
 
 
 def _short(text, most=80):

@@ -99,6 +99,7 @@ With an iPhone 14 Plus, iOS 26 and a text field on a page in Safari:
 | To the PC through Safari: 5 texts | 5 correct, in 6.2 to 6.6 s |
 | To the PC by reading: 58 markings in three fonts, four sizes and both designs | 50 correct, 8 with a doubt, none wrong |
 | 9 markings that begin or end within a word | 9 with a doubt |
+| To the PC by reading, in Notes: 6 markings, dark, yellow handles | 6 correct |
 
 The first try read none of 5 markings. The knobs are 19 units wide and we had assumed 11. They have a soft shadow, a fifth of them lies over the line, and all but the last line are marked up to the right edge of the field.
 
@@ -134,7 +135,7 @@ The tool «Copy Text» lets the person draw a frame on the picture, for apps tha
 ## Limits
 
 - How long iOS lets the shortcut wait is unknown. Reports say until the lock or about 10 min. [Another project](https://github.com/Jeric-X/SyncClipboard/issues/565) found that iOS then shows a notification to tap, if the shortcut reads the clipboard at that moment.
-- The look of the handles and of the marked ground was measured in Safari with iOS 26 on one iPhone, with blue handles. In other apps and with an older iOS it may be different. Then nothing is found, and the exact way remains.
+- The look of the handles and of the marked ground was measured with iOS 26 on one iPhone: in Safari with blue handles, and in Notes with yellow ones, there only 6 times and only dark. In other apps and with an older iOS it may be different. Then nothing is found, and the exact way remains.
 - Where a line wraps and where a paragraph ends is a guess: a line that ends early counts as the end of a paragraph.
 - A marked text in more than one column is read across the columns.
 - A wrong sign without a doubt happens, mostly at the last letter, which touches the handle. A comma or a full stop there can be missing, or one can become the other. An É at the beginning can lose its accent if the text has no other one.

@@ -43,8 +43,8 @@ class Process(Case):
     def test_it_starts_without_bluetooth_finds_it_later_and_comes_back_after_it_was_turned_off(self):
         self.service.set("off")
         self.service.start()
-        status = self.service.until(trouble="BLUETOOTH_OFF this PC has no Bluetooth, or it is turned off")
-        self.assertEqual((status["bluetooth"], status["state"], status["receiver"], status["version"]), (False, "offline", "", __version__))
+        status = self.service.until(trouble="BLUETOOTH_OFF this PC has no Bluetooth, or it is turned off", receiver="")
+        self.assertEqual((status["bluetooth"], status["state"], status["version"]), (False, "offline", __version__))
         with self.assertRaises(PhoneError) as e:
             self.agent()("touch", x=5000, y=5000)
         self.assertEqual(e.exception.code, "NO_BLUETOOTH")

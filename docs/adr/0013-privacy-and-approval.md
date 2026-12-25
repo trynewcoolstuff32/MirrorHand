@@ -62,6 +62,8 @@ Settings are two JSON files that only the person changes, by hand or in the stud
 ## Limits
 
 - Names, messages and photos are not hidden.
+- All distances are meant for an upright iPhone. A screen that lies on its side is converted first. Of 1340 risky touches on our invented pages, turned on their side by a program, 6 are missed and 4 harmless ones asked about. Before, it was 9 and 5. No real app was tried that way.
+- Return sends in many messengers, so `key enter` asks when the page has a field for a message. Its hint and the symbols beside it tell which one that is. The button «Aa» of Notes and an empty search with a microphone looked like one, and every Return in Notes asked. Since 2026-12-25 they do not count. With the iPhone on its side, Notes still asks: there its text stands in one line with the search.
 - If Notification Center is rolled so far that neither its heading nor the clock is on the screen, its notifications are not recognised.
 - A page can show many values and compare their placeholders.
 - A button that hides what it does is not recognised.

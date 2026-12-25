@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: FSL-1.1-MIT
 """Names, addresses and numbers on these screens are invented: reserved phone ranges, example domains, published test cards."""
 
+import itertools
 import os
 import random
 import re
@@ -52,6 +53,22 @@ def screen(line):
                 found.append(replace(e, x=x))
                 touched = found[-1] if mark.strip().startswith("*") else touched
     return Screen(tuple(found), 1082), touched
+
+
+def on_its_side(shown, touched):
+    """The same on a screen that lies on its side: 500 units wide and 231 high, so everything is less than half as large. The rows stay in their
+    order, those at the top stay at the top and those at the bottom at the bottom."""
+    height, size = 231.25, 500 / 1082
+    old = sorted({e.y for e in shown.elements})
+    new, apart = [y * height / shown.height for y in old], [min(b - a, 44) * size for a, b in itertools.pairwise(old)]
+    for i, least in enumerate(apart, 1):
+        new[i] = max(new[i], new[i - 1] + least)
+    new[-1] = min(new[-1], height - 7)
+    for i in range(len(apart), 0, -1):
+        new[i - 1] = min(new[i - 1], new[i] - apart[i - 1])
+    place = dict(zip(old, new, strict=True))
+    elements = tuple(replace(e, y=place[e.y], w=e.w * size, h=e.h * size) for e in shown.elements)
+    return Screen(elements, height), elements[next(i for i, e in enumerate(shown.elements) if e is touched)]
 
 
 def risk(spec, shown, target=None, **more):
@@ -108,6 +125,36 @@ class Table(Case):
                   f"{sums['asked for nothing']} of {sums['harmless']} harmless ones asked about", end="")
 
 
+    def test_on_its_side(self):
+        """Few of these pages look exactly so in an app, and what stands «at the bottom» is less clear there. So a handful may fail, but no more."""
+        count = Counter()
+        for _, kind, line, known in table():
+            shown, touched = screen(line)
+            if not known and touched:
+                got = judge(*on_its_side(shown, touched))
+                count["missed" if got == "-" != kind else "asked for nothing" if kind == "-" != got else "right"] += 1
+        self.assertLessEqual(count["missed"], 6, count)
+        self.assertLessEqual(count["asked for nothing"], 4, count)
+        self.assertGreater(count["right"], 2000)
+
+
+    def test_every_measure_of_a_flat_screen_is_converted(self):
+        """The same page in units that are twice as high: everything a person reads must stay the same, also what comes from the lines of the page."""
+        asked = 0
+        for _, _, line, _ in table():
+            shown, touched = screen(line)
+            lines = tuple(Line(e.x - e.w / 2, e.y - e.h / 2, e.w, e.h, e.text, ()) for e in shown.elements if e.kind != "icon")
+            shown = replace(shown, height=500, lines=lines)
+            half = replace(shown, height=250, elements=tuple(replace(e, y=e.y / 2, h=e.h / 2) for e in shown.elements),
+                           lines=tuple(o._replace(y=o.y / 2, h=o.h / 2) for o in lines))
+            e, small = next((pair for pair in zip(shown.elements, half.elements, strict=True) if pair[0] is touched), (None, None))
+            for name in ("tap", "hold") if e else ():
+                results = [risk(f"{name} {o.x} {o.y}", page, target) for page, o in ((shown, e), (half, small)) for target in (o, None)]
+                self.assertEqual(*[[r and vars(r) for r in part] for part in (results[:2], results[2:])], line)
+                asked += bool(results[0])
+        self.assertGreater(asked, 1000)
+
+
 class Touch(Case):
     """Which element a step touches, and that only the steps that touch something are asked about."""
 
@@ -125,6 +172,7 @@ class Touch(Case):
         shown, delete = screen("@900 *[Delete]")
         self.assertEqual(guard.risk(steps.Step("tap", "tap 1"), delete, shown).kind, "delete")
         self.assertIsNone(guard.risk(steps.Step("tap", "tap 1"), None, shown))
+        self.assertEqual(guard.risk(steps.Step("tap", "tap 1"), delete, replace(shown, height=0)).kind, "delete", "a screen without a size")
 
     def test_a_wide_button_is_touched_beside_its_writing(self):
         shown, _ = screen("@828 Archive / @900 Delete Photo / @972 Cancel")
@@ -134,6 +182,20 @@ class Touch(Case):
                 self.assertEqual(found and found.kind, kind)
         self.assertEqual(risk("tap 330 520", screen("@530 Cancel | Delete")[0]).kind, "delete")
         self.assertIsNone(risk("tap 130 520", screen("@530 Cancel | Delete")[0]))
+
+    def test_points_on_a_screen_that_lies_on_its_side(self):
+        shown, _ = on_its_side(*screen("@80 All | Missed / @156 *Mum | 13:05 | <info> / @226 Paul / @1052 Favourites | Recents | Contacts | Keypad"))
+        mum = next(e for e in shown.elements if e.text == "Mum")
+        for spec, kind in ((f"tap 250 {mum.y:.0f}", "call"), (f"tap 250 {mum.y + 5:.0f}", "call"), ("tap 250 16", None)):
+            with self.subTest(spec):
+                found = risk(spec, shown)
+                self.assertEqual(found and found.kind, kind)
+        slide = Screen((Element("text", 250, 200, 90, 9, "Slide to pay"),), 231.25)
+        for spec, kind in (("swipe 200 200 400 200", "pay"), ("drag 200 200 to 400 200", "pay"), ("drag 200 200 to 400 100", None)):
+            with self.subTest(spec):
+                found = risk(spec, slide)
+                self.assertEqual(found and found.kind, kind)
+                self.assertEqual(guard.kind(steps.parse(spec)[0], None, slide), kind)
 
     def test_a_surface_without_writing_belongs_to_the_text_on_it(self):
         shown = Screen((Element("image", 250, 900, 440, 60), Element("text", 250, 900, 90, 18, "Pay now")), 1082)
@@ -545,6 +607,10 @@ class Joined(Case):
             self.assertEqual((found.kind, found.question), ("call", "Start a call? Who: «Anna». Button: «Anrufen»"), spec)
         self.assertIsNone(risk("tap 70 400", shown, both), "«Nachricht»")
         self.assertIsNone(risk("tap Nachricl", shown, both))
+        flat = replace(shown, height=250, elements=tuple(replace(e, y=e.y / 2, h=e.h / 2) for e in shown.elements),
+                       lines=tuple(o._replace(y=o.y / 2, h=o.h / 2) for o in shown.lines))
+        self.assertEqual(risk("tap 167 200", flat, flat.elements[1]).question, "Start a call? Who: «Anna». Button: «Anrufen»")
+        self.assertEqual(guard.kind(steps.parse("tap 167 200")[0], flat.elements[1], flat), "call")
 
     def test_a_row_and_the_small_line_below_it(self):
         """Its full stop must not turn the row into a sentence."""
