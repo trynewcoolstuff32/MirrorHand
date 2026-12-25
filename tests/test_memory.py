@@ -54,7 +54,7 @@ class Home(unittest.TestCase):
     maxDiff = None
 
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.icons = Path(tmp.name) / memory.ICONS
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": tmp.name})

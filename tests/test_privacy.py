@@ -51,7 +51,7 @@ def column(*lines, x=40, y=100, step=60):
 
 class Case(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": tmp.name})
         patch.start()
@@ -545,7 +545,7 @@ class Speed(unittest.TestCase):
     """Runs in a program of its own, because measuring the coverage slows everything down several times."""
 
     def run_alone(self, code):
-        with tempfile.TemporaryDirectory() as home:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
             env = {k: v for k, v in os.environ.items() if not k.startswith("COV")} | {"MIRRORHAND_HOME": home}
             done = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "tests", env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr)

@@ -36,7 +36,7 @@ logging.getLogger("mirrorhand.api").addHandler(logging.NullHandler())  # some te
 
 class Case(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": str(self.home)})
@@ -852,7 +852,7 @@ class Documentation(unittest.TestCase):
     TEXT = (ROOT / "docs/API.md").read_text("utf-8")
 
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.user = Path(tmp.name)  # stands for %USERPROFILE%
         self.environment = {**{k: v for k, v in os.environ.items() if k != "MIRRORHAND_HOME"}, "USERPROFILE": str(self.user), "PYTHONUTF8": "1"}

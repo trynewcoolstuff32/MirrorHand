@@ -527,7 +527,7 @@ class Passing(unittest.TestCase):
             def log_message(self, *_):
                 pass
 
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             Path(folder, "index.html").write_text("<!doctype html><title>Folder</title>", "utf-8")
             Path(folder, "a b.js").write_text("let a;", "utf-8")
             with http.server.ThreadingHTTPServer((ME, 0), functools.partial(Quiet, directory=folder)) as server:
@@ -545,7 +545,7 @@ class Passing(unittest.TestCase):
         if not tool:
             self.skipTest("openssl is missing")
         import ssl
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             files = [str(Path(folder, n)) for n in ("key.pem", "cert.pem")]
             subprocess.run([tool, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=localhost", "-keyout", files[0], "-out", files[1]],
                            check=True, capture_output=True)

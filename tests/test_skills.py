@@ -209,7 +209,7 @@ class Folder(Fails):
     BUNDLED = None
 
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
         self.home, self.project = self.tmp / "höme", self.tmp / "project"

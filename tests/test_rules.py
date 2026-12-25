@@ -32,7 +32,7 @@ CLEAN = {
 
 class Rules(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
@@ -216,6 +216,13 @@ class Rules(unittest.TestCase):
         self.add("README.md", "[a](gone.md) [b](AGENTS.md#nothing) [c](https://example.com/x)\n```\n[d](gone-too.md)\n```\n")
         bad = rules.links(self.root)
         self.assertEqual(len(bad), 3, bad)  # links in examples count too: people click on them
+
+    def test_files_that_agents_are_sent_to(self):
+        self.assertEqual(rules.named_files(self.root), [])
+        self.add("AGENTS.md", "Run `.\\check.cmd`, change `old.py` and `installer\\build.py`, but not `~/.codex/config.toml`.\n")
+        self.finds(rules.named_files, "no check.cmd", "no old.py", "no installer\\build.py")
+        self.write("installer/build.py", SPDX)
+        self.assertEqual(rules.named_files(self.root), ["AGENTS.md: there is no check.cmd", "AGENTS.md: there is no old.py"])
 
     def test_prose(self):
         for line, part in (("Good \u2014 really.", "dash"), ("From \u2013 to.", "dash"), ("Nice \U0001f680.", "emoji"),

@@ -55,7 +55,7 @@ class WithAnIphone(unittest.TestCase):
         self.assertEqual((code, said, wrong.split()[0]), (1, "", "TIMEOUT"))
 
     def test_a_picture_for_a_person(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             file = Path(folder) / "part.png"
             code, said, _ = call("zoom", str(file), "--region", "0", "0", "250", "200", "--grid")
             self.assertEqual(code, 0)
@@ -81,7 +81,7 @@ class Sending(unittest.TestCase):
     """«Send to > iPhone» of the Explorer: pythonw.exe -m mirrorhand send <paths>"""
 
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": tmp.name, "MIRRORHAND_CONTROL": "1",
                                              "MIRRORHAND_FRAMES": rf"Local\MirrorHandTest{os.getpid()}none"})
@@ -143,7 +143,7 @@ class Sending(unittest.TestCase):
 
 class Without(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": tmp.name, "MIRRORHAND_FRAMES": rf"Local\MirrorHandTest{os.getpid()}none"})
         patch.start()

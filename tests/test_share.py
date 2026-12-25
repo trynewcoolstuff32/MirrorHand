@@ -54,7 +54,7 @@ def until(condition):
 
 class Case(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
         self.inbox = self.folder / "received"
@@ -112,7 +112,7 @@ class Names(unittest.TestCase):
     def test_any_name_makes_exactly_one_file_in_the_folder(self):
         some = random.Random(5)
         parts = [*"ab.  :\\/*?<>|\"$¹٣", "con", "NUL", "com1", ".txt", "\u202e", "\x07", "\n", "é", "e\u0301", "🙂", "ﬁ", "..", "aux.", "\ud800"]
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             for _ in range(400):
                 name = clean_name("".join(some.choices(parts, k=some.randint(0, 9))))
                 (Path(tmp) / name).write_bytes(b"x")

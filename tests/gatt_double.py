@@ -226,7 +226,7 @@ class Base(unittest.IsolatedAsyncioTestCase):
         raise NotImplementedError
 
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.addAsyncCleanup(self.end_threads)  # one of them may still be reading the settings
         self.home = Path(tmp.name)

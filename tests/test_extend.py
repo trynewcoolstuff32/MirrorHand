@@ -114,7 +114,7 @@ class Phone(Iphone):
 
 class Case(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         home = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": folder.name})
         home.start()

@@ -118,7 +118,7 @@ class Answer(BaseHTTPRequestHandler):
 class Case(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        folder = tempfile.TemporaryDirectory(prefix="Käse & Brot ")
+        folder = tempfile.TemporaryDirectory(prefix="Käse & Brot ", ignore_cleanup_errors=True)
         cls.addClassCleanup(folder.cleanup)
         cls.keys = Path(folder.name)
         cls.key = cls.sign("new").strip()
@@ -167,7 +167,7 @@ class Case(unittest.TestCase):
 class Looking(Case):
     def test_a_new_version(self):
         self.offer()
-        with tempfile.TemporaryDirectory(prefix="curl") as folder, mock.patch.dict(os.environ, {"CURL_HOME": folder}):
+        with tempfile.TemporaryDirectory(prefix="curl", ignore_cleanup_errors=True) as folder, mock.patch.dict(os.environ, {"CURL_HOME": folder}):
             Path(folder, ".curlrc").write_text('connect-to = "::127.0.0.1:9"')  # settings of the person, which would lead to nowhere
             release = update.look(self.site)
         self.assertEqual((release.version, release.size, release.sha256), ("9.9.9", 300_002, hashlib.sha256(b"MZ" + bytes(300_000)).hexdigest()))
@@ -357,7 +357,7 @@ class TheKey(unittest.TestCase):
         self.assertFalse(update._signed(OWNER + b"0", base64.b64decode(SIGNATURE)))
 
     def test_backup_and_restore(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             first, second = Path(folder, "first"), Path(folder, "second")
             key = Case.sign("new", keys=first)
             Case.sign("backup", Path(folder, "key.xml"), keys=first)
@@ -367,7 +367,7 @@ class TheKey(unittest.TestCase):
                 Case.sign("new", keys=second)  # a second key would lock out everybody who has MirrorHand
 
     def test_only_an_installer_gets_a_signature(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             Case.sign("new", keys=folder)
             Path(folder, "MirrorHand-Setup-1.0.0.exe").write_bytes(b"")
             Case.sign("sign", Path(folder, "MirrorHand-Setup-1.0.0.exe"), keys=folder)

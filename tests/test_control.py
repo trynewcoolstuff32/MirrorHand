@@ -1106,7 +1106,7 @@ class FromOutside(unittest.TestCase):
     """The client other programs use, with the server in a thread of its own."""
 
     def setUp(self):
-        home = tempfile.TemporaryDirectory()
+        home = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(home.cleanup)
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": home.name, "MIRRORHAND_CONTROL": "1"})  # never the real service
         patch.start()

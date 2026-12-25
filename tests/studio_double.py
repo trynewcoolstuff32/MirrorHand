@@ -403,7 +403,7 @@ class Studio(Double):
 
 
 def main():
-    folder = tempfile.TemporaryDirectory()
+    folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
     os.environ["MIRRORHAND_HOME"] = folder.name
     double = Studio()
     double.included = OURS

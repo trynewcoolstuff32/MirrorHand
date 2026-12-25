@@ -207,9 +207,4 @@ These come only to programs that use the [local API](docs/API.md) or the Python 
 - `app/` is the window, written in Rust: [app/README.md](app/README.md) has build, tests and a trial without an iPhone.
 - `installer\build.py` builds the installer, see [docs/RELEASE.md](docs/RELEASE.md). Signing and publishing belong to the owner.
 - License: FSL-1.1-MIT, source available. New code files start with `SPDX-License-Identifier: FSL-1.1-MIT` in a comment.
-For desktop work, read the [design brief for Claude and other contributors](docs/desktop/FOR-CLAUDE.md). It links the approved mockups and Windows integration research.
-
-- Tests: `.\.venv\Scripts\python.exe -m unittest discover -s tests`. Tests whose dependencies are missing are skipped; `winrt` is needed for the peripheral and text recognition tests, `numpy` and `Pillow` for the screen tests.
-- Every new behavior gets a test. Keep the tool count at three: new abilities become `act` steps. List new steps in this file, in the README and in the `act` description in `mcp_server.py`.
-- Changing `REPORT_MAP` in `hid_peripheral.py` forces every user to forget and pair again. Say so in the change notes.
-- License: FSL-1.1-MIT (source available, no competing commercial product). New files start with an SPDX line, for example `# SPDX-License-Identifier: FSL-1.1-MIT`.
+- For desktop work, read the [design brief for Claude and other contributors](docs/desktop/FOR-CLAUDE.md). It links the approved mockups and Windows integration research.

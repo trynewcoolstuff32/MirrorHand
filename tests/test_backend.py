@@ -1330,7 +1330,7 @@ class Life(unittest.TestCase):
     WAITS = "print('ready', flush=True); sys.stdin.buffer.read(); open(note, 'a').write('bye ')"
 
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.note = Path(folder.name) / "note"
         self.addCleanup(setattr, service, "GOODBYE", service.GOODBYE)

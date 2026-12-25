@@ -63,7 +63,7 @@ class Recorded(unittest.TestCase):
     """A person does something on the simulated iPhone, and it is recorded."""
 
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         for name, value in {"MIRRORHAND_HOME": str(self.folder / "home")}.items():

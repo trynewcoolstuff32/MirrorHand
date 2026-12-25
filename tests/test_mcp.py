@@ -425,7 +425,7 @@ class Commands(Case):
     """Skills, which a person can choose in their AI program without writing anything."""
 
     def setUp(self):
-        home = tempfile.TemporaryDirectory()
+        home = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(home.cleanup)
         self.enterContext(mock.patch.dict(os.environ, {"MIRRORHAND_HOME": home.name}))
         self.enterContext(mock.patch.object(skills, "BUNDLED", Path(home.name, "none")))  # the ones that come with MirrorHand would only hide it

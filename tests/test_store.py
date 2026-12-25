@@ -16,7 +16,7 @@ from mirrorhand import store
 
 class Files(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name) / "folder with ümlaut"
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": str(self.home)})

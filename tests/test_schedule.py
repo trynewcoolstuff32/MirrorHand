@@ -40,7 +40,7 @@ class Clock:
 
 class Planned(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.enterContext(mock.patch.dict(os.environ, {"MIRRORHAND_HOME": folder.name}))
         self.file = Path(folder.name) / schedule.FILE

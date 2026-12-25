@@ -32,7 +32,7 @@ class Files(unittest.TestCase):
         self.assertEqual(run("--check"), (0, "All files are as drawn.\n"))
 
     def test_a_missing_and_a_changed_file_are_named(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             self.assertEqual(run(root=root)[0], 0)
             self.assertEqual(run("--check", root=root)[0], 0)
@@ -98,7 +98,7 @@ class Pictures(unittest.TestCase):
 
     def test_they_show_what_the_website_shows_now(self):
         """Drawn anew in Edge without a window, they look like the ones here. If not: python brand/pictures.py"""
-        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder, contextlib.redirect_stdout(io.StringIO()):
             pictures.main(Path(folder), effort=1)
             for name in pictures.PICTURES:
                 with self.subTest(name), Image.open(Path(folder, name)) as new, Image.open(ROOT / "brand" / name) as kept:

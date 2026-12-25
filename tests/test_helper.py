@@ -51,7 +51,7 @@ class Server(ThreadingHTTPServer):
 
 class Case(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": tmp.name})
         patch.start()

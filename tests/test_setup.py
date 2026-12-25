@@ -28,7 +28,7 @@ ADMINISTRATOR = bool(ctypes.windll.shell32.IsUserAnAdmin())
 
 class Case(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory(prefix="Käse & Brot ")
+        folder = tempfile.TemporaryDirectory(prefix="Käse & Brot ", ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.receiver = self.folder / "uxplay.exe"

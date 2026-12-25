@@ -46,7 +46,7 @@ WRONG = (  # what is asked for, what the hint says
 
 class Settings(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": folder.name})

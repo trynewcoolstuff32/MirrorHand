@@ -60,7 +60,7 @@ class Clipboard(unittest.TestCase):
         return json.loads(done.stdout)
 
     def test_text_and_files(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             names = [str(Path(tmp) / name) for name in ("Übung 1.docx", "日本語 🙂.png")]
             got = self.run_there(f'''
 put("Grüsse 🙂\\nzweite\\r\\ndritte\\0 Zeile")

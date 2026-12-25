@@ -75,7 +75,7 @@ class Inside:
 
 class Case(unittest.TestCase):
     def setUp(self):
-        home = tempfile.TemporaryDirectory()
+        home = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(home.cleanup)
         env = {"MIRRORHAND_FRAMES": rf"Local\MirrorHandTest{uuid.uuid4().hex}", "MIRRORHAND_HOME": home.name}
         patch = mock.patch.dict(os.environ, env)
@@ -171,7 +171,7 @@ class Start(Case):
 class UserFolder(Case):
     def test_a_name_that_the_code_page_of_windows_does_not_know(self):
         """UxPlay opens its files with the old functions of C, which make «????» of such a name. Then the iPhone would need the PIN after every start."""
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             home = Path(folder, "Иван 山田")
             home.mkdir()
             opens = ("import ctypes; c = ctypes.CDLL('ucrtbase'); c.getenv.restype = ctypes.c_char_p; c.fopen.restype = ctypes.c_void_p; "

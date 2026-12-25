@@ -345,6 +345,13 @@ def links(root):
     return bad
 
 
+def named_files(root):
+    """An agent opens the files that AGENTS.md names, so they have to be there."""
+    there = {p.lower() for p in tracked(root)}
+    named = re.findall(r"`(?:\.\\)?([\w./\\]+\.(?:py|cmd))`", text(root, "AGENTS.md"))
+    return [f"AGENTS.md: there is no {n}" for n in named if n.replace("\\", "/").lower() not in there]
+
+
 def prose(root):
     """Rules from docs/WRITING.md that a program can check."""
     bad = []
@@ -383,7 +390,7 @@ def coverage(root, report):
 
 
 RULES = (license_line, architecture, local_only, quiet_logs, complexity, size, tests_exist, privacy, error_codes, next_moves, step_table, decisions, versions,
-         links, prose)
+         links, named_files, prose)
 
 
 def main(argv, root=ROOT):

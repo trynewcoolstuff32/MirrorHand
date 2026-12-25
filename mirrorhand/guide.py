@@ -322,8 +322,8 @@ Put + between the words. Then tap a result, and: read"""),
 act: open Notes; tap 250 500; type Milk and bread
 Tap the text field first, then type. Is it a message? Do not tap Send. Show the person the text and wait for their yes."""),
     "read": ("read a long text", """\
-act: read; scroll down; read
-Again and again until the answer says: this is the end of the page"""),
+act: read all
+It scrolls by itself. If the answer says «write: read all», do that, until it says: this is the end of the page"""),
     "find": ("find something in a list", """\
 act: scroll to Anna
 It looks through the whole page, down and then from the top. Not there? Tap the search field, type the name."""),

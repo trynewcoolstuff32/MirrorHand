@@ -23,7 +23,7 @@ ONE, OTHER = ("a secret id", "Test phone", "iPhone14,8"), ("another id", "iPhone
 
 class Case(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.now = 1000.0
         for patch in (mock.patch.dict(os.environ, {"MIRRORHAND_HOME": tmp.name}),

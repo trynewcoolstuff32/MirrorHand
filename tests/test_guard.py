@@ -79,7 +79,7 @@ def table():
 
 class Case(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         patch = mock.patch.dict(os.environ, {"MIRRORHAND_HOME": tmp.name})
         patch.start()
@@ -867,7 +867,7 @@ class Robust(Case):
 
     def test_time(self):
         """In a program of its own, because measuring the coverage slows everything down several times."""
-        with tempfile.TemporaryDirectory() as home:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
             env = {k: v for k, v in os.environ.items() if not k.startswith("COV")} | {"MIRRORHAND_HOME": home}
             done = subprocess.run([sys.executable, "-c", "import test_guard; test_guard.measure()"], cwd=ROOT / "tests", env=env,
                                   capture_output=True, text=True, timeout=120)

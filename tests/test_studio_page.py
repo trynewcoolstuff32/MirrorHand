@@ -45,7 +45,7 @@ class Case(unittest.TestCase):
     ran = set()
 
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         region = mock.patch.object(studio, "_windows", return_value=(0x0409, "en-US"))  # dates and numbers as on every other PC
         for patch in (mock.patch.dict(os.environ, {"MIRRORHAND_HOME": tmp.name}), region):
@@ -72,7 +72,7 @@ class Case(unittest.TestCase):
 
     def add_page(self, source, words=""):
         """A studio with one more page, as docs/STUDIO.md says. Its id is «example»."""
-        folder = tempfile.TemporaryDirectory()
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         pages, everything = ((studio.FILES / name).read_text("utf-8") for name in ("pages.js", "words.js"))
         files = {"pages/example.js": source, "words.js": everything.replace("const WORDS = {", "const WORDS = {\n" + words, 1),
