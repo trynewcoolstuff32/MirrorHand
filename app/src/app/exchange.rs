@@ -186,6 +186,7 @@ impl App {
                 Some(Waits::Job(job)) => {
                     (self.exchange.said, self.exchange.over_there) = (None, false);
                     self.exchange.began = now;
+                    self.exchange.left_out &= job.pastes(); // nobody goes on with the same word after something else
                     self.exchange.running = Some((self.ask(job.errand.clone()), job));
                 }
                 Some(Waits::Keys(keys)) if lets_go(&keys) || self.operable(now) => self.send(keys),

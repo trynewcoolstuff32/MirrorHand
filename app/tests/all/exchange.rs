@@ -416,6 +416,29 @@ fn the_rest_of_a_word_does_not_arrive_without_its_beginning() {
 }
 
 #[test]
+fn keys_are_left_out_only_until_something_else_begins() {
+    let mut desk = Desk::ready(1.0);
+    paste(&mut desk, 7, Content::Text("One".into()));
+    let first = asked(&mut desk).unwrap();
+    paste(&mut desk, 8, Content::Text("Two".into()));
+    enter(&mut desk);
+    drop(&mut desk, &["film.mov"]);
+    answer(&mut desk, first, Ok(json!({"how": "copied"})), 9);
+    let second = asked(&mut desk).unwrap();
+    answer(&mut desk, second, Ok(json!({"how": "typed"})), 9);
+    let film = asked(&mut desk).unwrap();
+    paste(&mut desk, 10, Content::Text("Three".into()));
+    answer(&mut desk, film, Ok(json!({"text": "In Fotos gesichert"})), 10);
+    event(&mut desk, "share", json!({"state": "done", "way": "to_phone", "done": 1, "name": "film.mov"}));
+    let third = asked(&mut desk).unwrap();
+    desk.sent();
+    enter(&mut desk);
+    assert_eq!(enters(&desk.sent()), 1, "it goes behind the third one");
+    answer(&mut desk, third, Ok(json!({"how": "typed"})), 10);
+    assert!(!desk.look().contains("fehlt"), "{}", desk.look());
+}
+
+#[test]
 fn a_key_ends_a_paste_that_takes_too_long() {
     let mut desk = Desk::ready(1.0);
     paste(&mut desk, 7, Content::Text("One".into()));
