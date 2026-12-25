@@ -349,9 +349,10 @@ class Learning(Case):
 
     def test_the_list_in_which_the_person_has_just_chosen_this_pc(self):
         """It is what stands on the iPhone after every beginning. On 24 December 2026 two looks were wasted on it."""
-        for both in False, True:  # whether one swipe closes the Control Center as well
-            with self.subTest(both):
-                store.save(connect.FILE, {})
+        for both, new in (False, True), (True, True), (False, False):  # whether one swipe closes the Control Center as well, and whether the way is new
+            with self.subTest((both, new)):
+                if new:
+                    store.save(connect.FILE, {})
                 self.mirrored(False)
                 self.look()
                 self.iphone._go("Notes")
@@ -361,7 +362,8 @@ class Learning(Case):
                 self.look(1.5)
                 self.assertEqual((self.iphone.page, self.chosen(), self.known()["missed"]), ("Notes", [], 0), "it waits until the iPhone would ask again")
                 self.look(connect.RESTS + 4)
-                self.assertEqual((self.places()["from"], self.known()["missed"], self.iphone.page, self.chosen()), (PHONE, 0, "Notes", ["mirroring"]))
+                self.assertEqual((self.places()["from"], self.known()["missed"], self.iphone.page, self.chosen()),
+                                 (PHONE, 0, "Notes", ["mirroring"] * new))
                 self.iphone.log.clear()
 
     def test_a_list_that_the_person_opens_again_is_left_to_them(self):
@@ -825,13 +827,13 @@ class Greeting(Knowing):
 
     def setUp(self):
         super().setUp()
-        for name, value in ("AWAY", 0.4), ("GREETS", (0.0, 0.8, 1.6)):
+        for name, value in ("AWAY", 3.0), ("GREETS", (0.0, 0.8, 1.6)):  # away for longer than one look takes
             patch = mock.patch.object(connect, name, value)
             patch.start()
             self.addCleanup(patch.stop)
         self.mirrored(False)
         self.connector.near(False)
-        self.look(0.6)
+        self.look(3.5)
 
     def comes(self, seconds=2.5):
         self.connector.near(True)
@@ -840,7 +842,7 @@ class Greeting(Knowing):
     def test_once_for_each_time_it_comes_home(self):
         self.comes()
         self.assertEqual(self.greeted, ["Home"])
-        for away, greeted in (0.1, 1), (0.6, 2):  # out of reach for a moment, and for long
+        for away, greeted in (0.1, 1), (3.5, 2):  # out of reach for a moment, and for long
             self.connector.near(False)
             self.look(away)
             self.comes()
@@ -856,7 +858,7 @@ class Greeting(Knowing):
                 self.look(0.2)
                 self.mirrored(False)
                 self.look()
-                time.sleep(0.6)  # nothing runs meanwhile
+                time.sleep(3.5)  # nothing runs meanwhile
                 self.iphone.log.clear()
                 self.look()
                 for near in (False, True) if late else ():

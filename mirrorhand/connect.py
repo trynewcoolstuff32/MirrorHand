@@ -303,7 +303,7 @@ class Connector:
     # With a picture
 
     def _learn(self, id):
-        """Opens the Control Center and the list once and notes where one has to touch."""
+        """Opens the Control Center and the list once and notes where one has to touch. Closes the list in which the person has chosen this PC."""
         known = _known(id)
         if known["missed"] >= LOOKS:
             return
@@ -313,12 +313,12 @@ class Connector:
                 self._calm = self._moved
                 return
             here, others = ear.receivers()
+            before, tile = phone.screen(), None
+            if here and RECEIVER in before.texts() and _rows(before):
+                self._tidy(phone, before)
+                return
             key, place = _place(id, _key(ear, others))
             if not here or place or key in known["places"]:
-                return
-            before, tile = phone.screen(), None
-            if RECEIVER in before.texts() and _rows(before):
-                self._tidy(phone, before)
                 return
             _note(id, missed=known["missed"] + 1)
             try:
