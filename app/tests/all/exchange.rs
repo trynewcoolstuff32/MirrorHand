@@ -333,21 +333,84 @@ fn enter_waits_for_everything_that_was_pasted_before() {
 }
 
 #[test]
-fn keys_that_have_waited_for_too_long_are_forgotten() {
-    for (seconds, how) in [(11.0, Ok(json!({"how": "typed"}))), (0.5, Err(Refusal::new("NOT_TYPED", "")))] {
+fn keys_behind_two_pastes_wait_for_both_however_long_they_take_together() {
+    let mut desk = Desk::ready(1.0);
+    paste(&mut desk, 7, Content::Text("One".into()));
+    let first = asked(&mut desk).unwrap();
+    paste(&mut desk, 8, Content::Text("Two".into()));
+    enter(&mut desk);
+    desk.wait(7.0);
+    answer(&mut desk, first, Ok(json!({"how": "typed"})), 8);
+    let second = asked(&mut desk).unwrap();
+    desk.wait(7.0);
+    enter(&mut desk);
+    desk.sent();
+    answer(&mut desk, second, Ok(json!({"how": "pasted"})), 8);
+    assert_eq!(enters(&desk.sent()), 2, "all of them or none");
+}
+
+#[test]
+fn keys_behind_something_that_did_not_arrive_are_forgotten() {
+    let typed = || Ok(json!({"how": "typed"}));
+    let how = |how: &str| Ok(json!({"how": how}));
+    let failed = || Err(Refusal::new("NOT_TYPED", ""));
+    for (first, second, seconds, says) in [
+        (failed(), None, 0.5, false),
+        (how("copied"), Some(typed()), 0.5, true),
+        (typed(), Some(how("copied")), 0.5, false), // it says already that the person has to paste it there
+        (typed(), Some(how("saved")), 0.5, false),
+        (typed(), Some(how("page")), 0.5, false),
+        (typed(), Some(failed()), 0.5, false),
+        (typed(), Some(typed()), 11.0, true),
+    ] {
         let mut desk = Desk::ready(1.0);
         paste(&mut desk, 7, Content::Text("One".into()));
-        let first = asked(&mut desk).unwrap();
+        let job = asked(&mut desk).unwrap();
         paste(&mut desk, 8, Content::Text("Two".into()));
         enter(&mut desk);
         desk.wait(seconds);
-        answer(&mut desk, first, how.clone(), 8);
-        if let Some(second) = asked(&mut desk) {
-            assert!(how.is_ok());
-            answer(&mut desk, second, how, 8);
+        answer(&mut desk, job, first, 8);
+        let job = asked(&mut desk);
+        assert_eq!(job.is_some(), second.is_some());
+        if let Some((job, how)) = job.zip(second) {
+            answer(&mut desk, job, how, 8);
         }
+        assert_eq!(desk.look().contains("Was du inzwischen getippt hast, fehlt"), says, "{}", desk.look());
+        event(&mut desk, "share", json!({"state": "done", "way": "to_phone", "done": 1, "name": "a"}));
         assert_eq!(enters(&desk.sent()), 0, "alone it would send half a message");
     }
+}
+
+#[test]
+fn a_key_ends_a_paste_that_takes_too_long() {
+    let mut desk = Desk::ready(1.0);
+    paste(&mut desk, 7, Content::Text("One".into()));
+    let first = asked(&mut desk).unwrap();
+    paste(&mut desk, 8, Content::Text("Two".into()));
+    desk.wait(11.0);
+    desk.sent();
+    enter(&mut desk);
+    assert_eq!(enters(&desk.sent()), 1, "the service takes it for a hand that wants to go on");
+    answer(&mut desk, first, Err(Refusal::new("HUMAN_IN_CONTROL", "")), 8);
+    assert_eq!(asked(&mut desk), None);
+}
+
+/// Alt+Tab: the window hears nothing of the end any more.
+#[test]
+fn nothing_stays_down_if_another_window_comes_to_the_front() {
+    let mut desk = Desk::ready(1.0);
+    desk.wait(60.0);
+    paste(&mut desk, 7, Content::Text("One".into()));
+    let first = asked(&mut desk).unwrap();
+    paste(&mut desk, 8, Content::Text("Two".into()));
+    desk.key(0x38, 0xA4, true);
+    desk.app.focus(false, desk.now);
+    assert!(lets_go(&desk.sent()));
+    answer(&mut desk, first, Ok(json!({"how": "typed"})), 8);
+    let second = asked(&mut desk).unwrap();
+    answer(&mut desk, second, Ok(json!({"how": "typed"})), 8);
+    let sent = desk.sent();
+    assert!(sent.len() == 2 && lets_go(&sent), "{sent:?}");
 }
 
 #[test]

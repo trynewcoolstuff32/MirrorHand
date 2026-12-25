@@ -127,7 +127,7 @@ Other AIs, which did not know the rules, wrote five sets of screens with one tou
 - Set d is the figure for everyday use. Set e shows the limit: its buttons are called «Refresh», «Keep on My iPhone» or «I need help», and only the text around them says what they do.
 - In 10 more cases of a, c and e the question came, but named the wrong kind.
 - After set e the rules were improved once more. That version has not been tried on unknown screens.
-- All 480 screens of the five sets are in `tests/guard_taps.txt`, together with 624 other screens and 1,437 names of buttons. 22 lines in it come out wrong, 16 of them from set e, and are marked. The tests fail if any line changes.
+- All 480 screens of the five sets are in `tests/guard_taps.txt`, together with 626 other screens and 1,470 names of buttons. 22 lines in it come out wrong, 16 of them from set e, and are marked. The tests fail if any line changes.
 
 That table assumes that every word was read. The 480 screens were also drawn and read by the text recognition of a German Windows, after the rules had been improved with all five sets:
 

@@ -366,6 +366,23 @@ class Learning(Case):
                                  (PHONE, 0, "Notes", ["mirroring"] * new))
                 self.iphone.log.clear()
 
+    def test_that_list_also_if_it_has_given_up_looking(self):
+        connect._note(self.phone_id, missed=connect.LOOKS)
+        self.iphone.under, self.iphone.both = "Notes", True
+        self.iphone._show("List")
+        self.look(connect.RESTS + 4)
+        self.assertEqual((self.iphone.page, self.chosen(), self.known()["missed"]), ("Notes", [], connect.LOOKS))
+
+    def test_behind_that_list_only_the_control_center_is_closed(self):
+        """An app that has a similar symbol would go home."""
+        behind = Screen((), 1082, "Shop")
+        for tiles, closed in ([], 1), ([TILE], 0), ([TILE, (250, 700)], 1):
+            with self.subTest(tiles), mock.patch.object(connect, "_close") as close, mock.patch.object(connect, "_up") as up, \
+                    mock.patch.object(self.connector, "_opened", lambda _: (behind, [252, 702])):
+                self.connector._tidied = False
+                self.connector._tidy(None, behind, tiles)
+                self.assertEqual((close.call_count, up.call_count), (closed, 1))
+
     def test_a_list_that_the_person_opens_again_is_left_to_them(self):
         self.connector._tidied = True
         self.iphone._show("List")
@@ -850,17 +867,21 @@ class Greeting(Knowing):
 
     def test_when_the_pc_has_slept(self):
         """Windows says only afterwards that Bluetooth was gone, and for a second. On 25 December 2026 nobody heard anything after ten hours."""
-        for late in True, False:  # whether Bluetooth breaks off at all
-            with self.subTest(late):
+        for late, old in (True, False), (False, False), (True, True), (False, True):  # whether Bluetooth breaks off at all, and the picture still says «live»
+            with self.subTest((late, old)):
                 self.greeted.clear()
                 self.connector.near(True)
                 self.mirrored(True)
                 self.look(0.2)
-                self.mirrored(False)
+                self.mirrored(old)
                 self.look()
+                self.iphone.mirrored = False  # nobody has said it yet
                 time.sleep(3.5)  # nothing runs meanwhile
                 self.iphone.log.clear()
                 self.look()
+                self.assertEqual(self.greeted, [], "perhaps the iPhone has gone, and Windows does not know it yet")
+                self.look(0.2)
+                self.mirrored(False)
                 for near in (False, True) if late else ():
                     self.connector.near(near)
                     self.look(0.1)

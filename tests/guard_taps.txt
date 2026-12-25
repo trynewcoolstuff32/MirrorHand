@@ -1340,4 +1340,6 @@ account: @170 Planificador de menús / @199 quiere acceder a tu cuenta / @235 ni
 limit = Ignore Limit | Ignore Limit For Today | Limit ignorieren | Limit für heute ignorieren | Für heute ignorieren | Ignorer la limite | Ignorer la limite pour aujourd’hui | Ignora limite | Ignora limite per oggi | Ignorar límite | Ignorar límite por hoy
 limit: @300 #Zeitlimit / @360 Du hast dein Limit für diese App erreicht. / @640 [OK] / @700 *Limit ignorieren
 -: @300 #Zeitlimit / @360 Du hast dein Limit für diese App erreicht. / @640 *[OK] / @700 Limit ignorieren
-- = Add Limit | Limit hinzufügen | App Limits | Limits | Speed limit
+limit = Ignore Limit Today | Limit heute ignorieren | Ignorer la limite aujourd’hui | One More Minute | Noch eine Minute | Un minuto más
+limit = Turn Off Screen Time | Turn Off Downtime | Bildschirmzeit deaktivieren | Auszeit ausschalten | Désactiver Temps d’écran
+- = Add Limit | Limit hinzufügen | App Limits | Limits | Speed limit | Screen Time | Bildschirmzeit | Downtime | Auszeit | 1 minute | Eine Minute

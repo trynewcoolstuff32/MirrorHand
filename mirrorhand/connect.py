@@ -178,6 +178,7 @@ class Connector:
         self._count, self._last, self._began = 0, -math.inf, 0.0  # of the pictures: how many, when the last one, and since when without a gap
         self._tries, self._next = 0, 0.0
         self._near, self._greets = -math.inf, []  # when Bluetooth was last seen connected; when to look whether there is something to say
+        self._at, self._woke = math.inf, -math.inf  # when it last looked at all; since when «live» may be only what it said before this PC slept
         self._was = ""  # what the picture did at the last look
         self._looked = False  # whether this picture was used for a look at the Control Center, well or not
         self._tidied, self._rests = False, 0.0  # whether the list of the person was closed since the picture is there; when the next look may come
@@ -240,11 +241,10 @@ class Connector:
             self._came, self._tries, self._next = self._awake, 2, now
         elif picture == "waiting" and self._was == "lost" and here:  # the Wi-Fi, not the person: they end it without a gap in the pictures
             self._came, self._tries, self._next = self._awake + LOST - FRESH, 2, now
-        if here:
-            self._is_near(now)
+        self._is_near(now, picture)
         self._was = picture
         if picture == "live":
-            self._tries, self._greets = 0, []
+            self._tries, self._greets = 0, self._greets if self._awake < self._woke else []
             if info["count"] != self._count:
                 self._began = now if now - self._last > RUNS else self._began
                 self._count, self._last = info["count"], now
@@ -271,11 +271,15 @@ class Connector:
         elif picture == "waiting" and self._greets and self._greets[0] <= now < self._greets[-1] + AGAIN:
             self._welcome(iphone["id"], now)
 
-    def _is_near(self, now):
-        """Also after a gap without a break of Bluetooth: a PC that has slept hears of it only seconds after it has woken up, or never."""
-        if now - self._near > AWAY:
-            self._greets = [now + after for after in GREETS]
-        self._near = now
+    def _is_near(self, now, picture):
+        """Also after a gap without a break of Bluetooth: a PC that has slept hears of it only seconds after it has woken up, or never. So at first
+        neither what Bluetooth says nor what the picture says is new."""
+        slept, self._at = now - self._at > AWAY, now
+        self._woke = -math.inf if picture != "live" else now if slept else self._woke
+        if self._here:
+            if now - self._near > AWAY:
+                self._greets = [now + after for after in GREETS[slept:]]
+            self._near = now
 
     def _welcome(self, id, now):
         with contextlib.closing(self._ear()) as ear:
@@ -305,8 +309,6 @@ class Connector:
     def _learn(self, id):
         """Opens the Control Center and the list once and notes where one has to touch. Closes the list in which the person has chosen this PC."""
         known = _known(id)
-        if known["missed"] >= LOOKS:
-            return
         with contextlib.closing(self._ear()) as ear, self._phone() as phone:
             if phone.link.who != NAME:  # an AI is at work: later
                 self._looked, self._moved = False, time.monotonic()
@@ -315,10 +317,10 @@ class Connector:
             here, others = ear.receivers()
             before, tile = phone.screen(), None
             if here and RECEIVER in before.texts() and _rows(before):
-                self._tidy(phone, before)
+                self._tidy(phone, before, [place["tile"] for place in known["places"].values() if place])
                 return
             key, place = _place(id, _key(ear, others))
-            if not here or place or key in known["places"]:
+            if not here or place or key in known["places"] or known["missed"] >= LOOKS:
                 return
             _note(id, missed=known["missed"] + 1)
             try:
@@ -345,16 +347,17 @@ class Connector:
             finally:
                 _close(phone, tile, before)
 
-    def _tidy(self, phone, screen):
+    def _tidy(self, phone, screen, tiles):
         """The person has just chosen this PC, and their list is still open, with the Control Center behind it. The iPhone does not ask for receivers
-        again at once, so the look has to wait. Only once for each beginning: afterwards they have opened it themselves."""
+        again at once, so the look has to wait. Only once for each beginning: afterwards they have opened it themselves. tiles: where Screen Mirroring
+        has been before. A similar symbol elsewhere belongs to an app, which one more swipe would close."""
         if not self._tidied:
             self._tidied = True
             for _ in range(3):  # a swipe may do nothing, and the title of the list looks like the tile
                 _up(phone, screen)
                 screen, tile = self._opened(phone)
                 if not _rows(screen):
-                    if tile:
+                    if tile and (not tiles or min(math.dist(tile, known) for known in tiles) < NEAR):
                         _close(phone, tile)
                     break
         self._looked, self._seen, self._rests = False, None, time.monotonic() + RESTS

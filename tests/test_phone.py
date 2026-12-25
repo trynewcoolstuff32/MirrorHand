@@ -9,6 +9,7 @@ import contextlib
 import json
 import re
 import sys
+import types
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -17,9 +18,10 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from mirrorhand import hands, store
+from mirrorhand import hands, phone, store
 from mirrorhand.frames import LOST
 from mirrorhand.model import PhoneError
+from mirrorhand.ocr import Line
 from mirrorhand.phone import WRITES
 from mirrorhand.steps import STEPS, parse
 from tests.clock import Clock
@@ -814,9 +816,22 @@ class Opening(Case):
 
     def test_the_first_hit_with_an_hourglass(self):
         """At night, during the downtime of Screen Time, almost every app has one."""
-        self.iphone.closed = "Notes",
-        self.do("open Notes")
-        self.assertEqual((self.iphone.page, self.touched()), ("Notes", [("tap", "Notes")]))
+        self.iphone.closed = "Chess",
+        self.do("open Chess")
+        self.assertEqual((self.iphone.page, self.touched()), ("Chess", [("tap", "Chess")]))
+
+    def test_the_name_of_an_app_that_begins_with_one_sign(self):
+        for text, name in (("X Notes", "Notes"), ("× Notes", "Notes"), ("8 Notes", "8 Notes"), ("A Notes", "A Notes"), ("Notes", "Notes"), ("X", "X")):
+            self.assertEqual(phone._on_time(text), name)
+
+    def test_the_exact_name_comes_first(self):
+        lines = [Line(100.0 * n, 0.0, 80.0, 10.0, text, ()) for n, text in enumerate(("X Chess", "Chess"))]
+        there = types.SimpleNamespace(names=(0, 0, 1, 1), icon=30.0, side=60.0)
+        with mock.patch.object(self.phone, "_query", lambda: there), mock.patch.object(phone.ocr, "read", lambda *_: lines), \
+                mock.patch.object(phone.spotlight, "is_tile", lambda *_: True):
+            self.assertEqual(self.phone._first(["Chess"]).x, 140.0)
+            del lines[1]
+            self.assertEqual(self.phone._first(["Chess"]).x, 40.0)
 
     def test_an_english_name_is_learned_once_for_all(self):
         self.do("open Weather")

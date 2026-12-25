@@ -100,8 +100,9 @@ def _brief(text):
 
 
 def _on_time(text):
-    """The name without the hourglass that iOS puts in front of it when Screen Time keeps the app closed. It is read as «X» or another sign."""
-    return re.sub(r"^\S\s+", "", text)
+    """The name without the hourglass that iOS puts in front of it when Screen Time keeps the app closed. It is read as «X», perhaps as another sign.
+    A digit or another letter belongs to the name."""
+    return re.sub(r"^(?:[xX]|[^\w\s])\s+", "", text)
 
 
 def _bare(text):
@@ -1017,8 +1018,9 @@ class Phone:
     def _first(self, names):
         """The first app that the search has found, if it has one of these names. Reads only those below the tiles: that takes 15 ms."""
         there, picture = self._query(), self.eyes.picture()
-        for line in ocr.read(picture, there.names) if there else ():
-            label = next((name for name in names if any(find.likeness(name, seen) >= find.ALIKE for seen in (line.text, _on_time(line.text)))), None)
+        lines = ocr.read(picture, there.names) if there else ()
+        for line, says in [(line, line.text) for line in lines] + [(line, _on_time(line.text)) for line in lines]:  # «X Notes» may be an app too
+            label = next((name for name in names if find.likeness(name, says) >= find.ALIKE), None)
             x, y = line.x + line.w / 2, line.y + line.h / 2 - there.icon
             if label and spotlight.is_tile(picture, x, y, there.side):
                 return Element("icon", x, y, there.side, there.side, label)
@@ -1045,8 +1047,7 @@ class Phone:
         A second line below the name means something else, such as the settings of this app."""
         there = self._query()
         low, high = there.column if there else (0, 0)
-        for e in screen.elements:
-            label = _on_time(e.text)
+        for e, label in [(e, e.text) for e in screen.elements] + [(e, _on_time(e.text)) for e in screen.elements]:
             if low < e.box[0] < high and find.likeness(name, label) >= find.ALIKE and not self._offered(e, screen):
                 return dataclasses.replace(e, text=label)
         return None

@@ -399,8 +399,11 @@ _WHOLE = {  # names that need more than a verb, the most severe first
             gruppo grupo"""),
         _any("esci_dal_gruppo salir_del_grupo") + r"|(?:\S+ )?" + _any("gruppe chat unterhaltung kanal team familie") + " verlassen"),
     "limit": (  # of Screen Time: the person has set it for themselves, or somebody for them
-        _any("""ignore_(?:the_)?(?:time_)?limit(?:_for_today)? (?:zeit)?limit_(?:fur_heute_)?ignorieren fur_heute_ignorieren
-            ignorer_la_limite(?:_pour_aujourd'hui)? ignora_(?:il_)?limite(?:_per_oggi)? ignorar_(?:el_)?limite(?:_por_hoy|_para_hoy)?"""),),
+        _any("""ignore_(?:the_)?(?:time_)?limit(?:_(?:for_)?today)? (?:zeit)?limit_(?:(?:fur_)?heute_)?ignorieren fur_heute_ignorieren
+            ignorer_la_limite(?:_(?:pour_)?aujourd'hui)? ignora_(?:il_)?limite(?:_(?:per_)?oggi)? ignorar_(?:el_)?limite(?:_(?:por_|para_)?hoy)?
+            one_more_minute noch_eine_minute une_minute_de_plus ancora_un_minuto un_minuto_mas
+            turn_off_(?:screen_time|downtime|app_limits) (?:bildschirmzeit|auszeit|app-limits)_(?:deaktivieren|ausschalten)
+            desactiver_(?:le_)?temps_d_ecran disattiva_tempo_di_utilizzo desactivar_(?:el_)?tiempo_de_uso"""),),
     "delete": (  # also what is left out: «Keep only 1 favourite»
         _any("keep_only ne_garder_que conservar?_solo") + r"(?: \S+){0,2}|nur (?:\S+ ){1,2}behalten",
         rf"{_REMOVE}(?: \S+){{0,2}} {_THING}", rf"(?:\S+ ){{0,2}}{_THING} " + _any("entfernen")),

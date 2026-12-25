@@ -28,8 +28,10 @@ const WRONG_FOR: f64 = 6.0;
 const OFFERS_FOR: f64 = 6.0;
 /// A page on the iPhone closes itself after ten minutes. Then nobody waits for it any more.
 const PAGE_FOR: f64 = 630.0;
-/// For so long keys wait behind something that is still to be pasted, as they do in the service. Later nobody expects them any more.
+/// For so long keys wait behind something that is being pasted, as they do in the service. Later nobody expects them any more.
 const KEEPS: f64 = 10.0;
+/// What has reached the app in front. After anything else, an Enter would land in the wrong place.
+const THERE: [&str; 2] = ["typed", "pasted"];
 /// The answer and the news that all is over come on two ways, so either may be first. Nobody saves a file so quickly.
 const AT_ONCE: f64 = 1.0;
 
@@ -73,14 +75,22 @@ impl Job {
 #[derive(Debug)]
 enum Waits {
     Job(Job),
-    /// Keys that were pressed after a Ctrl+V, and until when they count.
-    Keys(Command, Time),
+    /// Keys that were pressed after a Ctrl+V.
+    Keys(Command),
+}
+
+fn lets_go(keys: &Command) -> bool {
+    matches!(keys, Command::Keys { mods: 0, down } if down.is_empty())
 }
 
 pub(super) struct Exchange {
     /// How much of the blue edge is there.
     over: Fade,
     running: Option<(u64, Job)>,
+    /// Since when.
+    began: Time,
+    /// Keys were forgotten, and the person has not heard of it yet.
+    left_out: bool,
     /// The service has said already that this one is over there.
     over_there: bool,
     page: Option<Page>,
@@ -102,6 +112,8 @@ impl Default for Exchange {
         Exchange {
             over: Fade::at(0.0),
             running: None,
+            began: 0.0,
+            left_out: false,
             over_there: false,
             page: None,
             waiting: VecDeque::new(),
@@ -173,27 +185,39 @@ impl App {
             match self.exchange.waiting.pop_front() {
                 Some(Waits::Job(job)) => {
                     (self.exchange.said, self.exchange.over_there) = (None, false);
+                    self.exchange.began = now;
                     self.exchange.running = Some((self.ask(job.errand.clone()), job));
                 }
-                Some(Waits::Keys(keys, until)) if now < until && self.operable(now) => self.send(keys),
-                Some(Waits::Keys(..)) => {}
+                Some(Waits::Keys(keys)) if lets_go(&keys) || self.operable(now) => self.send(keys),
+                Some(Waits::Keys(_)) => {}
                 None => return,
             }
         }
     }
 
     /// Keys go to the iPhone. The service keeps them behind the paste that runs, but it does not know of the next one yet.
-    /// So they wait here for that one: an Enter in between would send half a message.
+    /// So they wait here for that one: an Enter in between would send half a message. If the one that runs takes too long,
+    /// a key ends it, as in the service, and with it all that waits.
     pub(super) fn types(&mut self, keys: Command, now: Time) {
-        let pastes = self.exchange.running.as_ref().is_some_and(|(_, job)| job.pastes());
-        let waits = pastes && self.exchange.waiting.iter().any(|w| !matches!(w, Waits::Job(job) if !job.pastes()));
+        let pastes = self.exchange.running.as_ref().is_some_and(|(_, job)| job.pastes()) && now - self.exchange.began < KEEPS;
+        // Files that were dropped afterwards may take minutes.
+        let place = self.exchange.waiting.iter().take_while(|w| !matches!(w, Waits::Job(job) if !job.pastes())).count();
+        let waits = pastes && place > 0;
         // Letting go counts at once as well. Otherwise a Cmd that is down would turn what is typed into shortcuts.
-        if !waits || matches!(&keys, Command::Keys { mods: 0, down } if down.is_empty()) {
+        if !waits || lets_go(&keys) {
             self.send(keys.clone());
         }
         if waits {
-            self.exchange.waiting.push_back(Waits::Keys(keys, now + KEEPS));
+            self.exchange.waiting.insert(place, Waits::Keys(keys));
         }
+    }
+
+    /// Something was not pasted, or so late that the service has forgotten its keys. Then those that wait here go too, all of
+    /// them: the rest of a word, or an Enter alone, would be worse than nothing.
+    fn forget_keys(&mut self) -> bool {
+        let before = self.exchange.waiting.len();
+        self.exchange.waiting.retain(|w| matches!(w, Waits::Job(_)));
+        self.exchange.waiting.len() < before
     }
 
     /// Ctrl+V. `number` changes with every change of the clipboard; `content` reads it, which may take a moment.
@@ -283,6 +307,7 @@ impl App {
             Ok(answer) => answer,
             Err(refusal) => {
                 self.exchange.waiting.clear();
+                self.exchange.left_out = false;
                 return self.tells(Notice::Missing(self.why_not(refusal)), WRONG_FOR, now);
             }
         };
@@ -295,6 +320,14 @@ impl App {
         // What was typed or saved is not in the clipboard there. Only after the other two both have the same.
         let how = answer["how"].as_str().unwrap_or_default();
         self.exchange.shared = job.clipboard.filter(|_| ["pasted", "copied"].contains(&how));
+        let (there, late) = (THERE.contains(&how), now - self.exchange.began >= KEEPS);
+        if job.pastes() && (!there || late) && self.forget_keys() {
+            self.exchange.left_out = true;
+        }
+        // The next paste would cover what is said now.
+        if self.exchange.waiting.is_empty() && std::mem::take(&mut self.exchange.left_out) && there {
+            return self.tells(Notice::Missing(words.typed_too_early.into()), WRONG_FOR, now);
+        }
         let text = answer["text"].as_str().filter(|t| !t.is_empty());
         match how {
             "copied" => self.tells(Notice::Done(words.paste_there.into()), TELLS_FOR, now),
