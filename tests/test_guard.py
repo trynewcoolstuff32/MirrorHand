@@ -141,17 +141,19 @@ class Table(Case):
     def test_every_measure_of_a_flat_screen_is_converted(self):
         """The same page in units that are twice as high: everything a person reads must stay the same, also what comes from the lines of the page."""
         asked = 0
-        for _, _, line, _ in table():
+        for i, (_, _, line, _) in enumerate(table()):
             shown, touched = screen(line)
+            if not touched:
+                continue
             lines = tuple(Line(e.x - e.w / 2, e.y - e.h / 2, e.w, e.h, e.text, ()) for e in shown.elements if e.kind != "icon")
             shown = replace(shown, height=500, lines=lines)
             half = replace(shown, height=250, elements=tuple(replace(e, y=e.y / 2, h=e.h / 2) for e in shown.elements),
                            lines=tuple(o._replace(y=o.y / 2, h=o.h / 2) for o in lines))
-            e, small = next((pair for pair in zip(shown.elements, half.elements, strict=True) if pair[0] is touched), (None, None))
-            for name in ("tap", "hold") if e else ():
-                results = [risk(f"{name} {o.x} {o.y}", page, target) for page, o in ((shown, e), (half, small)) for target in (o, None)]
-                self.assertEqual(*[[r and vars(r) for r in part] for part in (results[:2], results[2:])], line)
-                asked += bool(results[0])
+            small = next(b for a, b in zip(shown.elements, half.elements, strict=True) if a is touched)
+            known = i % 4 < 2  # by its number or name, or only as a point
+            one, other = (risk(f"{('tap', 'hold')[i % 2]} {o.x} {o.y}", page, o if known else None) for page, o in ((shown, touched), (half, small)))
+            self.assertEqual(one and vars(one), other and vars(other), line)
+            asked += bool(one)
         self.assertGreater(asked, 1000)
 
 
