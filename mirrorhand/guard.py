@@ -675,6 +675,8 @@ _INBOX = re.compile(_any("""messages chats nachrichten messaggi mensajes discuss
     boite_de_reception reception posta_in_arrivo in_arrivo bandeja_de_entrada entrada recibidos"""))
 _CALLS = re.compile(_any("call phone appel audio video facetime"))
 _BESIDE_CALLS = re.compile(_any("message nachricht messaggio mensaje mail e-mail correo call phone anrufen appel chiama llamar"))
+_SEARCH = re.compile(_any("search suchen suche rechercher recherche cerca buscar"))  # an empty search has a microphone too, at the bottom since iOS 26
+_MICROPHONE = _fold("microphone")
 _SENDERS = {_fold(name) for name in ("send", "up", "microphone")}  # symbols beside a message field
 _NEEDED = re.compile(f"{_RADIO}|{_any('zoom')}")  # without Zoom, iOS ignores the touch screen that MirrorHand pretends to be
 _AIR = re.compile(_FLIGHT)
@@ -1070,19 +1072,32 @@ def _message_field(screen):
     for e in sorted(screen.elements, key=lambda e: -e.y):
         if e.y < .3 * screen.height or e.kind not in ("field", "text", "button"):
             continue
-        if _WRITE.fullmatch(_fold(e.text)) and (e.kind == "field" or e.y > .5 * screen.height):
+        if _WRITE.fullmatch(_fold(e.text)) and (e.kind == "field" or e.y > .5 * screen.height) and not _is_format(e, screen):
             return e
-        if e.kind == "field" and any(o.kind == "icon" and abs(o.y - e.y) < 30 and o.x > e.x and _fold(o.text) in _SENDERS for o in screen.elements):
+        beside = {_fold(o.text) for o in screen.elements if o.kind == "icon" and abs(o.y - e.y) < 30 and o.x > e.x} & _SENDERS
+        if e.kind == "field" and beside and not (beside == {_MICROPHONE} and _is_search(e, screen)):
             return e
         if e.kind != "field" and _is_typed(e, screen):
             return e
     return None
 
 
+def _is_format(e, screen):
+    """«Aa» is an empty message in Messenger. In Notes it is the button for fonts, beside the one for a checklist, which no messenger has."""
+    beside = {o.text for o in screen.elements if o.kind == "icon" and _in_line(e, o.y)}
+    return _fold(e.text) == "aa" and e.kind != "field" and "checklist" in beside and not beside & {"send", "up"}
+
+
+def _is_search(e, screen):
+    """An empty search, alone in its line. Behind a plus or a camera it is a message with this word, and beside something else perhaps a chat."""
+    beside = [o for o in screen.elements if o is not e and (_in_line(e, o.y) or _in_line(o, e.y))]
+    return bool(_SEARCH.fullmatch(_fold(e.text))) and all(o.text not in ("add", "camera") if o.kind == "icon" else _is_format(o, screen) for o in beside)
+
+
 def _is_typed(e, screen):
     """What is already written of a message looks like any other text. It stands above the keyboard, or at the bottom while a real keyboard
     is connected, behind a plus or a camera. No page with another field: the text belongs there."""
-    if any(o.kind == "field" for o in screen.elements) or not _is_lowest(e, screen):
+    if any(o.kind == "field" and not _is_search(o, screen) for o in screen.elements) or not _is_lowest(e, screen):
         return False
     beside = [o for o in screen.elements if o.kind == "icon" and _in_line(e, o.y)]
     return any(o.x < min(e.box[0], 60) and (o.text in ("add", "camera") or any(p.x > .84 * WIDTH for p in beside)) for o in beside)

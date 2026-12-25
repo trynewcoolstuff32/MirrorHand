@@ -289,6 +289,28 @@ class Keys(Case):
                 self.assertEqual((found.kind, "I will be late" in found.question), ("send", True))
         self.assertEqual(risk("key enter", screen(self.CHAT)[0]).kind, "send")
 
+    def test_the_button_for_fonts_is_no_message(self):
+        """As Notes shows it while a real keyboard is connected. In Messenger the same two letters are an empty message."""
+        notes = "@80 <back> | <undo> | <share> | <more> / @180 Shopping |  / @240 Milk |  / @1000 "
+        self.assertIsNone(risk("key enter", screen(notes + "Aa | <checklist> | <attachment>")[0]))
+        for bar in ("<add> | Aa | <like>", "<camera> | <microphone> | Aa", "{Aa} | <microphone>", "Aa | <up>", "+ | Aa | <up>", "Aa | <>",
+                    "Aa | <checklist> | <up>"):
+            with self.subTest(bar):
+                self.assertEqual(risk("key enter", screen(notes + bar)[0]).kind, "send")
+
+    def test_an_empty_search_is_no_message(self):
+        """Since iOS 26 it is at the bottom, for example below the list in Notes. With anything else in its line the person is asked, as with Notes
+        on its side, where the text of the note is there."""
+        note = "@80 <undo> | <share> / @180 Shopping |  / @240 Milk |  / @1000 "
+        for bar in "{Search} | <microphone>", "{Suchen} | <microphone>", "{Suchen} | <microphone> | Aa | <checklist>":
+            with self.subTest(bar):
+                self.assertIsNone(risk("key enter", screen(note + bar)[0]))
+        for bar in ("{Search} | <up>", "{Search for it} | <microphone>", "{iMessage} | <microphone> / @1040 {Search} | <microphone>",
+                    "<add> | {Suche} | <microphone>", "<camera> | {search} | <microphone> | <>", "{Search} | <microphone> | I will be late | <>",
+                    "{Search} | <microphone> | {I will be late} | <>", "<add> | I will be late | <up> / @1050 {Search} | <microphone>"):
+            with self.subTest(bar):
+                self.assertEqual(risk("key enter", screen(note + bar)[0]).kind, "send")
+
     def test_a_new_line_sends_nothing(self):
         for step in (steps.parse("key shift+enter")[0], steps.Step("type", "", text="I will be late\nSorry"), steps.parse("key space")[0]):
             self.assertIsNone(guard.risk(step, None, screen(self.WRITTEN)[0]))
