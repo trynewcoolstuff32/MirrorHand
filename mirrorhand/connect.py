@@ -14,7 +14,6 @@ Until it runs there is no picture, so these touches are blind. That is why
 
 import contextlib
 import hashlib
-import itertools
 import logging
 import math
 import re
@@ -38,7 +37,8 @@ from mirrorhand.steps import parse
 
 # {id of an iPhone: {"missed": looks without success, "places": {set of receivers: where to touch, null for never again}, "version": VERSION}}
 FILE = "connect.json"
-VERSION = 3  # of what it says: the first one had the rows as they stand with a picture, the second one stood too low with fewer than four
+VERSION = 4  # of what it says: the first one had the rows as they stand with a picture, the second one stood too low with fewer than four, and the third
+# one did not say which receivers belong to a set
 SETS = 10  # of receivers, for each iPhone: at home with and without the television, at a friend's, …
 EVERY = 0.5  # s between two looks at what the picture does
 RUNS = 3.0  # s in which pictures must have come. A PC that wakes up still says «live», and one from before may be on its way
@@ -335,9 +335,8 @@ class Connector:
                     if there != (True, others):
                         _note(id, missed=known["missed"] + CHANGED)
                     raise PhoneError("NOT_FOUND", "no list of receivers, or it is changing, or the network does not carry its question")
-                fewer = [some for n in range(len(others)) for some in itertools.combinations(sorted(others), n)] if len(others) < LEAST else []
                 _note(id, key, {"height": screen.height, "tile": tile, "row": [round(rows[0].x), round(rows[0].y + lower)], "from": asking.pop(),
-                                "first": _is_first(screen, rows[0]), "fewer": [_key(ear, some) for some in fewer]}, missed=0)
+                                "first": len(others) < LEAST and _is_first(screen, rows[0])}, missed=0)
             finally:
                 _close(phone, tile, before)
 
@@ -414,8 +413,9 @@ class Connector:
                 log.info("connected in %.1f s", time.monotonic() - began)
                 return "", False
             # The list looks different now, or the iPhone wants something from the person. Beside others, one such mistake is enough
-            for one in {key, seen, _key(ear, now)}:
-                _note(id, one, None if others or places.get("fewer") else {})
+            keys = {key, seen, _key(ear, now), _key(ear, others)}
+            for one in keys:
+                _note(id, one, None if any(" " in one for one in keys) else {})
             return "the iPhone has not started the mirroring", False
 
     def _until(self, states, seconds, phone):
@@ -445,14 +445,14 @@ def _place(id, key):
     """(the set of receivers it was learned with, where to touch). If only a larger set is known, this PC has to be the first one there: then nobody
     who is missing can move it. If there are several, it has to be the first one in all of them, because each of the missing ones may be shown."""
     places = _known(id)["places"]
-    larger = [(k, p) for k, p in places.items() if p and key in p.get("fewer", ())]
-    return (key, places[key]) if key in places else larger[0] if larger and all(p["first"] for _, p in larger) else (key, None)
+    larger = [(k, p) for k, p in places.items() if {*key.split()} < {*k.split()}]
+    return (key, places[key]) if key in places else larger[0] if larger and all(p and p["first"] for _, p in larger) else (key, None)
 
 
 def _key(ear, others):
-    """This set of receivers in this network, without their names: they are nobody's business."""
-    content = b"\0".join([ear.address.rpartition(".")[0].encode(), *sorted(others)])
-    return hashlib.sha256(content).hexdigest()[:16]
+    """This set of receivers in this network, without their names: they are nobody's business. One word for each, so that a set can be found in another."""
+    network = ear.address.rpartition(".")[0].encode()
+    return " ".join(sorted(hashlib.sha256(network + b"\0" + name).hexdigest()[:12] for name in {b"", *others}))
 
 
 def _do(phone, spec):

@@ -328,12 +328,12 @@ class Learning(Case):
         self.assertEqual(self.known(), {"missed": connect.CHANGED, "places": {}, "version": connect.VERSION})  # but it must not go on for ever
 
     def test_a_house_full_of_loudspeakers(self):
-        """They answer too, but are not in the list. Every set of them would be too many to keep."""
+        """They answer too, but are not in the list. With so many, nobody knows how high it would be."""
         real = Ear.receivers
         with mock.patch.object(Ear, "receivers", lambda ear: (real(ear)[0], {b"%d" % i for i in range(20)})):
             self.look(4)
         [places] = self.known()["places"].values()
-        self.assertEqual((places["from"], places["fewer"]), (PHONE, []))
+        self.assertEqual((places["from"], places["first"]), (PHONE, False))
 
     def test_a_list_that_does_not_close_at_once(self):
         """Its title looks like the tile in the Control Center."""
@@ -555,7 +555,7 @@ class Knowing(Case):
     def teach(self, row=(SIDE, 566.9)):  # below the television
         with contextlib.closing(Ear(PC, self.group)) as ear:
             key = connect._key(ear, {name.encode() for address, name in self.network.names.items() if address != PC})
-        connect._note(self.phone_id, key, {"height": self.iphone.h, "tile": TILE, "row": row, "from": PHONE})
+        connect._note(self.phone_id, key, {"height": self.iphone.h, "tile": TILE, "row": row, "from": PHONE, "first": False})
 
     def quiet(self, seconds=1.0):
         """Nothing has touched the iPhone, not even once."""
@@ -718,7 +718,15 @@ class Returning(Knowing):
         attic = {PC: "MirrorHand", OTHER: "Attic"}
         self.assertEqual(self.tries((attic, HOME), attic, HOME, {**attic, **HOME}), ["mirroring"])
         self.assertEqual(self.tries((HOME, OURS), HOME, OURS, HOME), ["mirroring"], "the row is another one without the television")
-        self.assertEqual(self.tries(({**attic, **BELOW}, BELOW), OURS, OURS, {**attic, **BELOW}), [], "one of the two may stand above")
+        both = {**attic, **BELOW}
+        self.assertEqual(self.tries((both, BELOW), OURS, OURS, both), [], "one of the two may stand above")
+        with contextlib.closing(Ear(PC, self.group)) as ear:
+            locked = connect._key(ear, {b"Attic", b"Television"})
+        with mock.patch.object(connect, "_known", lambda id, real=connect._known: {**(k := real(id)), "places": {**k["places"], locked: None}}):
+            self.assertEqual(self.tries((BELOW,), OURS, OURS, both), [], "also if that set is never tried again")
+        zoo = {PC: "MirrorHand", OTHER: "Zoo"}
+        self.assertEqual(self.tries((BELOW, zoo, {**BELOW, **zoo}), BELOW, zoo, {**BELOW, **zoo}, comes=False), ["mirroring", "MirrorHand"])
+        self.assertEqual({*self.known()["places"].values()}, {None})
 
     def test_one_mistake_beside_a_television_is_enough_even_if_it_is_silent(self):
         for before, after in (BELOW, BELOW), (BELOW, OURS), (OURS, BELOW), (OURS, OURS):
