@@ -203,11 +203,13 @@ impl App {
         // Files that were dropped afterwards may take minutes.
         let place = self.exchange.waiting.iter().take_while(|w| !matches!(w, Waits::Job(job) if !job.pastes())).count();
         let waits = pastes && place > 0;
+        // The beginning of what is being typed is gone already, so the rest must not arrive without it.
+        let left_out = pastes && self.exchange.left_out;
         // Letting go counts at once as well. Otherwise a Cmd that is down would turn what is typed into shortcuts.
-        if !waits || lets_go(&keys) {
+        if !waits && !left_out || lets_go(&keys) {
             self.send(keys.clone());
         }
-        if waits {
+        if waits && !left_out {
             self.exchange.waiting.insert(place, Waits::Keys(keys));
         }
     }
@@ -280,6 +282,7 @@ impl App {
             return self.next_job(now); // the page stays there, but the person has read enough about it
         }
         self.exchange.waiting.clear();
+        self.exchange.left_out = false;
         if let Some((ticket, _)) = self.exchange.running.take() {
             self.out.push(Effect::Cancel(ticket));
             self.tells(Notice::Missing(self.words().stopped.into()), GOOD_FOR, now);

@@ -15,7 +15,7 @@ Before the mirroring runs, there is no picture. MirrorHand can touch, but it doe
 Learning:
 
 - While the iPhone is mirrored and nothing has moved for 3 s, MirrorHand opens the Control Center and the list, notes both places and closes them again. It chooses nothing in the list.
-- After every beginning, the list in which the person has chosen this PC is still open. MirrorHand closes it once, also if it knows the way already or has given up looking for it. The Control Center behind it is closed too, if its tile is where it was before. MirrorHand waits 5 s and then looks as usual. The wait is for the iPhone: it did not ask for receivers in 4 of 4 tries when the list was opened again within 4 s, and it did in 5 of 5 after 8 s or more.
+- After every beginning, the list in which the person has chosen this PC is still open. MirrorHand closes it once, also if it knows the way already or has given up looking for it. The Control Center behind it is closed too, if its tile is where it was before or no place is known yet. In the second case an app with exactly one similar symbol can go home, if the first swipe has closed both. MirrorHand waits 5 s and then looks as usual. The wait is for the iPhone: it did not ask for receivers in 4 of 4 tries when the list was opened again within 4 s, and it did in 5 of 5 after 8 s or more.
 - A home screen with a moving widget is never still. So it also counts if for 10 s only the same few places have moved, at most 2 % of the picture.
 - The Control Center slides in. One time in five it was read before it stood, and then its symbols lie elsewhere. MirrorHand reads until the symbol has been in the same place twice.
 - A row counts with a name or with its symbol, because the text recognition misses some names. Where the next row would be, the picture has to be empty: a row that was not recognised at all would move the others.
@@ -53,7 +53,7 @@ Repeating starts in one of three ways:
 When the iPhone comes home after more than 10 min, it was in a pocket and is locked. Then MirrorHand touches nothing. It sends the event `message`, and the window shows «Your iPhone is here» with a button for `POST /v1/connect`:
 
 - At most once per return, once after a start of MirrorHand, and once after this PC has slept for more than 10 min. A short gap in Bluetooth does not count.
-- Only if the button would work: `auto_connect` is on, the receiver waits, this PC is announced and the places for this set of receivers are known. MirrorHand looks 0, 10, 30 and 60 s after Bluetooth is back, because the Wi-Fi takes longer. After this PC has slept it leaves out the first look: Windows may still say that an iPhone is here which has gone. The word «live» from before the sleep counts for nothing then.
+- Only if the button would work: `auto_connect` is on, the receiver waits, this PC is announced and the places for this set of receivers are known. MirrorHand looks 0, 10, 30 and 60 s after Bluetooth is back, because the Wi-Fi takes longer. After this PC has slept it leaves out the first look: Windows may still say that an iPhone is here which has gone. The word «live» from before the sleep counts for nothing then. Nobody hears anything if the iPhone had gone during the sleep, Windows still reported it afterwards, and it comes back between 1 and 10 min later.
 - `notify.pc` turns it off.
 
 Before each touch in the list:

@@ -381,6 +381,40 @@ fn keys_behind_something_that_did_not_arrive_are_forgotten() {
     }
 }
 
+/// «ha» was typed between the two and is gone. Then «llo» and Enter must not go out alone.
+#[test]
+fn the_rest_of_a_word_does_not_arrive_without_its_beginning() {
+    let mut desk = Desk::ready(1.0);
+    for stopped in [false, true] {
+        paste(&mut desk, 7, Content::Text("One".into()));
+        let first = asked(&mut desk).unwrap();
+        paste(&mut desk, 8, Content::Text("Two".into()));
+        enter(&mut desk);
+        answer(&mut desk, first, Ok(json!({"how": "copied"})), 9);
+        let second = asked(&mut desk).unwrap();
+        desk.sent();
+        enter(&mut desk);
+        let sent = desk.sent();
+        assert!(enters(&sent) == 0 && lets_go(&sent), "{sent:?}");
+        if stopped {
+            desk.wait(0.6);
+            let stop = desk.button(Control::Drawer(Press::Stop));
+            desk.click(mirrorhand::app::Contact::Left, stop);
+        } else {
+            answer(&mut desk, second, Ok(json!({"how": "typed"})), 9);
+            drawer_says(&desk, "Eingefügt. Was du inzwischen getippt hast, fehlt.");
+        }
+        desk.sent();
+        enter(&mut desk);
+        assert_eq!(enters(&desk.sent()), 1);
+    }
+    desk.wait(7.0);
+    paste(&mut desk, 10, Content::Text("Three".into()));
+    let job = asked(&mut desk).unwrap();
+    answer(&mut desk, job, Ok(json!({"how": "typed"})), 10);
+    assert!(drawer_is_silent(&desk), "{}", desk.look());
+}
+
 #[test]
 fn a_key_ends_a_paste_that_takes_too_long() {
     let mut desk = Desk::ready(1.0);
