@@ -8,7 +8,7 @@ import { known, say } from "../words.js";
 
 const MAY = {
   send: ["send", "blue"], pay: ["bag", "green"], delete: ["bin", "red"], post: ["share", "orange"], call: ["call", "teal"], account: ["person", "indigo"],
-  logout: ["door", "grey"], reset: ["refresh", "dark"], connection: ["phone", "pink"],
+  logout: ["door", "grey"], reset: ["refresh", "dark"], limit: ["clock", "purple"], connection: ["phone", "pink"],
 };
 const HIDE = {
   phone: ["call", "green"], mail: ["mail", "blue"], card: ["card", "orange"], iban: ["bank", "indigo"], id: ["person", "teal"], code: ["code", "purple"],

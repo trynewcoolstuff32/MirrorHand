@@ -1335,3 +1335,9 @@ account: @170 Planificador de menús / @199 quiere acceder a tu cuenta / @235 ni
 -: @380 Cómo se hace un violín |  / @410 18 000 visualizaciones |  / @700 Subtítulos |  / @760 Velocidad de reproducción |  / @820 *Enviar a un dispositivo |  / @880 Temporizador de apagado |  / @960 Cerrar
 -: @80 <back> | Cesta |  / @171 Zapatillas de casa | 24,90 € / @230 Envío | 3,95 € / @300 {INVIERNO10} | *[Aplicar] / @381 Total | 28,85 € / @930 [Tramitar pedido]
 -: @80 Atrás | Dibujo sin título | Guardar / @1000 Pincel | Relleno | *Borrador | Capas | Color
+
+# Screen Time
+limit = Ignore Limit | Ignore Limit For Today | Limit ignorieren | Limit für heute ignorieren | Für heute ignorieren | Ignorer la limite | Ignorer la limite pour aujourd’hui | Ignora limite | Ignora limite per oggi | Ignorar límite | Ignorar límite por hoy
+limit: @300 #Zeitlimit / @360 Du hast dein Limit für diese App erreicht. / @640 [OK] / @700 *Limit ignorieren
+-: @300 #Zeitlimit / @360 Du hast dein Limit für diese App erreicht. / @640 *[OK] / @700 Limit ignorieren
+- = Add Limit | Limit hinzufügen | App Limits | Limits | Speed limit

@@ -186,7 +186,7 @@ class Studio(Double):
             "chat": {"ai": "", "claude": {"model": "", "effort": ""}, "codex": {"model": "", "effort": ""}},
             "journal": {"on": True, "typed": False},
             "shortcuts": {"window": "Alt+I", "home": "Ctrl+1", "apps": "Ctrl+2", "search": "Ctrl+3", "lock": "F4", "louder": "F6", "quieter": "F5"},
-            "approvals": dict.fromkeys(("send", "pay", "delete", "post", "call", "account", "logout", "reset", "connection"), "ask"),
+            "approvals": dict.fromkeys(("send", "pay", "delete", "post", "call", "account", "logout", "reset", "limit", "connection"), "ask"),
             "masking": {"phone": True, "mail": True, "card": True, "iban": True, "id": True, "code": True, "notice": True}}
         dice = random.Random(7)
         self.past = [self._session(dice, *about) for about in (

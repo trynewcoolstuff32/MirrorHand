@@ -436,6 +436,7 @@ const WORDS = {
   "may.account.note": ["Create, change or delete them", "Anlegen, ändern oder löschen"],
   "may.logout": ["Sign Out", "Abmelden", "logout"],
   "may.reset": ["Reset", "Zurücksetzen", "erase"],
+  "may.limit": ["Ignore Screen Time", "Bildschirmzeit ignorieren", "limit downtime auszeit"],
   "may.connection": ["Cut the Connection", "Verbindung trennen", "bluetooth wlan wi-fi network netzwerk airplane flugmodus"],
   "may.connection.note": ["After that, MirrorHand cannot use the iPhone any more", "Danach kann MirrorHand das iPhone nicht mehr bedienen"],
   hide: ["Hidden from AIs", "Vor KIs verborgen"],

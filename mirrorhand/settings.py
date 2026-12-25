@@ -42,7 +42,8 @@ SETTINGS = {  # name: (what counts without a choice, which values there are), or
     "shortcuts": {name: (keys, KEYS) for name, keys in (
         ("window", "Alt+I"), ("home", "Ctrl+1"), ("apps", "Ctrl+2"), ("search", "Ctrl+3"), ("lock", "F4"), ("quieter", "F5"), ("louder", "F6"))},
     "chat": {"ai": ("", ("", "claude", "codex")), "claude": AI, "codex": AI},
-    "approvals": dict.fromkeys(("send", "pay", "delete", "post", "call", "account", "logout", "reset", "connection"), ("ask", ("ask", "allow", "never"))),
+    "approvals": dict.fromkeys(("send", "pay", "delete", "post", "call", "account", "logout", "reset", "limit", "connection"),
+                               ("ask", ("ask", "allow", "never"))),
     "masking": dict.fromkeys(("phone", "mail", "card", "iban", "id", "code", "notice"), (True, YES_NO)),
 }
 PROGRAM = Path(__file__).resolve().parents[1] / "MirrorHand.exe"

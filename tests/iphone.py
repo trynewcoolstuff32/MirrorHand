@@ -705,6 +705,8 @@ class IPhone:
         names = [a.lower() for a in APPS + MORE if all(c in rest for rest in [iter(a.lower())] for c in words)]
         return [(101 + 56 * i, line) for i, line in enumerate((words, f"{names[0]} online", names[0], f"{names[0]} rules"))] if names else []
 
+    closed = ()  # the apps that Screen Time keeps closed: they have an hourglass in front of their names, and it is read like that
+
     def _late(self):
         """The app whose time is up, if it is sought."""
         words = (self.search or "").lower().strip()
@@ -824,7 +826,7 @@ class IPhone:
             text(24, 80 + down, "Top hits" if self._hits() else "Suggestions", 15, "#606066", True)
             for x, app in self._tiles():
                 box(x, 118 + down, x + 84, 202 + down, "#5577cc", 20)
-                text(x + 42, 213 + down, app, 13, anchor="mm")
+                text(x + 42, 213 + down, f"X {app}" if app in self.closed else app, 13, anchor="mm")
             for y, line in self._suggested():
                 text(60, y + down, line)
             self._draw_field(pen, text, box, self.search, self._offer())

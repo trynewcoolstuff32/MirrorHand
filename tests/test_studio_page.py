@@ -932,7 +932,7 @@ class Settings(Case):
     def test_what_an_ai_may_do(self):
         self.double.values["approvals"]["call"] = "allow"
         w = self.open("approvals")
-        self.assertEqual(w.js("[...document.querySelectorAll('select')].map((s) => s.value)"), ["ask"] * 4 + ["allow"] + ["ask"] * 4)
+        self.assertEqual(w.js("[...document.querySelectorAll('select')].map((s) => s.value)"), ["ask"] * 4 + ["allow"] + ["ask"] * 5)
         self.choose(w, "may.pay", "ArrowDown", "ArrowDown")
         self.changed({"approvals": {"pay": "never"}})
 

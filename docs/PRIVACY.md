@@ -81,6 +81,7 @@ Before these steps MirrorHand asks you at the PC. If you say no, or nobody answe
 | `logout` | sign out, end other sessions |
 | `reset` | erase the iPhone, reset settings or a game |
 | `account` | change a password, cancel a subscription, turn off Find My, let an app into an account, leave a group |
+| `limit` | ignore a limit of Screen Time that keeps an app closed |
 | `connection` | turn off Bluetooth or Wi-Fi, turn on airplane mode, forget a Bluetooth device, stop the mirroring, reset the network settings, restart the iPhone |
 
 After a step of the kind `connection`, MirrorHand can no longer operate the iPhone, and the AI cannot undo it. MirrorHand does not know which network and which Bluetooth device it depends on. So it also asks before headphones are forgotten.

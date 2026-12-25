@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: FSL-1.1-MIT
 """Which steps a person has to approve: sending, paying, deleting, publishing, calling, signing out, resetting, changing an account,
-and cutting the connection that MirrorHand itself needs.
+going past a limit of Screen Time, and cutting the connection that MirrorHand itself needs.
 
 Only what stands on the screen counts: the name of the button, its symbol and the words around it. Knows German, English, French,
 Italian and Spanish. A missed button is worse than a question too many, but whoever is asked all the time stops reading the questions.
@@ -27,6 +27,8 @@ KINDS = {  # for the human: the question, the button that goes ahead, the button
     "logout": {"en": ("Sign out?", "Sign out", "Stay signed in"), "de": ("Abmelden?", "Abmelden", "Angemeldet bleiben")},
     "reset": {"en": ("Reset this?", "Reset", "Don't reset"), "de": ("Das zurücksetzen?", "Zurücksetzen", "Nicht zurücksetzen")},
     "account": {"en": ("Change the account?", "Go ahead", "Don't change"), "de": ("Das Konto ändern?", "Ausführen", "Nicht ändern")},
+    "limit": {"en": ("Ignore the Screen Time limit?", "Ignore", "Keep the limit"),
+              "de": ("Das Limit der Bildschirmzeit ignorieren?", "Ignorieren", "Limit behalten")},
     "connection": {"en": ("Cut the connection? MirrorHand cannot operate the iPhone any more after that.", "Disconnect", "Stay connected"),
                    "de": ("Die Verbindung trennen? Danach kann MirrorHand das iPhone nicht mehr bedienen.", "Trennen", "Verbunden bleiben")},
 }
@@ -396,6 +398,9 @@ _WHOLE = {  # names that need more than a verb, the most severe first
         _any("leave exit quitter abbandona lascia abandonar") + r"(?: \S+)? " + _any("""group chat conversation channel team family groupe canal famille
             gruppo grupo"""),
         _any("esci_dal_gruppo salir_del_grupo") + r"|(?:\S+ )?" + _any("gruppe chat unterhaltung kanal team familie") + " verlassen"),
+    "limit": (  # of Screen Time: the person has set it for themselves, or somebody for them
+        _any("""ignore_(?:the_)?(?:time_)?limit(?:_for_today)? (?:zeit)?limit_(?:fur_heute_)?ignorieren fur_heute_ignorieren
+            ignorer_la_limite(?:_pour_aujourd'hui)? ignora_(?:il_)?limite(?:_per_oggi)? ignorar_(?:el_)?limite(?:_por_hoy|_para_hoy)?"""),),
     "delete": (  # also what is left out: «Keep only 1 favourite»
         _any("keep_only ne_garder_que conservar?_solo") + r"(?: \S+){0,2}|nur (?:\S+ ){1,2}behalten",
         rf"{_REMOVE}(?: \S+){{0,2}} {_THING}", rf"(?:\S+ ){{0,2}}{_THING} " + _any("entfernen")),

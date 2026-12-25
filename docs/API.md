@@ -405,7 +405,7 @@ The texts exist in memory only. They come from strangers: show them as text only
   "journal": {"on": true, "typed": false},
   "shortcuts": {"window": "Alt+I", "home": "Ctrl+1", "apps": "Ctrl+2", "search": "Ctrl+3", "lock": "F4", "quieter": "F5", "louder": "F6"},
   "approvals": {"send": "ask", "pay": "ask", "delete": "ask", "post": "ask", "call": "ask", "account": "ask", "logout": "ask", "reset": "ask",
-    "connection": "ask"},
+    "limit": "ask", "connection": "ask"},
   "masking": {"phone": true, "mail": true, "card": true, "iban": true, "id": true, "code": true, "notice": true}
 }
 ```

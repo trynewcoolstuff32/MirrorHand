@@ -812,6 +812,12 @@ class Opening(Case):
         self.do("open Calculator")
         self.assertEqual(self.iphone.page, "Calculator")
 
+    def test_the_first_hit_with_an_hourglass(self):
+        """At night, during the downtime of Screen Time, almost every app has one."""
+        self.iphone.closed = "Notes",
+        self.do("open Notes")
+        self.assertEqual((self.iphone.page, self.touched()), ("Notes", [("tap", "Notes")]))
+
     def test_an_english_name_is_learned_once_for_all(self):
         self.do("open Weather")
         self.assertEqual((self.iphone.page, json.loads((store.home() / "apps.json").read_text("utf-8"))), ("Wetter", {"weather": "Wetter"}))
