@@ -28,6 +28,8 @@ const WRONG_FOR: f64 = 6.0;
 const OFFERS_FOR: f64 = 6.0;
 /// A page on the iPhone closes itself after ten minutes. Then nobody waits for it any more.
 const PAGE_FOR: f64 = 630.0;
+/// For so long keys wait behind something that is still to be pasted, as they do in the service. Later nobody expects them any more.
+const KEEPS: f64 = 10.0;
 /// The answer and the news that all is over come on two ways, so either may be first. Nobody saves a file so quickly.
 const AT_ONCE: f64 = 1.0;
 
@@ -60,6 +62,21 @@ struct Job {
     clipboard: Option<u32>,
 }
 
+impl Job {
+    /// Ctrl+V, and nothing that was dropped or fetched.
+    fn pastes(&self) -> bool {
+        self.clipboard.is_some()
+    }
+}
+
+/// What comes next, in the order in which the person wanted it.
+#[derive(Debug)]
+enum Waits {
+    Job(Job),
+    /// Keys that were pressed after a Ctrl+V, and until when they count.
+    Keys(Command, Time),
+}
+
 pub(super) struct Exchange {
     /// How much of the blue edge is there.
     over: Fade,
@@ -67,7 +84,7 @@ pub(super) struct Exchange {
     /// The service has said already that this one is over there.
     over_there: bool,
     page: Option<Page>,
-    waiting: VecDeque<Job>,
+    waiting: VecDeque<Waits>,
     said: Option<(Notice, Time)>,
     flying: Option<Flying>,
     /// The clipboard that both have, by its number on this PC. Then Ctrl+V needs nothing more than the keys.
@@ -123,9 +140,9 @@ impl App {
                 }
                 let at = (!self.film_runs()).then_some(((spot.x * 500.0).round() as u32, (spot.y * 500.0 * high).round() as u32));
                 let says = self.sends(&files);
-                self.queue(Job { errand: Errand::Share { files, at }, says, clipboard: None });
+                self.queue(Job { errand: Errand::Share { files, at }, says, clipboard: None }, now);
             }
-            Content::Text(text) => self.sends_text(text, None),
+            Content::Text(text) => self.sends_text(text, None, now),
             Content::Nothing => self.tells(Notice::Missing(self.words().unreadable.into()), WRONG_FOR, now),
         }
     }
@@ -140,22 +157,42 @@ impl App {
         words.sends.replace("{}", &what)
     }
 
-    fn sends_text(&mut self, text: String, clipboard: Option<u32>) {
+    fn sends_text(&mut self, text: String, clipboard: Option<u32>, now: Time) {
         let says = self.words().pastes.to_owned();
-        self.queue(Job { errand: Errand::TextToPhone(text), says, clipboard });
+        self.queue(Job { errand: Errand::TextToPhone(text), says, clipboard }, now);
     }
 
-    fn queue(&mut self, job: Job) {
-        self.exchange.waiting.push_back(job);
-        self.next_job();
+    fn queue(&mut self, job: Job, now: Time) {
+        self.exchange.waiting.push_back(Waits::Job(job));
+        self.next_job(now);
     }
 
-    fn next_job(&mut self) {
+    fn next_job(&mut self, now: Time) {
         // A second page would open on top of the first one, and nobody would find that one again.
-        let free = self.exchange.running.is_none() && self.exchange.page.is_none() && self.exchange.comes.is_none();
-        if free && let Some(job) = self.exchange.waiting.pop_front() {
-            (self.exchange.said, self.exchange.over_there) = (None, false);
-            self.exchange.running = Some((self.ask(job.errand.clone()), job));
+        while self.exchange.running.is_none() && self.exchange.page.is_none() && self.exchange.comes.is_none() {
+            match self.exchange.waiting.pop_front() {
+                Some(Waits::Job(job)) => {
+                    (self.exchange.said, self.exchange.over_there) = (None, false);
+                    self.exchange.running = Some((self.ask(job.errand.clone()), job));
+                }
+                Some(Waits::Keys(keys, until)) if now < until && self.operable(now) => self.send(keys),
+                Some(Waits::Keys(..)) => {}
+                None => return,
+            }
+        }
+    }
+
+    /// Keys go to the iPhone. The service keeps them behind the paste that runs, but it does not know of the next one yet.
+    /// So they wait here for that one: an Enter in between would send half a message.
+    pub(super) fn types(&mut self, keys: Command, now: Time) {
+        let pastes = self.exchange.running.as_ref().is_some_and(|(_, job)| job.pastes());
+        let waits = pastes && self.exchange.waiting.iter().any(|w| !matches!(w, Waits::Job(job) if !job.pastes()));
+        // Letting go counts at once as well. Otherwise a Cmd that is down would turn what is typed into shortcuts.
+        if !waits || matches!(&keys, Command::Keys { mods: 0, down } if down.is_empty()) {
+            self.send(keys.clone());
+        }
+        if waits {
+            self.exchange.waiting.push_back(Waits::Keys(keys, now + KEEPS));
         }
     }
 
@@ -168,13 +205,13 @@ impl App {
         match content {
             Content::Files(files) => {
                 let says = self.sends(&files);
-                self.queue(Job { errand: Errand::FilesToPhone(files), says, clipboard: Some(number) });
+                self.queue(Job { errand: Errand::FilesToPhone(files), says, clipboard: Some(number) }, now);
             }
-            Content::Text(text) => self.sends_text(text, Some(number)),
+            Content::Text(text) => self.sends_text(text, Some(number), now),
             // The iPhone pastes what it has itself.
             Content::Nothing => {
-                self.send(Command::Keys { mods: LEFT_CMD, down: vec![PASTE] });
-                self.send(Command::Keys { mods: 0, down: Vec::new() });
+                self.types(Command::Keys { mods: LEFT_CMD, down: vec![PASTE] }, now);
+                self.types(Command::Keys { mods: 0, down: Vec::new() }, now);
             }
         }
     }
@@ -198,14 +235,14 @@ impl App {
     }
 
     /// What was copied on the iPhone last.
-    pub(super) fn fetch(&mut self) {
-        self.queue(Job { errand: Errand::FromPhone, says: self.words().fetches.into(), clipboard: None });
+    pub(super) fn fetch(&mut self, now: Time) {
+        self.queue(Job { errand: Errand::FromPhone, says: self.words().fetches.into(), clipboard: None }, now);
     }
 
     /// Lets the person choose files on the iPhone.
     pub(super) fn receive(&mut self, now: Time) {
         if self.operable(now) {
-            self.queue(Job { errand: Errand::Receive, says: self.words().opens_page.into(), clipboard: None });
+            self.queue(Job { errand: Errand::Receive, says: self.words().opens_page.into(), clipboard: None }, now);
         }
     }
 
@@ -216,7 +253,7 @@ impl App {
 
     pub(super) fn cancel_exchange(&mut self, now: Time) {
         if self.exchange.page.take().is_some() {
-            return self.next_job(); // the page stays there, but the person has read enough about it
+            return self.next_job(now); // the page stays there, but the person has read enough about it
         }
         self.exchange.waiting.clear();
         if let Some((ticket, _)) = self.exchange.running.take() {
@@ -232,7 +269,7 @@ impl App {
                 // Otherwise it was cancelled a moment ago.
                 if let Some((_, job)) = self.exchange.running.take_if(|(mine, _)| *mine == ticket) {
                     self.finish(&job, answer, number, now);
-                    self.next_job();
+                    self.next_job(now);
                 }
             }
             _ => return false,
@@ -287,7 +324,7 @@ impl App {
             false => Notice::Missing(words.failed.into()),
         };
         self.tells(notice, GOOD_FOR, now);
-        self.next_job();
+        self.next_job(now);
     }
 
     /// The event `share`: how far something is, in one direction or the other.
@@ -301,7 +338,7 @@ impl App {
                 if self.exchange.comes.take().is_some() && news["state"] == "failed" {
                     self.tells(Notice::Missing(self.words().failed.into()), WRONG_FOR, now);
                 }
-                self.next_job();
+                self.next_job(now);
             }
             (false, true) => {}
             (false, false) => self.landed(news["state"] == "done", now),
@@ -365,10 +402,10 @@ impl App {
 
     pub(super) fn tick_exchange(&mut self, now: Time) {
         if self.exchange.fetch_at.take_if(|t| now >= *t).is_some() {
-            self.fetch();
+            self.fetch(now);
         }
         if self.exchange.page.take_if(|p| now - p.since >= PAGE_FOR).is_some() {
-            self.next_job();
+            self.next_job(now);
         }
         self.drawer.part = self.exchange.part.as_ref().map(|p| p.value(now));
         self.exchange.flying.take_if(|f| now - f.since >= motion::FLIES);

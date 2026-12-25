@@ -710,12 +710,12 @@ impl App {
                     // Letting go always gets through.
                     if (mods == 0 && down.is_empty()) || self.operable(now) {
                         self.copies(mods, &down, now);
-                        self.send(Command::Keys { mods, down });
+                        self.types(Command::Keys { mods, down }, now);
                     }
                 }
                 Act::Text(text) => {
                     if self.operable(now) {
-                        self.send(Command::Type(text));
+                        self.types(Command::Type(text), now);
                     }
                 }
                 Act::Shortcut(shortcut) => self.shortcut(shortcut, now),

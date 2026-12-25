@@ -293,6 +293,78 @@ fn ctrl_v_pastes_what_this_pc_has() {
     assert!(asked(&mut desk).is_some(), "what was typed is not in the clipboard there");
 }
 
+/// Enter, down and up again.
+fn enter(desk: &mut Desk) {
+    desk.key(0x1C, 0x0D, true);
+    desk.key(0x1C, 0x0D, false);
+}
+
+fn enters(sent: &[Command]) -> usize {
+    sent.iter().filter(|c| matches!(c, Command::Keys { down, .. } if down.contains(&0x28))).count()
+}
+
+/// Whether nothing stays down on the iPhone.
+fn lets_go(sent: &[Command]) -> bool {
+    sent.last() == Some(&PASTED[1])
+}
+
+#[test]
+fn enter_waits_for_everything_that_was_pasted_before() {
+    let mut desk = Desk::ready(1.0);
+    paste(&mut desk, 7, Content::Text("One".into()));
+    let first = asked(&mut desk).unwrap();
+    desk.sent();
+    enter(&mut desk);
+    assert_eq!(enters(&desk.sent()), 1, "the service keeps it behind the paste that runs");
+    paste(&mut desk, 8, Content::Text("Two".into()));
+    enter(&mut desk);
+    let sent = desk.sent();
+    assert!(enters(&sent) == 0 && lets_go(&sent), "{sent:?}");
+    answer(&mut desk, first, Ok(json!({"how": "typed"})), 8);
+    let second = asked(&mut desk).unwrap();
+    assert_eq!(second.1, Errand::TextToPhone("Two".into()));
+    enter(&mut desk);
+    assert_eq!(enters(&desk.sent()), 0, "the second Enter does not overtake the first one");
+    answer(&mut desk, second, Ok(json!({"how": "typed"})), 8);
+    let sent = desk.sent();
+    assert!(enters(&sent) == 2 && lets_go(&sent), "{sent:?}");
+    enter(&mut desk);
+    assert_eq!(enters(&desk.sent()), 1);
+}
+
+#[test]
+fn keys_that_have_waited_for_too_long_are_forgotten() {
+    for (seconds, how) in [(11.0, Ok(json!({"how": "typed"}))), (0.5, Err(Refusal::new("NOT_TYPED", "")))] {
+        let mut desk = Desk::ready(1.0);
+        paste(&mut desk, 7, Content::Text("One".into()));
+        let first = asked(&mut desk).unwrap();
+        paste(&mut desk, 8, Content::Text("Two".into()));
+        enter(&mut desk);
+        desk.wait(seconds);
+        answer(&mut desk, first, how.clone(), 8);
+        if let Some(second) = asked(&mut desk) {
+            assert!(how.is_ok());
+            answer(&mut desk, second, how, 8);
+        }
+        assert_eq!(enters(&desk.sent()), 0, "alone it would send half a message");
+    }
+}
+
+#[test]
+fn keys_do_not_wait_for_files_that_were_dropped() {
+    let mut desk = Desk::ready(1.0);
+    drop(&mut desk, &["a.txt"]);
+    let share = asked(&mut desk).unwrap();
+    paste(&mut desk, 7, Content::Text("One".into()));
+    enter(&mut desk);
+    assert_eq!(enters(&desk.sent()), 1, "a film takes minutes");
+    answer(&mut desk, share, Ok(json!({})), 7);
+    asked(&mut desk).unwrap();
+    drop(&mut desk, &["b.txt"]);
+    enter(&mut desk);
+    assert_eq!(enters(&desk.sent()), 1);
+}
+
 #[test]
 fn with_an_empty_clipboard_the_iphone_pastes_its_own() {
     let mut desk = Desk::ready(1.0);

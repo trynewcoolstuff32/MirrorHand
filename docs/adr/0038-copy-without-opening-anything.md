@@ -55,7 +55,7 @@ Without `quiet`, the text always comes exactly: from the shortcut, or through Sa
 
 - The control port tells the service when the person sends Cmd+C or Cmd+X. The keys of an AI do not count. So the window needs no change, and every other program for the person has it too.
 - The newest thing counts, wherever it was copied. The number that Windows gives its clipboard shows whether anything was copied on the PC since.
-- Keys that the person presses while something of theirs is being pasted wait until it is there, for 10 s at most. If it fails, they are forgotten: an Enter alone would send half a message. A touch still ends the paste at once.
+- Keys that the person presses while something of theirs is being pasted wait until it is there, for 10 s at most. If it fails, they are forgotten: an Enter alone would send half a message. A touch still ends the paste at once. After a second Ctrl+V before the first one is over, the window itself keeps the keys behind both, because the service does not know of the second one yet.
 
 ### A shortcut that stays awake
 

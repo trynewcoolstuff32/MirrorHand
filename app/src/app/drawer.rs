@@ -231,7 +231,7 @@ impl App {
             }
             Press::Stop if self.tools.pick.is_some() => return self.tools.pick = None,
             Press::Stop => return self.cancel_exchange(now),
-            Press::Fetch => return self.fetch(),
+            Press::Fetch => return self.fetch(now),
             Press::Large | Press::Small => return self.film_large(press == Press::Large, now),
             Press::Pause => Command::Pause,
             Press::Resume => Command::Resume,
