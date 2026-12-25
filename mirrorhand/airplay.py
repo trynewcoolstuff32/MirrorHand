@@ -49,6 +49,7 @@ _PRIVATE = re.compile(r"([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}|\b\d{1,3}(\.\d{1,3
 _CLIENT = re.compile(r"connection request from (.*?)\s+\(([^()]*)\) with deviceID(?: = ([^\s(]\S*))?")
 _SOCKET = re.compile(r"(Accepted IPv\d client|Connection closed) on socket (\d+)")
 _ANSWERED = re.compile(r"pair-setup-pin|pair-pin-setup")
+_ENDED = re.compile("running is no longer true|raop_rtp_mirror stopping|lost connection with client")  # the last one alone if the PC has slept
 _SILENT = re.compile(r"(\d+) seconds since last client feedback")
 
 
@@ -492,9 +493,9 @@ class Receiver:
             log.info("the iPhone is locked")
         elif "video resumed by client" in line:
             self.publisher.tell(state=LIVE)
-        elif "running is no longer true" in line or "raop_rtp_mirror stopping" in line:
+        elif found := _ENDED.search(line):
             self.publisher.tell(state=WAITING)
-            log.info("the iPhone stopped mirroring")
+            log.info("the connection to the iPhone broke off" if "lost" in found[0] else "the iPhone stopped mirroring")
             if self.stale:
                 self.hang_up()
         elif re.search(r"error|fail|warning|unable|cannot", line, re.IGNORECASE):

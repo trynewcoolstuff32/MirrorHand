@@ -796,6 +796,12 @@ class Heard(Case):
         self.r.heard("raop_rtp_mirror->running is no longer true")
         self.assertEqual(self.state(), "waiting")
 
+    def test_a_connection_that_breaks_off_while_the_pc_sleeps(self):
+        """On 25 December 2026 it still said «live» minutes after the last picture: UxPlay then says nothing but this, and no silence before it."""
+        for line in "raop_rtp_mirror error  in header recv: 10054", "*** ERROR lost connection with client (network problem?)":
+            self.r.heard(line)
+        self.assertEqual(self.state(), "waiting")
+
     def test_a_locked_iphone_is_asleep_until_somebody_unlocks_it(self):
         self.r.heard("video paused by client")
         self.assertEqual((self.state(), self.reader.count()), ("asleep", 0))

@@ -36,6 +36,7 @@ from tests.known import met
 TILE, SIDE, NEXT = (96, 436), 146, 57.5  # as measured on an iPhone 14 Plus; SIDE: where the names stand, NEXT: how far the next row is
 PC, PHONE, TELEVISION, OTHER = "127.0.0.1", "127.0.0.2", "127.0.0.3", "127.0.0.4"  # addresses of devices, all on this PC
 OURS, HOME = {PC: "MirrorHand"}, {PC: "MirrorHand", TELEVISION: "Living Room"}
+BELOW = {PC: "MirrorHand", TELEVISION: "Television"}  # the row of this PC comes first
 logging.getLogger("control").addHandler(logging.NullHandler())
 
 
@@ -286,6 +287,44 @@ class Learning(Case):
         self.network.names = HOME
         self.assertEqual(self.places(), places)
         self.assertEqual(self.known()["missed"], 0)
+
+    def test_a_television_below_may_be_missing_later(self):
+        """On 25 December 2026 one on standby did not answer for some seconds, and the known way counted as unknown."""
+        for names, covered in ({**BELOW, OTHER: "Office"}, (OURS, BELOW, {PC: "MirrorHand", OTHER: "Office"})), (HOME, ()):
+            with self.subTest(names):
+                store.save(connect.FILE, {})
+                self.network.names, self.connector._looked = names, False
+                self.look(4)
+                places = self.places()
+                self.assertEqual(len(places["also"]), len(covered))
+                self.iphone.log.clear()
+                for self.network.names in covered:
+                    with contextlib.closing(Ear(PC, self.group)) as ear:
+                        self.assertEqual(connect._place(self.phone_id, connect._key(ear, ear.receivers()[1]))[1], places)
+                    self.connector._looked = False
+                    self.look(1)
+                self.assertEqual(self.iphone.log, [], "nothing new to learn")
+
+    def test_in_a_list_that_grows_nobody_may_be_missing(self):
+        """From five rows on, each one more moves the first one up."""
+        def list_of(number):
+            rows = [Element("text", 250, 480 + 57.5 * i, text="a receiver") for i in range(number)]
+            title, stop = (Element("text", 250, y, text=name) for y, name in ((421, "Screen Mirroring"), (480 + 57.5 * max(4, number), "stop")))
+            return Screen((title, *rows, stop), 1082), rows
+
+        for number, first in (1, True), (4, True), (5, False):
+            with self.subTest(number):
+                screen, rows = list_of(number)
+                self.assertEqual([connect._is_first(screen, row) for row in rows], [first and row is rows[0] for row in rows])
+
+    def test_a_network_that_changes_does_not_count_as_a_look(self):
+        def who_asks(ear, real=Ear.who_asks):
+            self.network.names = OURS
+            return real(ear)
+
+        with mock.patch.object(Ear, "who_asks", who_asks), self.assertRaises(PhoneError), self.assertLogs("mirrorhand.connect"):
+            self.look(5)
+        self.assertEqual(self.known(), {"missed": 0, "places": {}, "version": connect.VERSION})
 
     def test_the_list_in_which_the_person_has_just_chosen_this_pc(self):
         """It is what stands on the iPhone after every beginning. On 24 December 2026 two looks were wasted on it."""
@@ -608,8 +647,30 @@ class Returning(Knowing):
         self.returns()
         self.look(10)
         self.assertEqual(self.iphone.places, [TILE] * 2)  # and never where the list would be
-        self.assertIsNone(self.places())  # the next picture shows where it is now
+        self.assertEqual(self.places()["missed"], 1)
         self.assertEqual(self.stand.control.state()["state"], "ready")  # an AI does not have to wait for it
+
+    def test_a_television_below_does_not_answer(self):
+        """Neither before the list opens nor afterwards, or only at one of the two."""
+        self.network.names = BELOW
+        store.save(connect.FILE, {})
+        self.look(4)
+        for before, after in (OURS, OURS), (OURS, BELOW), (BELOW, OURS):
+            def asks(ear, address, real=Ear.asks, after=after):
+                self.network.names = after
+                return real(ear, address)
+
+            with self.subTest((before, after)), mock.patch.object(Ear, "asks", asks):
+                self.iphone._show("Home")
+                self.mirrored(True)
+                self.iphone.log.clear()
+                self.returns()
+                self.network.names = before
+                with self.assertLogs("mirrorhand.connect", "INFO") as logs:
+                    self.look(4)
+                self.assertEqual(self.chosen(), ["mirroring", "MirrorHand"])
+                self.assertRegex(" ".join(logs.output), r"connected in \d+\.\d s$")
+        self.assertEqual(len(self.known()["places"]), 1)
 
     def test_a_question_of_somebody_else_does_not_count(self):
         self.iphone.silent = True
@@ -804,6 +865,23 @@ class Wanted(Knowing):
         self.iphone.stubborn = True
         self.refused()
         self.assertEqual(self.iphone.places, [TILE] * 2)
+
+    def test_a_locked_iphone_does_not_cost_the_way(self):
+        """The list does not open then. On 25 December 2026 one press of the button at the wrong moment was enough to forget it."""
+        self.mirrored(False)
+        self.iphone.stubborn = True
+        for missed in range(1, connect.MISSES):
+            self.refused()
+            self.assertEqual(self.places()["missed"], missed)
+        self.assertTrue(self.connector.ready("waiting"))
+        self.iphone.stubborn = False
+        self.connect()
+        self.assertEqual((self.connector._state(), self.places()["missed"]), ("live", 0))
+        self.mirrored(False)
+        self.iphone.stubborn = True
+        for _ in range(connect.MISSES):
+            self.refused()
+        self.assertIsNone(self.places())  # the next picture shows where it is now
 
     def test_one_try_if_the_list_was_open(self):
         self.mirrored(False)

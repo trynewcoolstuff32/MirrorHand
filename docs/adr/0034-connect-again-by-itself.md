@@ -22,7 +22,8 @@ Learning:
 - The row that is noted is the one without a picture, because the list stands elsewhere then. See «Where the row is».
 - The places count for one set of AirPlay receivers. MirrorHand asks the network who is there (mDNS) and keeps a hash of the names, for up to 10 sets per iPhone. With and without the television there is one look each.
 - It asks five times within 0.9 s, and also from a port of its own, because devices answer such a question directly and at once (RFC 6762, 6.7). In one Wi-Fi a television missed 6 of 20 single questions and none of 20 times three. Two questions to everybody, 1 s apart, had missed it 2 of 12 times, and then the set of receivers looked like another one.
-- After three looks without success it stops, until the person turns the switch off and on. The log says at which point each look has ended, without any name.
+- If this PC stands above all others in the list, and there are at most four rows, the same place also counts when some of the others are missing. The list is alphabetical and as high as with four, so the first row stays where it is, and nobody else can be in it. A television on standby is the reason: on 25 December 2026 it did not answer ten questions within 2 s, and a minute later it answered 54 of 54. MirrorHand did not touch anything then, although it knew the way.
+- After three looks without success it stops, until the person turns the switch off and on. A look during which the receivers have changed does not count. The log says at which point each look has ended, without any name.
 
 ### Where the row is
 
@@ -57,16 +58,17 @@ When the iPhone comes home after more than 10 min, it was in a pocket and is loc
 
 Before each touch in the list:
 
-- The receivers must be the same as at the look, and the one of this PC must be announced. MirrorHand checks that before the first touch and again while the list is open.
+- The receivers must be the same as at the look, or some of them if this PC stands above them all. The one of this PC must be announced. MirrorHand checks that before the first touch and again while the list is open.
 - The iPhone asks the network for receivers when the list opens. If that question does not come from its address within 3 s, there is no second touch.
 
 Limits that always hold:
 
 - At most two tries, and none after the list was open: a touch in the same place would hit a row then.
+- If the list has not opened three times in a row, the way is forgotten and the next picture shows it anew. Once is not enough: mostly the iPhone is only locked.
 - If a touch in the list has led nowhere beside other receivers, this set is never tried again until the person turns the switch off and on.
 - MirrorHand presses no key on this way. On a locked iPhone, digits could count as a wrong passcode. The one exception is the PIN of its receiver, if the person has pressed the button and the iPhone asks for it ([decision 44](0044-type-the-pin.md)).
 - By itself it never interrupts an AI, and what the person has ended stays ended.
-- The log has only the kind of an error, no address and no name of a receiver.
+- The log has only the kind of an error or how long a connection took, no address and no name of a receiver.
 
 Considered and left out:
 
@@ -89,6 +91,7 @@ Considered and left out:
 - The box was measured on one iPhone and one version of iOS. The other widths are calculated.
 - The receiver takes some seconds to notice that the iPhone has gone, UxPlay 15 s by default. If that takes longer than 20 s, nothing happens by itself.
 - If the person locks the iPhone with its button in those 20 s, or presses the button on the PC while it is locked, the touches reach the Lock Screen. They are a swipe, at most two touches, and no key.
-- A receiver that misses all five questions, or is reached without the Wi-Fi, is not noticed.
+- A receiver that misses all five questions, or is reached without the Wi-Fi, is not noticed. That matters if it stands above this PC in the list: MirrorHand may know the way without it from another day, and the iPhone may still show it. The questions before the first touch and while the list is open would both have to stay without an answer.
+- A connection that breaks off while this PC sleeps leaves one line of UxPlay and no silence before it. MirrorHand reads that line, so the receiver waits again at once after the PC has woken up.
 - If this PC slept while the iPhone was away, Windows may report the end of Bluetooth only when it wakes up. Then the absence looks short, and «Your iPhone is here» does not come.
 - The symbol of «Screen Mirroring» has to be the only one of its kind on the first page of the Control Center.

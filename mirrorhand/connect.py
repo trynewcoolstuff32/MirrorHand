@@ -5,7 +5,8 @@ itself after a short break. After a long one it only says that the iPhone is her
 Until it runs there is no picture, so these touches are blind. That is why
 - both places come from a look with a picture: once for each iPhone and each set of receivers in the network. The list stands elsewhere
   without one, and _lower() says how much,
-- a touch in the list needs the same receivers as at that look, and the announcement of this one. Otherwise the picture could go to a television,
+- a touch in the list needs the same receivers as at that look, and the announcement of this one. Otherwise the picture could go to a television.
+  Only if this PC stood above all others, some of them may be missing: a television on standby does not always answer, and the first row stays the first,
 - it also waits until the iPhone asks the network for receivers. It does that when their list opens,
 - nothing happens by itself without a sign that the iPhone is unlocked: its picture ran until a moment ago and broke off together with Bluetooth,
 - no key is ever pressed here: on a locked iPhone, digits could count as a wrong passcode. For the PIN of the receiver, pin.py has rules of its own.
@@ -13,6 +14,7 @@ Until it runs there is no picture, so these touches are blind. That is why
 
 import contextlib
 import hashlib
+import itertools
 import logging
 import math
 import re
@@ -46,6 +48,7 @@ TOGETHER = 3.0  # s; if the picture ended so long before Bluetooth, the person h
 AGAIN = 4.0  # s between the two tries
 AWAY = 600.0  # s without Bluetooth, then the iPhone was really away and the person hears that it is here
 GREETS = 0.0, 10.0, 30.0, 60.0  # s after its return at which the way may be open: the Wi-Fi needs longer than Bluetooth
+MISSES = 3  # times that the list has not opened, then the way is learned anew. Mostly the iPhone is only locked
 LOOKS = 3  # without success, then it stays quiet: the Control Center must not jump up every time
 STILL = 3.0  # s without a movement before the Control Center opens for the first look: the person may be doing something there
 CALM, SPOT, CELL = 10.0, 0.02, 20  # s in which only so much of the screen has moved, always in the same place, count as well: a widget may never stand still
@@ -271,7 +274,7 @@ class Connector:
     def _welcome(self, id, now):
         with contextlib.closing(self._ear()) as ear:
             visible, others = ear.receivers()
-        known = visible and _known(id)["places"].get(_key(ear, others))
+        known = visible and _place(id, _key(ear, others))[1]
         self._greets = [] if known else [at for at in self._greets if at > now]
         if known:
             self._greet()
@@ -304,7 +307,8 @@ class Connector:
                 self._calm = self._moved
                 return
             here, others = ear.receivers()
-            if not here or _key(ear, others) in known["places"]:
+            key, place = _place(id, _key(ear, others))
+            if not here or place or key in known["places"]:
                 return
             before, tile = phone.screen(), None
             if RECEIVER in before.texts() and _rows(before):
@@ -327,9 +331,12 @@ class Connector:
                 if len(rows) != 1 or lower is None or len(asking) != 1 or there != (True, others):
                     log.warning("the list: %d times this PC, %s, %d devices ask, %s", len(rows), "as measured" if lower is not None else "not as measured",
                                 len(asking), "the same receivers" if there == (True, others) else "other receivers than before")
+                    if there != (True, others):
+                        _note(id, missed=known["missed"])  # that was not the iPhone, so this look does not count
                     raise PhoneError("NOT_FOUND", "no list of receivers, or it is changing, or the network does not carry its question")
-                _note(id, _key(ear, others), {"height": screen.height, "tile": tile, "row": [round(rows[0].x), round(rows[0].y + lower)],
-                                              "from": asking.pop()}, missed=0)
+                fewer = itertools.chain(*(itertools.combinations(sorted(others), n) for n in range(len(others)))) if _is_first(screen, rows[0]) else ()
+                _note(id, key, {"height": screen.height, "tile": tile, "row": [round(rows[0].x), round(rows[0].y + lower)], "from": asking.pop(),
+                                "also": [_key(ear, some) for some in fewer]}, missed=0)
             finally:
                 _close(phone, tile, before)
 
@@ -361,10 +368,10 @@ class Connector:
     def _go(self, id, last, stop=None):
         """stop: if the person wants it, otherwise it makes way for an AI. -> (why there is no picture, whether a second try makes sense).
         It does not once the list has opened: a touch in the same place would hit a row then."""
+        began = time.monotonic()
         with contextlib.closing(self._ear()) as ear, self._phone(stop) as phone:
             here, others = ear.receivers()
-            key = _key(ear, others)
-            places = _known(id)["places"].get(key)
+            key, places = _place(id, _key(ear, others))
             if not here or not places:
                 return "MirrorHand is not visible in the network, or there are other AirPlay receivers than before", True
             if not stop and phone.link.who != NAME:
@@ -385,14 +392,20 @@ class Connector:
             ear.forget()
             touch(*places["tile"])
             if not ear.asks(places["from"]):
-                if last:  # the Control Center looks different now, or the iPhone has another address. The next picture shows it
-                    _note(id, key)
+                if last:  # the iPhone is locked. Or the Control Center looks different now, or it has another address: the next picture shows it
+                    missed = places.get("missed", 0) + 1
+                    _note(id, key, {**places, "missed": missed} if missed < MISSES else ())
                 return "the list of receivers has not opened", True
-            if ear.receivers() != (True, others):  # somebody has just come or gone, and the rows may have moved
+            here, others = ear.receivers()
+            now = _place(id, _key(ear, others))[1]
+            if not here or not now or math.dist(now["row"], places["row"]) > OFF:  # somebody has just come or gone, and the rows may have moved
                 return "the AirPlay receivers in the network are changing", False
             touch(*places["row"])
             if self._until(("connecting", "live"), STARTS, phone) and self._until(("live",), PICTURE, phone):
                 _close(phone, places["tile"])
+                if places.get("missed"):
+                    _note(id, key, {**places, "missed": 0})
+                log.info("connected in %.1f s", time.monotonic() - began)
                 return "", False
             # The list looks different now, or the iPhone wants something from the person. Beside others, one such mistake is enough
             _note(id, key, None if others else {})
@@ -419,6 +432,14 @@ def _note(id, key="", places=(), **more):
     if places or places is None:
         kept[key] = places
     store.save(FILE, {**store.load(FILE, {}), id: {**known, "places": dict([*kept.items()][-SETS:]), **more}})
+
+
+def _place(id, key):
+    """(the set of receivers it was learned with, where to touch), also if some of them are missing now and that does not move the row."""
+    places = _known(id)["places"]
+    if key in places:
+        return key, places[key]
+    return next(((k, p) for k, p in places.items() if p and key in p.get("also", ())), (key, None))
 
 
 def _key(ear, others):
@@ -469,6 +490,12 @@ def _lower(screen):
     None if this is not the list that was measured: then nobody knows what a blind touch would hit."""
     found = _rows(screen)
     return found and found[1] * LOWER
+
+
+def _is_first(screen, row):
+    """Whether it stands above all others, in a list that is as high with fewer rows."""
+    title, scale, rows = _rows(screen)
+    return rows <= LEAST and abs(row.y - title - scale * FIRST) <= OFF
 
 
 def _is_empty(picture, screen):
