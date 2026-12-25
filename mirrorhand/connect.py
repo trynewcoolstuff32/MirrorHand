@@ -50,6 +50,7 @@ AWAY = 600.0  # s without Bluetooth, then the iPhone was really away and the per
 GREETS = 0.0, 10.0, 30.0, 60.0  # s after its return at which the way may be open: the Wi-Fi needs longer than Bluetooth
 MISSES = 3  # times that the list has not opened, then the way is learned anew. Mostly the iPhone is only locked
 LOOKS = 3  # without success, then it stays quiet: the Control Center must not jump up every time
+CHANGED = 0.25  # of such a look counts one during which receivers have come or gone: that was not the iPhone
 STILL = 3.0  # s without a movement before the Control Center opens for the first look: the person may be doing something there
 CALM, SPOT, CELL = 10.0, 0.02, 20  # s in which only so much of the screen has moved, always in the same place, count as well: a widget may never stand still
 RESTS = 5.0  # s between closing a list and the next look, which takes some seconds more to open it. Within 4 s the iPhone did not ask again, after 8 s it did
@@ -332,11 +333,11 @@ class Connector:
                     log.warning("the list: %d times this PC, %s, %d devices ask, %s", len(rows), "as measured" if lower is not None else "not as measured",
                                 len(asking), "the same receivers" if there == (True, others) else "other receivers than before")
                     if there != (True, others):
-                        _note(id, missed=known["missed"])  # that was not the iPhone, so this look does not count
+                        _note(id, missed=known["missed"] + CHANGED)
                     raise PhoneError("NOT_FOUND", "no list of receivers, or it is changing, or the network does not carry its question")
-                fewer = itertools.chain(*(itertools.combinations(sorted(others), n) for n in range(len(others)))) if _is_first(screen, rows[0]) else ()
+                fewer = [some for n in range(len(others)) for some in itertools.combinations(sorted(others), n)] if len(others) < LEAST else []
                 _note(id, key, {"height": screen.height, "tile": tile, "row": [round(rows[0].x), round(rows[0].y + lower)], "from": asking.pop(),
-                                "also": [_key(ear, some) for some in fewer]}, missed=0)
+                                "first": _is_first(screen, rows[0]), "fewer": [_key(ear, some) for some in fewer]}, missed=0)
             finally:
                 _close(phone, tile, before)
 
@@ -345,10 +346,13 @@ class Connector:
         again at once, so the look has to wait. Only once for each beginning: afterwards they have opened it themselves."""
         if not self._tidied:
             self._tidied = True
-            _up(phone, screen)
-            tile = self._opened(phone)[1]
-            if tile:
-                _close(phone, tile)
+            for _ in range(3):  # a swipe may do nothing, and the title of the list looks like the tile
+                _up(phone, screen)
+                screen, tile = self._opened(phone)
+                if not _rows(screen):
+                    if tile:
+                        _close(phone, tile)
+                    break
         self._looked, self._seen, self._rests = False, None, time.monotonic() + RESTS
 
     def _opened(self, phone):
@@ -371,7 +375,8 @@ class Connector:
         began = time.monotonic()
         with contextlib.closing(self._ear()) as ear, self._phone(stop) as phone:
             here, others = ear.receivers()
-            key, places = _place(id, _key(ear, others))
+            seen = _key(ear, others)
+            key, places = _place(id, seen)
             if not here or not places:
                 return "MirrorHand is not visible in the network, or there are other AirPlay receivers than before", True
             if not stop and phone.link.who != NAME:
@@ -396,9 +401,10 @@ class Connector:
                     missed = places.get("missed", 0) + 1
                     _note(id, key, {**places, "missed": missed} if missed < MISSES else ())
                 return "the list of receivers has not opened", True
-            here, others = ear.receivers()
-            now = _place(id, _key(ear, others))[1]
-            if not here or not now or math.dist(now["row"], places["row"]) > OFF:  # somebody has just come or gone, and the rows may have moved
+            here, now = ear.receivers()
+            others |= now
+            all_of_them = [_place(id, _key(ear, some))[1] for some in (now, others)]  # one may be silent each time, and the iPhone shows both
+            if not here or not all(place and math.dist(place["row"], places["row"]) <= OFF for place in all_of_them):  # the rows may have moved
                 return "the AirPlay receivers in the network are changing", False
             touch(*places["row"])
             if self._until(("connecting", "live"), STARTS, phone) and self._until(("live",), PICTURE, phone):
@@ -408,7 +414,8 @@ class Connector:
                 log.info("connected in %.1f s", time.monotonic() - began)
                 return "", False
             # The list looks different now, or the iPhone wants something from the person. Beside others, one such mistake is enough
-            _note(id, key, None if others else {})
+            for one in {key, seen, _key(ear, now)}:
+                _note(id, one, None if others or places.get("fewer") else {})
             return "the iPhone has not started the mirroring", False
 
     def _until(self, states, seconds, phone):
@@ -435,11 +442,11 @@ def _note(id, key="", places=(), **more):
 
 
 def _place(id, key):
-    """(the set of receivers it was learned with, where to touch), also if some of them are missing now and that does not move the row."""
+    """(the set of receivers it was learned with, where to touch). If only a larger set is known, this PC has to be the first one there: then nobody
+    who is missing can move it. If there are several, it has to be the first one in all of them, because each of the missing ones may be shown."""
     places = _known(id)["places"]
-    if key in places:
-        return key, places[key]
-    return next(((k, p) for k, p in places.items() if p and key in p.get("also", ())), (key, None))
+    larger = [(k, p) for k, p in places.items() if p and key in p.get("fewer", ())]
+    return (key, places[key]) if key in places else larger[0] if larger and all(p["first"] for _, p in larger) else (key, None)
 
 
 def _key(ear, others):

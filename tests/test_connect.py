@@ -113,6 +113,7 @@ class Mirrored(IPhone):
     The list has the places that were measured with 2 and 8 receivers beside a picture, and with 5 and 7 without one."""
 
     mirrored, stubborn, silent, comes, tile, network, closes = True, False, False, True, TILE, None, 0
+    shows = None  # the devices in its list if they are not those that answer: it still knows the others
     both = False  # whether the first swipe closes the list and the Control Center
 
     def _tap(self, x, y, seconds):
@@ -140,7 +141,7 @@ class Mirrored(IPhone):
 
     def _receivers(self):
         """[(height, name)] of the rows."""
-        names = sorted(self.network.names.values())
+        names = sorted((self.shows or self.network.names).values())
         first = self.h / 2 + (54.5 if self.mirrored else 83.5) - NEXT / 2 * max(4, len(names))
         return [(first + i * NEXT, name) for i, name in enumerate(names)]
 
@@ -296,7 +297,7 @@ class Learning(Case):
                 self.network.names, self.connector._looked = names, False
                 self.look(4)
                 places = self.places()
-                self.assertEqual(len(places["also"]), len(covered))
+                self.assertEqual(places["first"], bool(covered))
                 self.iphone.log.clear()
                 for self.network.names in covered:
                     with contextlib.closing(Ear(PC, self.group)) as ear:
@@ -324,7 +325,27 @@ class Learning(Case):
 
         with mock.patch.object(Ear, "who_asks", who_asks), self.assertRaises(PhoneError), self.assertLogs("mirrorhand.connect"):
             self.look(5)
-        self.assertEqual(self.known(), {"missed": 0, "places": {}, "version": connect.VERSION})
+        self.assertEqual(self.known(), {"missed": connect.CHANGED, "places": {}, "version": connect.VERSION})  # but it must not go on for ever
+
+    def test_a_house_full_of_loudspeakers(self):
+        """They answer too, but are not in the list. Every set of them would be too many to keep."""
+        real = Ear.receivers
+        with mock.patch.object(Ear, "receivers", lambda ear: (real(ear)[0], {b"%d" % i for i in range(20)})):
+            self.look(4)
+        [places] = self.known()["places"].values()
+        self.assertEqual((places["from"], places["fewer"]), (PHONE, []))
+
+    def test_a_list_that_does_not_close_at_once(self):
+        """Its title looks like the tile in the Control Center."""
+        self.mirrored(False)
+        self.look()
+        self.iphone.under = "Notes"
+        self.iphone._show("List")
+        real, lost = connect._up, [True]
+        with mock.patch.object(connect, "_up", lambda *args: lost.pop() if lost else real(*args)):
+            self.mirrored(True)
+            self.look(connect.RESTS)
+        self.assertEqual((self.iphone.page, lost), ("Notes", []))
 
     def test_the_list_in_which_the_person_has_just_chosen_this_pc(self):
         """It is what stands on the iPhone after every beginning. On 24 December 2026 two looks were wasted on it."""
@@ -671,6 +692,47 @@ class Returning(Knowing):
                 self.assertEqual(self.chosen(), ["mirroring", "MirrorHand"])
                 self.assertRegex(" ".join(logs.output), r"connected in \d+\.\d s$")
         self.assertEqual(len(self.known()["places"]), 1)
+
+    def tries(self, learned, before, after, shown, comes=True):
+        """Learns all these sets. Then before is what answers first, after is what answers when the list is open, and shown stands in it."""
+        def asks(ear, address, real=Ear.asks):
+            self.network.names = after
+            return real(ear, address)
+
+        store.save(connect.FILE, {})
+        for self.network.names in learned:
+            self.connector._looked, self.iphone.shows = False, None
+            self.iphone._show("Home")
+            self.mirrored(True)
+            self.look(4)
+            self.assertTrue(self.places())
+        self.iphone.log.clear()
+        self.returns()
+        self.network.names, self.iphone.shows, self.iphone.comes = before, shown, comes
+        with mock.patch.object(Ear, "asks", asks), mock.patch.multiple(connect, STARTS=0.5, PICTURE=0.5):
+            self.look(2)
+        return self.chosen()
+
+    def test_receivers_that_answer_in_turn(self):
+        """Each of them alone leaves this PC in the second row, but the iPhone shows both, and there it is the third."""
+        attic = {PC: "MirrorHand", OTHER: "Attic"}
+        self.assertEqual(self.tries((attic, HOME), attic, HOME, {**attic, **HOME}), ["mirroring"])
+        self.assertEqual(self.tries((HOME, OURS), HOME, OURS, HOME), ["mirroring"], "the row is another one without the television")
+        self.assertEqual(self.tries(({**attic, **BELOW}, BELOW), OURS, OURS, {**attic, **BELOW}), [], "one of the two may stand above")
+
+    def test_one_mistake_beside_a_television_is_enough_even_if_it_is_silent(self):
+        for before, after in (BELOW, BELOW), (BELOW, OURS), (OURS, BELOW), (OURS, OURS):
+            with self.subTest((before, after)):
+                self.assertEqual(self.tries((BELOW,), before, after, BELOW, comes=False), ["mirroring", "MirrorHand"])
+                self.assertEqual({*self.known()["places"].values()}, {None})
+                for self.network.names in before, after:
+                    self.assertEqual(self.places(), None)
+                    self.iphone._show("Home")
+                    self.connector._looked = False
+                    self.mirrored(True)
+                    self.iphone.log.clear()
+                    self.look(1)
+                    self.assertEqual(self.iphone.log, [], "not even a new look")
 
     def test_a_question_of_somebody_else_does_not_count(self):
         self.iphone.silent = True
