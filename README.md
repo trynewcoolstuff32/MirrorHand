@@ -153,7 +153,7 @@ On an iPhone 14 Plus and a PC with nothing else to do, 64 of 64 touches hit thei
 ## In progress
 
 - [The iPhone as a screen of the PC](docs/EXTEND.md), off until it has worked on an iPhone.
-- [Mirroring that starts again by itself](docs/adr/0034-connect-again-by-itself.md) after a short break: «Connect Automatically» in the settings of the studio. MirrorHand has learned the way on an iPhone, but has not yet started the mirroring there by itself.
+- [Mirroring that starts again by itself](docs/adr/0034-connect-again-by-itself.md) after a short break: «Connect Automatically» in the settings of the studio. With one click on the PC, the picture was back on an iPhone in about 10 s. Without the click it has only been tested with a drawn iPhone.
 - Updates at the press of a button.
 
 ## Good to know

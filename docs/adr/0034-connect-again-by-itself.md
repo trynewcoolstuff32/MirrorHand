@@ -1,6 +1,6 @@
 # 34. Connecting again without the person
 
-Status: proposed, 2026-12-23. Tested with a drawn Control Center and real mDNS packets inside one PC. On an iPhone (iOS 26), learning works from the first beginning on (24 December 2026), and touches without a picture have hit the calculated rows. The whole way without a picture has not been confirmed yet.
+Status: accepted, 2026-12-25. Tested with a drawn Control Center and real mDNS packets inside one PC, and once on an iPhone 14 Plus (iOS 26) with the button: the picture was back 8 s after the request, at the first try. That it starts without the button after a break of Bluetooth or of the Wi-Fi has not been seen on an iPhone yet.
 
 ## Context
 
@@ -39,7 +39,7 @@ The list is a box in the middle of the screen. Measured on an iPhone 14 Plus wit
 
 So each row is 29 units further down without a picture. An iPhone of another width has the same list in points. MirrorHand gets the scale from the distance between the title and the rows. If the rows do not have these distances, nothing is noted: a list that looks different may also move in another way.
 
-That a list with fewer than four receivers is as high as one with four was measured with a picture only. Without one it still has to be confirmed on an iPhone.
+That a list with fewer than four receivers is as high as one with four was measured with a picture. Without one, a touch at 510 hit the first of two receivers, as calculated.
 
 Checked without a picture: with five receivers, a touch at 481 hit the first row and one at 510 the second, as calculated. With seven, a touch at 509 hit the third.
 
