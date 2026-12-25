@@ -92,6 +92,7 @@ Considered and left out:
 - The receiver takes some seconds to notice that the iPhone has gone, UxPlay 15 s by default. If that takes longer than 20 s, nothing happens by itself.
 - If the person locks the iPhone with its button in those 20 s, or presses the button on the PC while it is locked, the touches reach the Lock Screen. They are a swipe, at most two touches, and no key.
 - A receiver that misses all five questions, or is reached without the Wi-Fi, is not noticed. That matters if it stands above this PC in the list: MirrorHand may know the way without it from another day, and the iPhone may still show it. The questions before the first touch and while the list is open would both have to stay without an answer.
+- MirrorHand compares only with the 10 sets it has kept. A new version of `connect.json` starts empty, also without the sets that were never to be tried again: the next picture measures them anew.
 - The same holds for receivers that are new in the network and silent, if with them the list has more than four rows: it is higher then, and every row stands elsewhere.
 - A connection that breaks off while this PC sleeps leaves one line of UxPlay and no silence before it. MirrorHand reads that line, so the receiver waits again at once after the PC has woken up.
 - If this PC slept while the iPhone was away, Windows may report the end of Bluetooth only when it wakes up. Then the absence looks short, and «Your iPhone is here» does not come.
