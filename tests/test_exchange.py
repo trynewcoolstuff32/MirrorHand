@@ -519,7 +519,7 @@ class Quietly(Case):
 
     def test_an_old_text_that_is_almost_the_same_does_not_pass_for_the_new_one(self):
         """Only the time is another one. The iPhone has not copied yet when it is asked first, or it never does."""
-        old, new = (f"Wir treffen uns am Montag um {hour} Uhr beim grossen Baum neben der Kirche." for hour in (12, 14))
+        old, new = (f"Wir treffen uns am Montag um {hour} Uhr beim grossen Baum neben der Kirche" for hour in (12, 14))
         self.wake(old)
         for known, late in (True, True), (True, False), (False, True):
             with self.subTest(known=known, late=late):

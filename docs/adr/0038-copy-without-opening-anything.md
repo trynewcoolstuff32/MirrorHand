@@ -1,6 +1,6 @@
 # 38. Copy and paste without anything opening on the iPhone
 
-Status: proposed, 2026-12-24. Tested on the PC with real connections, drawn pages and the real text recognition of Windows. The ways from before were measured on an iPhone. What is new here has not been tried on one.
+Status: accepted, 2026-12-25. Tested on the PC with real connections, drawn pages and the real text recognition of Windows. Typing, Safari and reading the marked text were tried on an iPhone 14 Plus with iOS 26, see [Measured on an iPhone](#measured-on-an-iphone). The shortcut that stays awake has not been tried on one.
 
 ## Context
 
@@ -28,7 +28,7 @@ Measured means: on our PC, or over Bluetooth on an iPhone in earlier tests. The 
 | Cmd+V alone, if the iPhone has the text already | estimated 0.1 s | nothing |
 | Typing | measured 56 to 106 characters per second: 40 in 0.4 to 0.7 s, 400 in 3.8 to 7.1 s | the text grows in its field |
 | Shortcut that is awake | measured 0.05 s for the part of the PC, estimated 0.3 to 0.6 s in all | nothing we know of |
-| Reading the marked text | measured 0.17 s | nothing |
+| Reading the marked text | measured 0.1 to 0.3 s | nothing |
 | Shortcut that has to be started | estimated 1 to 3 s | the search of the iPhone |
 | Page in Safari | measured 6.3 to 8.7 s | Safari comes to the front |
 
@@ -67,24 +67,40 @@ Without `quiet`, the text always comes exactly: from the shortcut, or through Sa
 
 ### Reading the marked text
 
-`marking.py` finds the two handles by their colour and shape. The ground between them must be the ground beside them with some of that colour. It takes the colour away and lets Windows read the whole lines in two sizes. Then it keeps only the words inside the marking.
+`marking.py` finds the two handles by their colour and shape: a round knob, from which a thin line goes over the height of the text. The ground between them must be the ground beside them with some of that colour. It takes the colour away and lets Windows read the whole lines in two sizes. Then it keeps only the words inside the marking.
 
 It has doubts, and says which, if:
 
 - there is an address, a password, a code or a long number in the text. One wrong sign makes them useless, and nobody sees it.
 - the two readings differ, a word is cut, something lies over the marking, or there is writing or an emoji that belongs to no word.
+- a handle may hide what makes a letter another one. The first knob lies over the dots of an Ä, the last one over the tail of a g. So a text that ends with a, c, i, q or v always has a doubt, and one that begins with 3 as well: it may be an 8.
 
-With both handles not on the screen it reads nothing: the rest of the marked text is somewhere else.
+Two taps on a word mark it without the comma behind it. What stands right beside a handle and is lower than a letter does not count as the rest of a word.
+
+Unless both handles are on the screen it reads nothing: the rest of the marked text is somewhere else.
 
 On 500 drawn markings in three sizes, both designs and three colours:
 
 | Result | Markings |
 | --- | --- |
-| Taken without a doubt | 416, with 4 wrong words in all of them together |
-| With a doubt | 76, most of them read correctly |
-| Handles not found | 8 |
+| Taken without a doubt | 387, with 7 wrong words of 5377. In 17 a line break is wrong |
+| With a doubt | 104, most of them read correctly |
+| Handles not found | 9 |
 
-On 367 earlier pictures of real and drawn pages without a marking, it found none.
+On 242 earlier pictures of real and drawn pages without a marking, it found none.
+
+### Measured on an iPhone
+
+With an iPhone 14 Plus, iOS 26 and a text field on a page in Safari:
+
+| What | Result |
+| --- | --- |
+| To the iPhone: 6 texts with umlauts, emoji, line breaks and up to 683 characters | 6 correct. Typed in 0.5 to 0.8 s, through Safari in 6.3 to 6.8 s |
+| To the PC through Safari: 5 texts | 5 correct, in 6.2 to 6.6 s |
+| To the PC by reading: 58 markings in three fonts, four sizes and both designs | 50 correct, 8 with a doubt, none wrong |
+| 9 markings that begin or end within a word | 9 with a doubt |
+
+The first try read none of 5 markings. The knobs are 19 units wide and we had assumed 11. They have a soft shadow, a fifth of them lies over the line, and all but the last line are marked up to the right edge of the field.
 
 ### Faster typing, as an experiment
 
@@ -118,10 +134,10 @@ The tool «Copy Text» lets the person draw a frame on the picture, for apps tha
 ## Limits
 
 - How long iOS lets the shortcut wait is unknown. Reports say until the lock or about 10 min. [Another project](https://github.com/Jeric-X/SyncClipboard/issues/565) found that iOS then shows a notification to tap, if the shortcut reads the clipboard at that moment.
-- The look of the handles and of the marked ground is assumed from pictures and has not been measured. If it is different, nothing is found, and the exact way remains.
+- The look of the handles and of the marked ground was measured in Safari with iOS 26 on one iPhone, with blue handles. In other apps and with an older iOS it may be different. Then nothing is found, and the exact way remains.
 - Where a line wraps and where a paragraph ends is a guess: a line that ends early counts as the end of a paragraph.
 - A marked text in more than one column is read across the columns.
-- A wrong sign without a doubt happens, mostly at the last letter, which touches the handle.
+- A wrong sign without a doubt happens, mostly at the last letter, which touches the handle. A comma or a full stop there can be missing, or one can become the other. An É at the beginning can lose its accent if the text has no other one.
 - What was copied without marking it, for example with a button, comes only if the shortcut is awake.
 - What was copied by touch, with the menu of the iPhone, is not noticed. After that, Ctrl+Shift+C fetches it, and Ctrl+V still pastes what the PC has.
 - A key that waits is not shown in the window as waiting.

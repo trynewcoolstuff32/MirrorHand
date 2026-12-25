@@ -626,10 +626,12 @@ def _wrapped(words, letters, wide):
 
 
 def marked_page(paragraphs, first, last, *, size=SIZES[0], dark=False, tint="blue", share=.2, letters=20, ground=None, left=24, right=476, top=150, tight=False,
-                into=0):
-    """A page with a text that is marked from the first to the last of these words, counted over all paragraphs. assumed, nobody has measured it:
-    the marking covers the line, a handle of 2 stands at both ends, with a knob of 11 above the first and below the last one.
-    tight: marked only as far as the writing goes, as in Safari. into: it begins so many units after the beginning of the first word.
+                into=0, knob=19, short=0):
+    """A page with a text that is marked from the first to the last of these words, counted over all paragraphs. Measured with iOS 26: the marking
+    covers the line, a handle of 2 stands at both ends, with a knob of 19 above the first and below the last one, a fifth of it over the line. The
+    bar is a little darker. Without the soft shadow of the knob. knob: another size, assumed for an older iOS.
+    tight: marked only as far as the writing goes, as in Safari. into: it begins after so many letters of the first word. short: without
+    so many signs at the end of the last one.
     -> Page, the marked text"""
     page = Page(size, dark, ground or ("#000000" if dark else "#ffffff"))
     page.status_bar(), page.bar("Notes")
@@ -640,9 +642,10 @@ def marked_page(paragraphs, first, last, *, size=SIZES[0], dark=False, tint="blu
         for line in _wrapped(paragraph.split(), writing, (right - left) * k):
             a, b = max(first - n, 0), min(last - n, len(line) - 1)
             if a <= b:
-                x0 = left + writing.getlength(" ".join([*line[:a], ""]) if a else "") / k + into * (first >= n)
-                x1 = left + writing.getlength(" ".join(line[:b + 1])) / k
+                x0 = left + writing.getlength(" ".join([*line[:a], ""]) if a else "") / k + (writing.getlength(line[a][:into]) / k if first >= n else 0)
                 begins, ends = first >= n, last < n + len(line)
+                part = " ".join(line[:b + 1])
+                x1 = left + writing.getlength(part[:-short] if short and ends else part) / k
                 marks.append((y, x0, x1 if ends or tight else right, begins, ends))
                 text += (" " if text and not text.endswith("\n") else "") + " ".join(line[a:b + 1])
             rows.append((y, line))
@@ -652,12 +655,14 @@ def marked_page(paragraphs, first, last, *, size=SIZES[0], dark=False, tint="blu
         page.box(x0, y - high / 2, x1, y + high / 2, fill)
     for y, line in rows:
         page.text(left, y, " ".join(line), letters)
+    half, room = knob / 2, knob + 3
+    dim = tuple(round(.85 * c) for c in ImageColor.getrgb(tint))
     for y, x0, x1, begins, ends in marks:
-        for shown, x, knob in (begins, x0, 14 - 5.5), (ends, x1, 14 + high + 5.5):
+        for shown, x, middle in (begins, x0, room - .3 * knob), (ends, x1, room + high + .3 * knob):
             if shown:
-                def draw(pen, s, knob=knob):
-                    pen.rectangle((7 * s, 14 * s, 9.3 * s, (14 + high) * s), tint)
-                    pen.ellipse((2.6 * s, (knob - 5.6) * s, 13.7 * s, (knob + 5.6) * s), tint)
+                def draw(pen, s, middle=middle):
+                    pen.rectangle(((room - 1) * s, room * s, (room + 1.3) * s, (room + high) * s), dim)
+                    pen.ellipse(((room - half) * s, (middle - half) * s, (room + half) * s, (middle + half) * s), tint)
 
-                page.smooth(x - 8, y - high / 2 - 14, x + 8, y + high / 2 + 14, draw)
+                page.smooth(x - room, y - high / 2 - room, x + room, y + high / 2 + room, draw)
     return page, text.strip()

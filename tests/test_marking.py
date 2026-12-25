@@ -3,11 +3,12 @@
 
 import random
 import sys
+import time
 import unittest
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
@@ -52,7 +53,7 @@ class Reading(unittest.TestCase):
                         self.assertIsNotNone(found)
                         self.assertTrue(found.doubt or found.text == text, found)
                     n, right = n + 1, right + (found.text == text and not found.doubt)
-        self.assertGreaterEqual(right, n - 3)
+        self.assertGreaterEqual(right, n - 5)
 
     def test_what_passes_for_certain_is_right(self):
         """120 markings. A doubt costs a second, a wrong word that nobody has doubts about costs trust."""
@@ -67,7 +68,7 @@ class Reading(unittest.TestCase):
             if found and not found.doubt:
                 sure, total = sure + 1, total + len(words(text))
                 wrong += sum(a != b for a, b in zip(words(text), words(found.text), strict=False)) + abs(len(words(text)) - len(words(found.text)))
-        self.assertGreater(sure, 85)
+        self.assertGreater(sure, 80)
         self.assertLess(wrong / total, 0.01)
 
     def test_lines_that_wrap_are_one_and_paragraphs_are_not(self):
@@ -103,8 +104,71 @@ class Reading(unittest.TestCase):
         self.assertEqual(marked(over_the_air(page.picture)).doubt, "something lies over it")
 
     def test_from_the_middle_of_a_word(self):
-        for into in 60, 100, 140:
-            self.assertTrue(self.doubt(["Wir fahren mit der Donaudampfschifffahrt nach Wien"], 4, 6, into=into))
+        for into in range(1, 21):
+            with self.subTest(into=into):
+                self.assertTrue(self.doubt(["Wir fahren mit der Donaudampfschifffahrt nach Wien"], 4, 6, into=into))
+        for into in 1, 2:
+            with self.subTest(into=into, tint="yellow"):  # hardly darker than the white writing
+                self.assertTrue(self.doubt(["Wir sehen alle Hunde bellen"], 2, 4, into=into, dark=True, tint="yellow"))
+        for short in range(1, 9):
+            with self.subTest(short=short):
+                self.assertTrue(self.doubt(["Morgen fahren wir nach Schaffhausen und zurück"], 2, 4, short=short))
+
+    def test_two_taps_mark_a_word_without_its_comma(self):
+        for text, at, word in ((NOTE, 8, "Kirche"), ("Ich komme um neun. Oder etwas später?", 3, "neun"), ("Bringst du Brot? Danke", 2, "Brot")):
+            for dark in False, True:
+                page, whole = marked_page([text], at, at, dark=dark, short=1)
+                self.assertEqual((whole[:-1], marked(over_the_air(page.picture))), (word, (word, "")))
+
+    def test_a_knob_over_the_dots_of_the_first_letter(self):
+        for word in "Äpfel", "Öl", "Übung":
+            for letters in 17, 20:
+                page, _ = marked_page([f"Ich habe {word} gefunden und nehme alles mit"], 2, 5, letters=letters, size=(832, 1800))
+                found = marked(over_the_air(page.picture))
+                self.assertTrue(found.doubt or found.text.startswith(word), found)
+
+    def test_a_letter_that_the_first_handle_changes(self):
+        for word in "ja", "jeder", "jetzt", "8.30", "80", "9.15":
+            for letters in 14, 17, 20:
+                for dark in False, True:
+                    page, text = marked_page([f"Morgen {word} Uhr beim Haus"], 1, 3, letters=letters, size=(832, 1800), dark=dark)
+                    found = marked(over_the_air(page.picture))
+                    self.assertTrue(not found or found.doubt or found.text == text, found)
+
+    def test_a_sign_alone_in_the_last_line(self):
+        for sign in "x", "4", "k", "?":
+            page, text = marked_page(["Heute ist das Wetter schön", sign], 2, 5)
+            found = marked(over_the_air(page.picture))
+            self.assertTrue(found.doubt or found.text == text, found)
+
+    def test_only_french_has_an_accent_on_an_e(self):
+        for text, sure in ("Erste Klasse und nicht zweite", True), ("Éric a mangé trois pommes", False):
+            page, _ = marked_page([f"Aa {text}"], 1, 5, letters=17, size=(832, 1800))
+            found = marked(over_the_air(page.picture))
+            self.assertTrue(found.text == text and not found.doubt if sure else found.doubt or found.text == text, found)
+
+    def test_handles_right_below_each_other(self):
+        for dark in False, True:
+            page, _ = marked_page(["Zwei Birnen", "Kase"], 1, 2, size=(832, 1800), dark=dark, letters=23)
+            self.assertEqual(marked(over_the_air(page.picture)), ("Birnen\nKase", ""))
+
+    def test_smaller_knobs(self):
+        page, text = marked_page([GERMAN], 6, 27, knob=11)
+        self.assertEqual(marked(over_the_air(page.picture)), (text, ""))
+
+    def test_a_word_that_only_the_larger_pictures_show(self):
+        page, _ = marked_page([NOTE], 0, 0)
+        times = []
+
+        def blind(least):
+            def read(picture, box=None):
+                times.append(picture.width / page.picture.width)
+                return ocr.read(picture, box) if times[-1] > least else []
+            return read
+
+        for least, expected in ((1, ("Wir", "")), (1.6, ("Wir", "it is not clear enough")), (3, ("", "nothing can be read there"))):
+            times.clear()
+            self.assertEqual((marked(page.picture, blind(least)), times), (expected, [1, 1.5, 2]))
 
     def test_nothing_can_be_read_there(self):
         page, _ = marked_page([NOTE], 0, 4)
@@ -145,6 +209,28 @@ class Reading(unittest.TestCase):
 
 
 class Nothing(unittest.TestCase):
+    def test_a_colourful_picture_does_not_take_long(self):
+        wide, high = 832, 1800
+        dots, bars = (Image.new("RGB", (wide, high), "white") for _ in range(2))
+        for y in range(0, high, 32):
+            for x in range(0, wide, 32):
+                ImageDraw.Draw(dots).ellipse((x, y, x + 22, y + 22), "#0078ff")
+        for x in range(0, wide, 24):
+            ImageDraw.Draw(bars).rectangle((x, 0, x + 13, high), "#0078ff")
+        for y in range(0, high, 7):
+            ImageDraw.Draw(bars).rectangle((0, y, wide, y + 1), "white")
+        for picture in dots, bars:
+            began = time.process_time()
+            self.assertIsNone(marked(picture))
+            self.assertLess(time.process_time() - began, 2)  # it took 10 and 20 s
+
+    def test_a_tiny_picture(self):
+        chance = np.random.default_rng(1)
+        for size in ((1, 1), (10, 10), (60, 120), (75, 40)):
+            for _ in range(20):
+                self.assertIsNone(marked(Image.fromarray(chance.integers(0, 256, (*size, 3), dtype=np.uint8))))
+                self.assertIsNone(marked(Image.new("RGB", size, tuple(chance.integers(0, 256, 3).tolist()))))
+
     def none(self, page):
         self.assertIsNone(marked(over_the_air(page.picture)))
 
