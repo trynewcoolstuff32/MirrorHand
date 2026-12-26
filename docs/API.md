@@ -401,6 +401,7 @@ The texts exist in memory only. They come from strangers: show them as text only
   "idle_end": 0,
   "notices": false, "media": true, "messages": false, "contacts": false, "notify": {"phone": true, "pc": true},
   "chat": {"ai": "", "claude": {"model": "", "effort": ""}, "codex": {"model": "", "effort": ""}},
+  "ai_frame": true,
   "clipboard": {"awake": true, "read": true},
   "journal": {"on": true, "typed": false},
   "shortcuts": {"window": "Alt+I", "home": "Ctrl+1", "apps": "Ctrl+2", "search": "Ctrl+3", "lock": "F4", "quieter": "F5", "louder": "F6"},
@@ -426,6 +427,7 @@ The texts exist in memory only. They come from strangers: show them as text only
 | `messages` | whether MirrorHand reads and sends the [messages](#messages-and-contacts) of the iPhone |
 | `contacts` | whether MirrorHand reads names and numbers of its contacts |
 | `notify` | where MirrorHand itself reports something, for example that the iPhone is connected. `phone` is missing until [the shortcut](SHORTCUT.md) works |
+| `ai_frame` | whether the window draws an orange frame around the iPhone while an AI works, see [ADR 49](adr/0049-orange-frame-while-an-ai-works.md) |
 | `clipboard` | `awake`: whether [the shortcut](SHORTCUT.md#it-stays-awake) waits on the iPhone for the next copy. `read`: whether a marked text may be read from the picture |
 | `journal` | `on`: whether sessions and [connections](#connections) are kept. `typed`: whether typed texts are kept in them, otherwise only their length |
 | `chat` | `ai`: which program answers, `claude`, `codex` or empty for the first one on this PC. `model` and `effort` of each, empty as set in the program itself |

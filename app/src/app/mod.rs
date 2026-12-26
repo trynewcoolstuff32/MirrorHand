@@ -74,6 +74,8 @@ pub struct Env {
     /// The blurred desktop shines through the bar.
     pub glass: bool,
     pub language: Language,
+    /// This PC shall not draw what moves all day, such as the glow of the orange frame.
+    pub calm: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -183,6 +185,8 @@ pub struct App {
     /// How much of the frame around what the open question is about is there, and where it is or was.
     framed: Fade,
     frame: [f32; 4],
+    /// How much of the orange frame around the phone is there.
+    working: Fade,
     /// Size of the screen of the iPhone in the last picture that showed it.
     shape: (u32, u32),
     /// Whether its picture is turned to the left in landscape, as the service says it, until the person knows better.
@@ -266,6 +270,7 @@ impl App {
             answered: None,
             framed: Fade::at(0.0),
             frame: [0.0; 4],
+            working: Fade::at(0.0),
             shape: USUAL,
             turned_left: None,
             pictures: 0,
@@ -428,6 +433,25 @@ impl App {
         self.shared = shared;
         let env = Env { language: self.usual, ..self.env };
         self.environment(env, self.monitors.clone(), now);
+    }
+
+    /// Whether the glow of the orange frame breathes now.
+    fn breathes(&self) -> bool {
+        self.env.motion && !self.env.calm && self.working.target() > 0.0
+    }
+
+    /// How strong that glow is. It goes from step to step, so that between two of them nothing has to be drawn.
+    fn breath(&self, now: Time) -> f32 {
+        // Without a frame it stays as it is: a number that goes on would have the shadow drawn anew for nothing.
+        if self.working.value(now) <= 0.0 {
+            return 0.0;
+        }
+        if !self.env.motion || self.env.calm {
+            return theme::ai::STILL;
+        }
+        let step = (breath_step(now) as f64 / theme::ai::BREATH_STEPS).fract() as f32;
+        let (low, high) = theme::ai::BREATHES;
+        low + (high - low) * (0.5 - 0.5 * (step * std::f32::consts::TAU).cos())
     }
 
     pub fn language(&self) -> Language {
@@ -946,6 +970,9 @@ impl App {
         let frame = self.state.as_ref().filter(|_| running && !self.film_runs()).and_then(|s| self.question(s)).and_then(|a| a.area);
         self.frame = frame.unwrap_or(self.frame);
         self.framed.aim(if frame.is_some() { 1.0 } else { 0.0 }, now, self.seconds(motion::FRAME));
+        // Also while it asks: the AI still has the iPhone, and the frame shall not blink away and back.
+        let works = self.shared.ai_frame && self.state.as_ref().is_some_and(|s| matches!(s.mode, Mode::Ai | Mode::Approval));
+        self.working.aim(if works { 1.0 } else { 0.0 }, now, self.seconds(motion::AI_FRAME));
         self.tick_connect(now);
         self.tick_exchange(now);
         self.tick_drawer(staged, now);
@@ -959,7 +986,7 @@ impl App {
 
     /// True while something moves by itself.
     pub fn animates(&self, now: Time) -> bool {
-        let fades = [&self.live, &self.dim, &self.asleep, &self.seen, &self.bar, &self.menu_seen, &self.framed, &self.flash];
+        let fades = [&self.live, &self.dim, &self.asleep, &self.seen, &self.bar, &self.menu_seen, &self.framed, &self.working, &self.flash];
         let phone = fades.iter().any(|f| !f.rests(now))
             || self.glow.iter().any(|f| !f.rests(now))
             || self.now.iter().any(|s| !s.rests(now))
@@ -1001,6 +1028,7 @@ impl App {
             times.extend(self.exchange_next().map(later));
             times.extend(self.connect_next(now));
             times.push(self.drawer_next(now));
+            times.push(self.breathes().then(|| (breath_step(now) + 1) as f64 * theme::ai::BREATH / theme::ai::BREATH_STEPS));
         }
         times.into_iter().flatten().reduce(Time::min)
     }
@@ -1035,6 +1063,12 @@ impl App {
             glides: !staged && self.now[..2].iter().any(|s| !s.rests(now)),
         }
     }
+}
+
+/// The number of the step of the breath at this moment.
+fn breath_step(now: Time) -> u64 {
+    // A moment that was asked for must not count as the step before it, because of how numbers are rounded.
+    (now * theme::ai::BREATH_STEPS / theme::ai::BREATH + 1e-6).floor() as u64
 }
 
 fn ratio((w, h): (u32, u32)) -> u32 {

@@ -10,7 +10,7 @@ use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegG
 use windows::Win32::System::SystemInformation::{ComputerNameDnsHostname, GetComputerNameExW};
 use windows::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
-use windows::Win32::UI::WindowsAndMessaging::{SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST, SystemParametersInfoW};
+use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_REMOTESESSION, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST, SystemParametersInfoW};
 use windows::core::{BOOL, PCWSTR, PWSTR, w};
 
 use crate::app::Env;
@@ -59,6 +59,7 @@ pub fn env(glass: bool) -> Env {
         surface: contrast.unwrap_or(if dark { theme::DARK } else { theme::LIGHT }),
         dark,
         motion: animations(),
+        calm: weak(),
         glass: glass && contrast.is_none() && personal(w!("EnableTransparency")) != Some(0),
         language: Language::of_windows(),
     }
@@ -70,6 +71,14 @@ fn personal(name: PCWSTR) -> Option<u32> {
     let key = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
     let read = unsafe { RegGetValueW(HKEY_CURRENT_USER, key, name, RRF_RT_REG_DWORD, None, Some((&raw mut value).cast()), Some(&mut size)) };
     read.is_ok().then_some(value)
+}
+
+/// A PC with few processors, or one that is seen from afar: there, something that moves all day is not worth its price.
+/// `MIRRORHAND_CALM=1` says so for any PC.
+fn weak() -> bool {
+    let told = std::env::var_os("MIRRORHAND_CALM").is_some_and(|v| v == "1");
+    let few = std::thread::available_parallelism().is_ok_and(|n| n.get() <= 4);
+    told || few || unsafe { GetSystemMetrics(SM_REMOTESESSION) } != 0
 }
 
 fn animations() -> bool {
@@ -92,6 +101,13 @@ fn color(which: SYS_COLOR_INDEX) -> Color {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn what_the_program_starts_with_knows_a_weak_pc() {
+        // Nothing else reads it.
+        unsafe { std::env::set_var("MIRRORHAND_CALM", "1") };
+        assert!(super::env(false).calm);
+    }
+
     #[test]
     fn this_pc_has_the_name_that_windows_shows() {
         let short = std::env::var("COMPUTERNAME").unwrap().to_lowercase(); // at most 15 letters

@@ -85,6 +85,7 @@ pub enum Setting {
     Autostart,
     AutoConnect,
     Sound,
+    AiFrame,
     Notify,
     Notices,
     Journal,

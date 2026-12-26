@@ -14,6 +14,7 @@ use crate::canvas::{Canvas, Group};
 use crate::geometry::{Point, Rect, point, rect, rounded};
 use crate::gpu::Gpu;
 use crate::theme::BLACK;
+use crate::theme::ai;
 use crate::theme::phone as t;
 use crate::touch::{Spot, spot};
 
@@ -138,6 +139,25 @@ pub fn shadow(canvas: &Canvas, phone: &Phone, strength: f32) -> Result<()> {
         canvas.blurred(shadow.blur * u, |c| c.fill(&path, t::SHADOW.alpha(shadow.dark * strength)))?;
     }
     Ok(())
+}
+
+/// The orange frame while an AI works. Nothing of it falls on the screen, so it hides nothing of the iPhone.
+/// `there`: from 0 to 1. `breath`: how strong the glow is now; the line stays as it is.
+pub fn working(canvas: &Canvas, phone: &Phone, there: f32, breath: f32) -> Result<()> {
+    if there <= 0.0 {
+        return Ok(());
+    }
+    let u = phone.unit;
+    let line = (ai::LINE * u).max(ai::LEAST_LINE);
+    let screen = rounded(phone.screen, phone.corner());
+    let around = rounded(phone.screen.inset(-line / 2.0), phone.corner() + line / 2.0);
+    canvas.group(Group { opacity: there, clip: Some(&screen), outside: true, ..Default::default() }, |c| {
+        c.group(Group { opacity: breath, ..Default::default() }, |c| {
+            c.blurred(ai::GLOW_BLUR * u, |c| c.stroke(&around, ai::GLOW * u, ai::GLOW_COLOR))?;
+            c.blurred(ai::NEAR_BLUR * u, |c| c.stroke(&around, ai::NEAR * u, ai::NEAR_COLOR))
+        })?;
+        c.stroke(&around, line, ai::LINE_COLOR)
+    })
 }
 
 /// What is behind the picture until it is there, a trace smaller, so that nothing dark shines out beside it.

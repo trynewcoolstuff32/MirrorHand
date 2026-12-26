@@ -37,6 +37,7 @@ SETTINGS = {  # name: (what counts without a choice, which values there are), or
     "messages": (False, YES_NO),  # reads and sends its messages
     "contacts": (False, YES_NO),  # reads names and numbers of its contacts
     "notify": {"phone": (True, YES_NO), "pc": (True, YES_NO)},  # where MirrorHand itself reports something
+    "ai_frame": (True, YES_NO),  # the window draws an orange frame around the iPhone while an AI works
     "clipboard": {"awake": (True, YES_NO), "read": (True, YES_NO)},  # the shortcut waits on the iPhone; a marked text is read from the picture
     "journal": {"on": (True, YES_NO), "typed": (False, YES_NO)},
     "shortcuts": {name: (keys, KEYS) for name, keys in (

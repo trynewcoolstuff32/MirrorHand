@@ -33,7 +33,7 @@ pub struct Desk {
 }
 
 pub fn env() -> Env {
-    Env { surface: LIGHT, dark: false, motion: true, glass: true, language: Language::German }
+    Env { surface: LIGHT, dark: false, motion: true, calm: false, glass: true, language: Language::German }
 }
 
 pub fn monitor(x: f32, w: f32, h: f32, scale: f32) -> Monitor {

@@ -182,7 +182,7 @@ class Studio(Double):
         self.values = {
             "language": "auto", "autostart": True, "auto_connect": False, "type_pin": True, "picture": 1440, "sound": True,
             "brightness": None, "idle_pause": 10, "idle_end": 0, "notices": False, "media": True,
-            "messages": False, "contacts": False, "notify": {"phone": True, "pc": True},
+            "messages": False, "contacts": False, "notify": {"phone": True, "pc": True}, "ai_frame": True,
             "chat": {"ai": "", "claude": {"model": "", "effort": ""}, "codex": {"model": "", "effort": ""}},
             "journal": {"on": True, "typed": False},
             "shortcuts": {"window": "Alt+I", "home": "Ctrl+1", "apps": "Ctrl+2", "search": "Ctrl+3", "lock": "F4", "louder": "F6", "quieter": "F5"},

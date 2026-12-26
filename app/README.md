@@ -111,6 +111,8 @@ This runs the program for a minute on a desktop that no monitor shows, with draw
 
 The keys for the Home Screen, the App Switcher, search, lock, volume and the window can be changed in the settings.
 
+While an AI uses the iPhone, an orange frame lies around the phone. The settings of the main window turn it off, see [decision 49](../docs/adr/0049-orange-frame-while-an-ai-works.md).
+
 The drawer at the side of the phone has the tools. Click its handle, or pull it: first come the symbols, then their names. What MirrorHand has to say or to ask comes out there too. The reasons are in [decision 47](../docs/adr/0047-drawer-beside-the-phone.md).
 
 The bar above the phone appears when the mouse goes to the upper edge, or after a tap right above the picture. At its left end are the main window, Home and the App Switcher, at its right end the three buttons of every window: minimize, maximize or restore, close. A double click on the bar also changes between large and before. Closing ends the program, as Alt F4 does.
@@ -127,6 +129,7 @@ Nothing is sent without a live picture. On the lock screen, every digit from a k
 | `MIRRORHAND_CONTROL` | port of the Bluetooth part | 8765 |
 | `MIRRORHAND_SERVICE` | command that starts the service | `python\\python.exe -m mirrorhand` beside the program, if it is there |
 | `MIRRORHAND_FRAMES` | name of the shared memory | `Local\MirrorHandFrames` |
+| `MIRRORHAND_CALM` | `1`: the glow of the orange frame stands still, as on a weak PC | still only on a weak PC or from afar |
 | `MIRRORHAND_DESK` | `x,y,width,height,scale` of a desktop that no monitor shows: no taskbar button, no shortcut | the real monitors |
 
 What people type or see is never written to a file. With `--background` only the symbol next to the clock appears.

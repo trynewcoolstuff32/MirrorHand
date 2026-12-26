@@ -13,6 +13,7 @@ mod server;
 #[path = "../../examples/play/writer.rs"]
 mod writer;
 
+mod ai_frame;
 mod api;
 mod app;
 mod arrival;

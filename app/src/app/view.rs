@@ -138,6 +138,9 @@ pub struct PhoneLook {
     dots: [Option<(Spot, f32, bool)>; 2],
     /// Only on the stage: how much of the phone is there at all. The windows at rest leave the shadow to its own.
     stage: Option<f32>,
+    /// How much of the orange frame is there. At rest it is in the window of the shadow, so only the stage has it.
+    working: f32,
+    breath: f32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -146,6 +149,9 @@ pub struct ShadowLook {
     surface: Surface,
     /// What has come out from behind the phone.
     beside: Vec<Tab>,
+    /// How much of the orange frame is there. This window lies behind all others and takes no click.
+    working: f32,
+    breath: f32,
 }
 
 /// The bar or the drawer: where it is with its corners, how large one unit is, and what shadow it throws.
@@ -277,6 +283,8 @@ impl App {
             language: self.env.language,
             dots: [dot(&self.dots[0]), dot(&self.dots[1])],
             stage: stage.then(|| self.seen.value(now)),
+            working: if stage { self.working.value(now) } else { 0.0 },
+            breath: if stage { self.breath(now) } else { 0.0 },
         }
     }
 
@@ -290,7 +298,13 @@ impl App {
             let (at, round) = look.shape();
             Tab { at, round, k: self.drawer_fit().k, shadow: theme::drawer::SHADOW }
         });
-        ShadowLook { phone: self.phone_now(now).moved(back), surface: self.env.surface, beside: bar.into_iter().chain(drawer).collect() }
+        ShadowLook {
+            phone: self.phone_now(now).moved(back),
+            surface: self.env.surface,
+            beside: bar.into_iter().chain(drawer).collect(),
+            working: self.working.value(now),
+            breath: self.breath(now),
+        }
     }
 
     fn drawer_look(&self, origin: Point, now: Time) -> Option<drawer::Look> {
@@ -353,7 +367,8 @@ impl ShadowLook {
             return canvas.group(Group { clip: Some(&under), outside: true, ..Default::default() }, |c| self.draw(c, rest));
         }
         phone::shadow(canvas, &self.phone, 1.0)?;
-        self.beside.iter().try_for_each(|tab| bar::shadow(canvas, tab.at, tab.round, tab.k, &self.surface, tab.shadow))
+        self.beside.iter().try_for_each(|tab| bar::shadow(canvas, tab.at, tab.round, tab.k, &self.surface, tab.shadow))?;
+        phone::working(canvas, &self.phone, self.working, self.breath) // last, so that no shadow dims it
     }
 }
 
@@ -362,6 +377,7 @@ fn draw_phone(canvas: &Canvas, look: &PhoneLook, picture: &Picture) -> Result<()
     canvas.group(Group { opacity, ..Default::default() }, |c| {
         if look.stage.is_some() {
             phone::shadow(c, &look.phone, 1.0)?;
+            phone::working(c, &look.phone, look.working, look.breath)?;
         }
         phone::ground(c, &look.phone)?;
         if let Some(waiting) = &look.waiting {

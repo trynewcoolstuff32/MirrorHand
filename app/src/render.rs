@@ -27,6 +27,7 @@ use crate::phone::Picture;
 use crate::place::Monitor;
 use crate::png::{self, Pixels};
 use crate::settings::Settings;
+use crate::shared::Shared;
 use crate::text::{Lettering, Style, Weight};
 use crate::theme::{DARK, LIGHT, WHITE};
 use crate::ui::{self, Rank, Row, Ui};
@@ -119,6 +120,11 @@ const SCENES: &[Scene] = &[
         p.app.picture(p.size, p.now);
     }),
     ("works", |p| p.state(Mode::Ai, "Safari", None)),
+    // The person has switched the orange frame off.
+    ("works-unframed", |p| {
+        p.app.share(Shared { ai_frame: false, ..Default::default() }, p.now);
+        p.state(Mode::Ai, "Safari", None);
+    }),
     ("human", |p| p.state(Mode::Human, "", None)),
     ("asks", |p| p.state(Mode::Approval, "", Some(p.question()))),
     ("asks-message", |p| {
@@ -352,7 +358,7 @@ impl Play {
         let wide = rect(-beyond * s, 0.0, bounds.w + 2.0 * beyond * s, bounds.h);
         let monitor = Monitor { bounds: wide, work: rect(wide.x, 0.0, wide.w, wide.h - 48.0 * s), scale: s };
         let surface = if options.dark { DARK } else { LIGHT };
-        let env = Env { surface, dark: options.dark, motion: true, glass: true, language: options.language };
+        let env = Env { surface, dark: options.dark, motion: true, calm: false, glass: true, language: options.language };
         let place = Some((bounds.w / 2.0, bounds.h / 2.0 + 24.0 * s));
         let settings = Settings { size: options.size, place, ..Default::default() };
         let app = App::new(settings, env, vec![monitor], letters, 1.0);

@@ -28,7 +28,7 @@ struct Desk {
 
 impl Desk {
     fn new() -> Desk {
-        let env = Env { surface: DARK, dark: true, motion: true, glass: true, language: Language::English };
+        let env = Env { surface: DARK, dark: true, motion: true, calm: false, glass: true, language: Language::English };
         let mut home = Home::new(env, Lettering::new().unwrap(), "PC".into());
         home.resized((960, 600), 1.0, false);
         let mut desk = Desk { home, now: 10.0, open: Vec::new(), done: Vec::new() };

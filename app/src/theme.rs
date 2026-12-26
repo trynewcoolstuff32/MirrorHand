@@ -16,6 +16,8 @@ pub const WHITE: Color = rgb(0xFFFFFF);
 pub const READY: Color = rgb(0x32D74B);
 pub const WORKING: Color = rgb(0x0A84FF);
 pub const ASKING: Color = rgb(0xFF9F0A);
+/// The warm orange with which Claude marks a screen that it is working on.
+pub const AI_AT_WORK: Color = rgb(0xD97757);
 pub const HUMAN: Color = rgb(0xBF5AF2);
 pub const LOST: Color = rgb(0xFF453A);
 
@@ -200,6 +202,8 @@ pub mod motion {
     pub const FLASH: f32 = 0.38;
     /// The frame around what an AI wants to press. It comes from so far outside, in units of the phone.
     pub const FRAME: f32 = 0.28;
+    /// The orange frame comes and goes this softly.
+    pub const AI_FRAME: f32 = 0.45;
     pub const FRAME_FROM: f32 = 14.0;
 
     /// The dot under a finger: it grows from this part of its size, and spreads by so much when it goes.
@@ -393,6 +397,33 @@ pub mod frame {
     pub const GLOW_COLOR: Color = ASKING.alpha(0.75);
     /// Over everything else.
     pub const BESIDE: Color = BLACK.alpha(0.38);
+}
+
+/// Around the screen while an AI works, so that the person sees at a glance who has the iPhone.
+pub mod ai {
+    use super::{AI_AT_WORK, Color};
+    use crate::anim::Time;
+
+    /// A narrow line, all outside of the screen. It stays this wide in pixels on a small phone, and it never pulses.
+    pub const LINE: f32 = 2.8;
+    pub const LEAST_LINE: f32 = 2.0;
+    pub const LINE_COLOR: Color = AI_AT_WORK;
+    /// The soft glow that reaches outwards: width, softness and colour of a wide one, and of a close one that keeps
+    /// the line bright.
+    pub const GLOW: f32 = 22.0;
+    pub const GLOW_BLUR: f32 = 9.0;
+    pub const GLOW_COLOR: Color = AI_AT_WORK;
+    pub const NEAR: f32 = 9.0;
+    pub const NEAR_BLUR: f32 = 4.0;
+    pub const NEAR_COLOR: Color = AI_AT_WORK;
+
+    /// The glow breathes once in this time, between these strengths. It goes in so many steps a breath: few enough
+    /// to cost little, and on something so soft nobody can tell them apart.
+    pub const BREATH: Time = 2.0;
+    pub const BREATH_STEPS: f64 = 40.0;
+    pub const BREATHES: (f32, f32) = (0.45, 1.0);
+    /// Without the breath it stands like this.
+    pub const STILL: f32 = 0.8;
 }
 
 /// The bar above the phone, as wide as it is. Its sizes shrink with a small phone.

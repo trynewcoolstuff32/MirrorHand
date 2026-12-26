@@ -156,7 +156,7 @@ impl Story {
     fn values(&mut self) {
         let approvals = json!({"send": "ask", "pay": "ask"});
         let values = json!({
-            "autostart": true, "auto_connect": true, "sound": false, "notify": {"pc": true}, "notices": true, "journal": {"on": true}, "approvals": approvals,
+            "autostart": true, "auto_connect": true, "sound": false, "ai_frame": true, "notify": {"pc": true}, "notices": true, "journal": {"on": true}, "approvals": approvals,
         });
         self.answer("/v1/settings", values);
     }
@@ -213,7 +213,7 @@ pub fn find(name: &str) -> Option<fn(&mut Story)> {
 pub fn draw(canvas: &Canvas, picture: &Picture, story: fn(&mut Story), options: &Options) -> Result<Pixels> {
     let s = options.scale;
     let surface = if options.dark { DARK } else { LIGHT };
-    let env = Env { surface, dark: options.dark, motion: true, glass: true, language: options.language };
+    let env = Env { surface, dark: options.dark, motion: true, calm: false, glass: true, language: options.language };
     let mut home = Home::new(env, canvas.letters.clone(), "MEIN-PC".into());
     let (w, h) = ((t::SIZE.0 * s).round(), (t::SIZE.1 * s).round());
     home.resized((w as u32, h as u32), s, false);

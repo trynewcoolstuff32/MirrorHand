@@ -114,6 +114,12 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.files(), {"guard.json": {"pay": "never"}, "privacy.json": {"code": "show", "mail": "hide"}, "settings.json": {"sound": False}})
         self.assertEqual(privacy._hidden(), set(privacy.KINDS) - {"code"})
 
+    def test_the_orange_frame_is_on_until_the_person_switches_it_off(self):
+        self.assertIs(settings.read()["ai_frame"], True)
+        self.assertIs(settings.change({"ai_frame": False})["ai_frame"], False)
+        self.assertEqual(self.files(), {"settings.json": {"ai_frame": False}})
+        self.assertEqual(self.refused({"ai_frame": "off"}).code, "BAD_REQUEST")
+
     def test_the_kinds_are_those_of_the_modules(self):
         self.assertEqual(tuple(settings.SETTINGS["masking"]), privacy.KINDS)
 

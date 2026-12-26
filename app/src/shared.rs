@@ -21,6 +21,8 @@ pub struct Shared {
     pub language: Option<Language>,
     /// Windows says when an iPhone has connected.
     pub notify: bool,
+    /// An orange frame around the iPhone while an AI works.
+    pub ai_frame: bool,
     pub shortcuts: Shortcuts,
 }
 
@@ -40,6 +42,7 @@ impl Shared {
                 _ => None,
             },
             notify: file["notify"]["pc"].as_bool().unwrap_or(true),
+            ai_frame: file["ai_frame"].as_bool().unwrap_or(true),
             shortcuts: Shortcuts::of(&file["shortcuts"]),
         }
     }
