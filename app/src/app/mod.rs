@@ -5,6 +5,7 @@
 //! shows a picture and draws only what differs from last time.
 
 mod arrival;
+mod chat;
 mod connect;
 mod corner;
 mod drawer;
@@ -92,6 +93,7 @@ pub enum Effect {
     Activate,
     ActivateCard,
     ActivatePopup,
+    ActivateChat,
     /// Make a small picture of this file and call `pictured` with it.
     Picture(PathBuf),
     /// With the program that belongs to it.
@@ -104,6 +106,8 @@ pub enum Effect {
     Shoot,
     /// Into the text field, in place of what stands there.
     Write(String),
+    /// The same into one of the fields only, because the person writes in the other one.
+    Copy(View, String),
     /// A message of Windows, and the end of one, by its tag.
     Tell(Message),
     Untell(String),
@@ -111,6 +115,13 @@ pub enum Effect {
     /// The main window to the front, with this page.
     Main(Page),
     Quit,
+}
+
+/// The two places with a text field for the AI.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum View {
+    Card,
+    Chat,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -142,6 +153,8 @@ pub struct Scene {
     pub bar: Rect,
     /// The window with the drawer, if anything of it can be seen.
     pub drawer: Option<Rect>,
+    /// The column with the conversation, while it is there.
+    pub chat: Option<Rect>,
     /// How much of the bar and of the menu is there, from 0 to 1.
     pub bar_seen: f32,
     pub menu: Option<Rect>,
@@ -227,6 +240,7 @@ pub struct App {
     pointer: pointer::Pointer,
     dots: [view::Dot; 2],
     corner: corner::Corner,
+    beside: chat::Beside,
     exchange: exchange::Exchange,
     film: film::Film,
     connect: connect::Connect,
@@ -301,6 +315,7 @@ impl App {
             pointer: pointer::Pointer::default(),
             dots: [view::Dot::default(); 2],
             corner: corner::Corner::new(first),
+            beside: chat::Beside::default(),
             exchange: exchange::Exchange::default(),
             film: film::Film::default(),
             connect: connect::Connect::default(),
@@ -313,6 +328,9 @@ impl App {
             app.leave_room_for_drawer();
         }
         app.keep_inside();
+        if app.settings.chat {
+            app.room_for_chat(now, None);
+        }
         app.settle(now, None);
         app.tick(now);
         app
@@ -480,6 +498,7 @@ impl App {
             self.monitors_at = now;
         }
         self.corner_environment(now);
+        self.chat_environment();
         self.arrival_environment();
         self.close_menu(now);
         self.unsweep(now);
@@ -499,6 +518,9 @@ impl App {
             self.close_menu(now);
         }
         self.pointer.focused = focused;
+        if focused {
+            self.beside.focused = false;
+        }
     }
 
     fn release_keys(&mut self) {
@@ -639,12 +661,14 @@ impl App {
     }
 
     fn set_size(&mut self, size: f32, now: Time) {
+        self.step_back();
         let old = self.resting_phone().screen;
         self.before = None;
         self.settings.size = size;
         let new = self.resting_phone().screen;
         self.place(place::resized(old, new.w, new.h, &self.monitor));
         self.settle(now, self.feel(motion::RESIZE));
+        self.step_aside_again(now);
         self.remember();
     }
 
@@ -666,6 +690,10 @@ impl App {
             settings.size = size;
             settings.place = center.map(|c| (c.x, c.y)).or(settings.place);
         }
+        // Nor where it has only stepped aside for the chat.
+        if let Some(from) = self.stepped_aside().filter(|_| self.before.is_none_or(|b| b.1.is_none())) {
+            settings.place = Some((from.x, from.y));
+        }
         settings
     }
 
@@ -679,7 +707,7 @@ impl App {
         let largest = place::largest(self.form(), &self.monitor);
         self.hand.lift(now);
         if !self.is_large() {
-            let before = (self.settings.size, Some(self.center));
+            let before = (self.settings.size, Some(self.stepped_aside().unwrap_or(self.center)));
             self.set_size(largest, now);
             self.before = Some(before);
         } else {
@@ -687,8 +715,11 @@ impl App {
             self.set_size(size, now);
             if let Some(center) = center {
                 self.center = center;
+                self.step_back();
+                self.center = center;
                 self.keep_inside();
                 self.settle(now, self.feel(motion::RESIZE));
+                self.step_aside_again(now);
             }
         }
         self.remember();
@@ -698,6 +729,7 @@ impl App {
 
     pub fn show(&mut self, now: Time) {
         self.appear(now);
+        self.keys_to_the_iphone();
         self.out.push(Effect::Activate);
     }
 
@@ -752,7 +784,7 @@ impl App {
             self.show(now);
         } else if self.small {
             self.set_small(false, now);
-        } else if self.pointer.focused || self.settings.on_top {
+        } else if self.pointer.focused || self.chat_has_keyboard() || self.settings.on_top {
             self.hide(now);
         } else {
             self.out.push(Effect::Activate);
@@ -771,11 +803,16 @@ impl App {
         self.hand.lift(now);
         self.close_menu(now);
         self.small = small;
+        if !small {
+            self.step_back(); // its shape may have changed meanwhile
+        }
         self.monitor = place::monitor(&self.monitors, if small { self.small_center } else { self.center });
         self.keep_inside();
         self.settle(now, self.feel(motion::RESIZE));
         if !small {
             self.hello(now);
+            self.step_aside_again(now);
+            self.keys_to_the_iphone();
             self.out.push(Effect::Activate);
         }
     }
@@ -827,6 +864,7 @@ impl App {
             }
             Shortcut::ControlCenter => return self.control_center(now),
             Shortcut::Tools => return self.toggle_tools(now),
+            Shortcut::Chat => return self.toggle_chat(now),
         };
         self.press(button, now);
     }
@@ -976,6 +1014,7 @@ impl App {
         self.tick_connect(now);
         self.tick_exchange(now);
         self.tick_drawer(staged, now);
+        self.tick_chat(now);
         self.tick_corner(now);
         self.tick_arrival(now);
         if self.closing && self.hidden && !staged {
@@ -994,7 +1033,7 @@ impl App {
             || self.exchange_animates(now)
             || self.connect_animates(now)
             || self.drawer_animates(now);
-        phone && !self.hidden_for_good(now) || self.corner_animates(now) || self.arrival_animates(now)
+        phone && !self.hidden_for_good(now) || self.chat_animates(now) || self.corner_animates(now) || self.arrival_animates(now)
     }
 
     pub fn hidden(&self) -> bool {
@@ -1028,6 +1067,7 @@ impl App {
             times.extend(self.exchange_next().map(later));
             times.extend(self.connect_next(now));
             times.push(self.drawer_next(now));
+            times.push(self.chat_next(now));
             times.push(self.breathes().then(|| (breath_step(now) + 1) as f64 * theme::ai::BREATH / theme::ai::BREATH_STEPS));
         }
         times.into_iter().flatten().reduce(Time::min)
@@ -1048,6 +1088,8 @@ impl App {
         let drawer = self.drawer_window(now);
         // The same while the bar moves, so that nothing but what is drawn there changes.
         let all = rests.screen.with(self.bar_out(now).body);
+        let chat = self.chat_window(now);
+        let all = chat.map_or(all, |c| all.with(c));
         let shadow = drawer.map_or(all, |d| all.with(d)).inset(-(theme::phone::SHADOW_REACH * rests.unit).ceil()).rounded();
         Scene {
             visible: !self.hidden_for_good(now),
@@ -1055,6 +1097,7 @@ impl App {
             shadow,
             bar: self.bar_out(now).body,
             drawer,
+            chat,
             bar_seen: self.bar.value(now),
             menu: self.menu.as_ref().map(Menu::window),
             menu_seen: self.menu_seen.value(now),

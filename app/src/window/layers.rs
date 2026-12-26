@@ -19,11 +19,12 @@ pub const CLASS: PCWSTR = w!("MirrorHand");
 const PART: PCWSTR = w!("MirrorHandPart");
 const CORNER: PCWSTR = w!("MirrorHandCorner");
 const ARRIVAL: PCWSTR = w!("MirrorHandArrival");
+const CHAT: PCWSTR = w!("MirrorHandChat");
 
 /// From back to front.
 pub const KINDS: [Kind; COUNT] =
-    [Kind::Shadow, Kind::Stage, Kind::Drawer, Kind::Bar, Kind::Phone, Kind::Menu, Kind::Floor, Kind::Arrival, Kind::Card, Kind::Popup];
-pub const COUNT: usize = 10;
+    [Kind::Shadow, Kind::Stage, Kind::Drawer, Kind::Bar, Kind::Phone, Kind::Chat, Kind::Menu, Kind::Floor, Kind::Arrival, Kind::Card, Kind::Popup];
+pub const COUNT: usize = 11;
 
 pub struct Layers {
     all: [HWND; COUNT],
@@ -51,6 +52,7 @@ impl Layers {
         register(instance, PART, input::part);
         register(instance, CORNER, input::corner);
         register(instance, ARRIVAL, input::arrival);
+        register(instance, CHAT, input::chat);
         let make = |class, style, more, owner| unsafe {
             CreateWindowExW(style, class, w!("MirrorHand"), WS_POPUP | more, 0, 0, 1, 1, owner, None, Some(instance), None)
         };
@@ -62,6 +64,9 @@ impl Layers {
         let drawer = make(PART, ASIDE, WINDOW_STYLE(0), Some(shadow))?;
         let bar = make(PART, ASIDE, WINDOW_STYLE(0), Some(shadow))?;
         let menu = make(PART, ASIDE, WINDOW_STYLE(0), Some(phone))?;
+        // Unlike the other parts it takes the keyboard: somebody writes there.
+        const WRITES: WINDOW_EX_STYLE = WINDOW_EX_STYLE(WS_EX_NOREDIRECTIONBITMAP.0 | WS_EX_TOOLWINDOW.0);
+        let chat = make(CHAT, WRITES, WINDOW_STYLE(0), Some(phone))?;
         // The card is there without the phone as well, so it has a floor of its own.
         let floor = make(PART, ABOVE | THROUGH | WS_EX_NOACTIVATE, WINDOW_STYLE(0), None)?;
         let arrival = make(ARRIVAL, ABOVE | WS_EX_NOACTIVATE, WINDOW_STYLE(0), Some(floor))?;
@@ -76,11 +81,11 @@ impl Layers {
             // The iPhone composes its characters itself.
             ImmAssociateContext(phone, HIMC::default());
         }
-        [phone, drawer, bar, menu, arrival, card, popup].into_iter().for_each(leave_touches_alone);
-        let all = [shadow, stage, drawer, bar, phone, menu, floor, arrival, card, popup];
+        [phone, drawer, bar, chat, menu, arrival, card, popup].into_iter().for_each(leave_touches_alone);
+        let all = [shadow, stage, drawer, bar, phone, chat, menu, floor, arrival, card, popup];
         // The app has movements of its own.
         all.into_iter().for_each(|w| _ = switch_on(w, DWMWA_TRANSITIONS_FORCEDISABLED));
-        let glass = [drawer, bar, menu, arrival, card, popup].into_iter().all(|w| switch_on(w, DWMWA_USE_HOSTBACKDROPBRUSH));
+        let glass = [drawer, bar, chat, menu, arrival, card, popup].into_iter().all(|w| switch_on(w, DWMWA_USE_HOSTBACKDROPBRUSH));
         Ok(Layers {
             all,
             places: [Rect::default(); COUNT],

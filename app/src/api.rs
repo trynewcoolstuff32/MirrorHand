@@ -60,6 +60,8 @@ pub enum Errand {
     /// The person is about to write to this AI. A program that runs already answers sooner.
     ChatPrepare(String),
     ChatStop,
+    /// Forgets the conversation.
+    ChatNew,
     /// Which programs there are and what was said so far.
     ChatState,
     /// Anything else, as the main window needs it. `patience`: seconds until nobody believes in an answer any more.
@@ -97,6 +99,7 @@ impl Errand {
             Errand::Chat { text, ai } => ("POST", "/v1/chat", json!({"text": text, "ai": ai})),
             Errand::ChatPrepare(ai) => ("POST", "/v1/chat/prepare", json!({ "ai": ai })),
             Errand::ChatStop => ("POST", "/v1/chat/stop", json!({})),
+            Errand::ChatNew => ("POST", "/v1/chat/new", json!({})),
             Errand::ChatState => ("GET", "/v1/chat", Value::Null),
             Errand::Call { method, path, body, .. } => (method, path, body.clone()),
         }

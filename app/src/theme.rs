@@ -450,6 +450,7 @@ pub mod bar {
     pub const MARK: f32 = 20.0;
     pub const HOME: f32 = 19.0;
     pub const APPS: f32 = 20.0;
+    pub const CHAT: f32 = 21.0;
     /// Minimize, maximize and close: large enough to read, thin as in every title bar.
     pub const TITLE: f32 = 11.0;
     /// Between a button and its name.
@@ -763,6 +764,34 @@ pub mod card {
     pub const STOP_CORNER: f32 = 2.6;
     /// Around the button for the settings, above the field.
     pub const SETTINGS_ROOM: f32 = 22.0;
+}
+
+/// The column beside the phone with the conversation with the AI.
+pub mod chat {
+    use super::{Font, Shadow, Weight};
+
+    pub const WIDTH: f32 = 330.0;
+    /// Free room beside the phone, in units of it: the glow of the orange frame reaches that far.
+    pub const GAP: f32 = 34.0;
+    /// Beside a phone on its side the column is higher than the phone.
+    pub const LEAST_HIGH: f32 = 440.0;
+    pub const SHADOW: Shadow = Shadow { blur: 9.0, down: 6.0, dark: 0.8 };
+    /// The head with the name of the program and two buttons.
+    pub const HEAD: f32 = 52.0;
+    pub const TITLE: Font = Font(16.0, Weight::Semibold);
+    pub const SIDE: f32 = 16.0;
+    pub const TOOL: f32 = 32.0;
+    pub const TOOL_SIGN: f32 = 15.0;
+    pub const CLOSE_SIGN: f32 = 11.0;
+    /// What was said: the person's words in a bubble at the right, those of the AI without one.
+    pub const TEXT: Font = Font(14.5, Weight::Regular);
+    pub const BUBBLE_SIDE: f32 = 12.0;
+    pub const BUBBLE_ABOVE: f32 = 8.0;
+    pub const BUBBLE_CORNER: f32 = 15.0;
+    /// How much of the width a bubble takes at most.
+    pub const BUBBLE_WIDE: f32 = 0.84;
+    pub const BETWEEN: f32 = 14.0;
+    pub const EMPTY: Font = Font(14.5, Weight::Medium);
 }
 
 /// The card for what has come from the iPhone.

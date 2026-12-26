@@ -150,7 +150,10 @@ impl Program {
             };
             format!("{class}: {state} {},{} to {},{}\n", r.left, r.top, r.right, r.bottom)
         };
-        ["MirrorHand", "MirrorHandPart", "MirrorHandCorner", "MirrorHandHome"].iter().flat_map(|c| self.windows(c).into_iter().map(|w| one(c, w))).collect()
+        ["MirrorHand", "MirrorHandPart", "MirrorHandCorner", "MirrorHandHome", "MirrorHandChat"]
+            .iter()
+            .flat_map(|c| self.windows(c).into_iter().map(|w| one(c, w)))
+            .collect()
     }
 
     fn phone(&self) -> Option<HWND> {
@@ -310,6 +313,34 @@ fn mouse_and_keys_reach_the_iphone() {
     program.until("the key is let go when the window is not in front any more", |p| p.server.keys() == json!([0, []]));
 }
 
+#[test]
+fn while_somebody_writes_beside_the_phone_no_key_reaches_the_iphone() {
+    let mut program = Program::ready(DESK);
+    program.click_until("the iPhone is reached", true, |p| p.fingers().last().is_some_and(|f| f["phase"] == "up"));
+    let chat = program.windows("MirrorHandChat")[0];
+    let seen = |w: HWND| unsafe { IsWindowVisible(w) }.as_bool();
+    assert!(!seen(chat));
+    program.key(true, 0x11, 0x1D);
+    program.key(true, 0x4B, 0x25);
+    program.key(false, 0x4B, 0x25);
+    program.key(false, 0x11, 0x1D);
+    program.until("the column is there", |_| seen(chat));
+
+    program.server.clear();
+    program.key(true, 0x41, 0x1E);
+    program.key(false, 0x41, 0x1E);
+    sleep(Duration::from_millis(300));
+    let log = program.server.log();
+    assert!(!log.iter().any(|c| c.to_string().contains("[4]")), "{log:?}");
+
+    // Esc in the column gives the keyboard back.
+    unsafe { PostMessageW(Some(chat), WM_KEYDOWN, WPARAM(0x1B), LPARAM(0x0001_0001)).unwrap() };
+    program.until("a key reaches the iPhone again", |p| {
+        p.key(true, 0x41, 0x1E);
+        p.server.keys() == json!([0, [4]])
+    });
+}
+
 /// A finger on the glass when the program dies would stay there for good if the other side did not hear of it.
 #[test]
 fn nothing_stays_pressed_when_the_program_dies() {
@@ -335,8 +366,8 @@ fn a_picture_that_stands_still_costs_nothing() {
 #[test]
 fn the_program_never_takes_the_keyboard_from_the_person_in_tests() {
     let mut program = Program::ready(DESK);
-    let all = |p: &Program| ["MirrorHand", "MirrorHandPart", "MirrorHandArrival", "MirrorHandCorner"].map(|class| p.windows(class)).concat();
-    program.until("windows exist", |p| all(p).len() == 10);
+    let all = |p: &Program| ["MirrorHand", "MirrorHandPart", "MirrorHandArrival", "MirrorHandCorner", "MirrorHandChat"].map(|class| p.windows(class)).concat();
+    program.until("windows exist", |p| all(p).len() == 11);
     let front = unsafe { GetForegroundWindow() };
     let ours = all(&program);
     assert!(!ours.contains(&front));

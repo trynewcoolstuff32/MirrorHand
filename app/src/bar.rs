@@ -8,8 +8,8 @@ use crate::canvas::{Canvas, Color};
 use crate::geometry::{Point, Rect, corners, point, rect, rounded};
 use crate::icons;
 use crate::phone::Phone;
-use crate::theme::Surface;
 use crate::theme::bar as t;
+use crate::theme::{Surface, WORKING};
 use crate::ui::Ui;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -18,14 +18,16 @@ pub enum Button {
     Main,
     Home,
     Apps,
+    /// The conversation with the AI beside the phone.
+    Chat,
     Minimize,
     /// As large as the monitor allows, and back.
     Large,
     Close,
 }
 
-pub const BUTTONS: [Button; COUNT] = [Button::Main, Button::Home, Button::Apps, Button::Minimize, Button::Large, Button::Close];
-pub const COUNT: usize = 6;
+pub const BUTTONS: [Button; COUNT] = [Button::Main, Button::Home, Button::Apps, Button::Chat, Button::Minimize, Button::Large, Button::Close];
+pub const COUNT: usize = 7;
 
 /// Where everything in the bar lies.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -63,7 +65,7 @@ impl Bar {
     /// The area that reacts, larger than what is highlighted.
     pub fn area(&self, button: Button) -> Rect {
         let i = button as usize as f32;
-        let x = if button as usize <= Button::Apps as usize {
+        let x = if button as usize <= Button::Chat as usize {
             self.body.x + (t::LEFT + t::NEXT * i) * self.k
         } else {
             self.body.right() - (t::RIGHT + t::NEXT * (Button::Close as usize as f32 - i)) * self.k
@@ -76,21 +78,25 @@ impl Bar {
     }
 }
 
-/// How strongly each button is highlighted (0 to 1), which one is pressed, and whether the phone is as large as it can be.
+/// How strongly each button is highlighted (0 to 1), which one is pressed, whether the phone is as large as it can be,
+/// and whether the chat is open.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lit {
     pub glow: [f32; COUNT],
     pub pressed: Option<Button>,
     pub large: bool,
+    pub chat: bool,
 }
 
 pub fn draw(canvas: &Canvas, bar: &Bar, surface: &Surface, glass: bool, lit: Lit) -> Result<()> {
     let k = bar.k;
     Ui { canvas, colors: surface, k }.pane(bar.whole(), bar.corners(), glass)?;
-    BUTTONS.into_iter().try_for_each(|b| button(canvas, b, lit.large, bar.area(b), k, surface, lit.glow[b as usize], lit.pressed == Some(b)))
+    BUTTONS.into_iter().try_for_each(|b| {
+        button(canvas, b, if b == Button::Chat { lit.chat } else { lit.large }, bar.area(b), k, surface, lit.glow[b as usize], lit.pressed == Some(b))
+    })
 }
 
-/// One of them, wherever it is. `glow`: how strongly it is highlighted, from 0 to 1.
+/// One of them, wherever it is. `large`: for the chat button, whether the chat is open. `glow`: how strongly it is highlighted, from 0 to 1.
 #[allow(clippy::too_many_arguments)]
 pub fn button(canvas: &Canvas, button: Button, large: bool, area: Rect, k: f32, surface: &Surface, glow: f32, held: bool) -> Result<()> {
     let [hover, pressed] = if button == Button::Close { surface.close } else { [surface.hover, surface.pressed] };
@@ -108,6 +114,7 @@ fn icon(canvas: &Canvas, button: Button, large: bool, at: Point, k: f32, ink: Co
         Button::Main => icons::mark(canvas, at, t::MARK * k, surface.mark),
         Button::Home => icons::grid(canvas, at, t::HOME * k, ink),
         Button::Apps => icons::sheets(canvas, at, t::APPS * k, ink),
+        Button::Chat => icons::bubble(canvas, at, t::CHAT * k, if large { WORKING } else { ink }),
         Button::Minimize => icons::minimize(canvas, at, t::TITLE * k, ink),
         Button::Large if large => icons::restore(canvas, at, t::TITLE * k, ink),
         Button::Large => icons::maximize(canvas, at, t::TITLE * k, ink),

@@ -69,7 +69,13 @@ pub enum Event {
     Taskbar,
     /// All of the text in the field of the card, and how many lines it takes there.
     Typed(String, u32),
-    /// Enter in that field.
+    /// On the column with the conversation beside the phone, and its field and keys.
+    Chat(Hand),
+    TypedBeside(String, u32),
+    /// The key, and whether Ctrl is held with it.
+    ChatKey(u16, bool),
+    ChatFocus(bool),
+    /// Enter in one of the fields.
     Submit,
     Key(Key),
     /// A character in UTF-16, and whether it is an accent that waits for its letter.
@@ -158,6 +164,45 @@ pub unsafe extern "system" fn phone(window: HWND, message: u32, w: WPARAM, l: LP
 /// The windows around it.
 pub unsafe extern "system" fn part(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     aside(window, message, w, l, Event::Phone)
+}
+
+/// The column beside the phone. Like the card it takes the keyboard.
+pub unsafe extern "system" fn chat(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    let done = match message {
+        WM_MOUSEACTIVATE => Some(MA_ACTIVATE as isize),
+        WM_POINTERACTIVATE => Some(PA_ACTIVATE as isize),
+        WM_DPICHANGED => Some(0),
+        WM_ACTIVATE => {
+            // Its text field is a window that it owns: the keyboard may go there without leaving the column.
+            let other = HWND(std::ptr::with_exposed_provenance_mut(l.0 as usize));
+            let active = w.0 as u32 & 0xFFFF != WA_INACTIVE;
+            if active || other.is_invalid() || unsafe { GetWindow(other, GW_OWNER) }.ok() != Some(window) {
+                note(Event::ChatFocus(active));
+            }
+            None
+        }
+        WM_KEYDOWN => {
+            let held = |key: u16| unsafe { GetKeyState(key.into()) } < 0;
+            note(Event::ChatKey(w.0 as u16, held(VK_CONTROL.0) && !held(VK_MENU.0)));
+            Some(0)
+        }
+        // Alt+F4 does what Esc does: the program goes on.
+        WM_CLOSE => {
+            note(Event::ChatKey(VK_ESCAPE.0, false));
+            Some(0)
+        }
+        _ => hands(window, message, w, l, Event::Chat),
+    };
+    done.map_or_else(|| unsafe { DefWindowProcW(window, message, w, l) }, LRESULT)
+}
+
+/// The same for the text field of the column, seen from there.
+pub(super) fn field_beside_activates(field: HWND, w: WPARAM, l: LPARAM) {
+    let other = HWND(std::ptr::with_exposed_provenance_mut(l.0 as usize));
+    let active = w.0 as u32 & 0xFFFF != WA_INACTIVE;
+    if active || other.is_invalid() || unsafe { GetWindow(field, GW_OWNER) }.ok() != Some(other) {
+        note(Event::ChatFocus(active));
+    }
 }
 
 /// The card for what has come from the iPhone. It appears while people do something else.
@@ -369,8 +414,14 @@ fn keyboard(message: u32, w: WPARAM, l: LPARAM) -> Option<isize> {
 }
 
 const EXTENDED: isize = 1 << 24;
+const HELD_ALREADY: isize = 1 << 30;
 
 fn key(w: WPARAM, l: LPARAM, down: bool) {
+    // Esc and Ctrl+K give the keyboard back from the text field of the chat. Held a moment longer, they repeat here, and
+    // that is neither for the iPhone nor a wish to open the chat again. The iPhone repeats held keys by itself.
+    if down && l.0 & HELD_ALREADY != 0 && [VK_ESCAPE.0, u16::from(b'K')].contains(&(w.0 as u16)) {
+        return;
+    }
     let code = w.0 as u16;
     let extended = l.0 & EXTENDED != 0;
     if code == VK_CONTROL.0 && !extended && altgr_follows() {
@@ -596,6 +647,8 @@ mod tests {
         assert_eq!(key.scan & 0xFF, 0x48, "a program that types gives no place");
         assert_eq!(window.hears(WM_CHAR, 0xE4, 0), [Event::Character(0xE4, false)]);
         assert_eq!(window.hears(WM_DEADCHAR, 0x5E, 0), [Event::Character(0x5E, true)]);
+        // Esc held down in the text field of the chat repeats here once the keyboard is back.
+        assert_eq!(window.hears(WM_KEYDOWN, VK_ESCAPE.0.into(), 0x01 << 16 | HELD_ALREADY), []);
     }
 
     #[test]

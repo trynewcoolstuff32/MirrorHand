@@ -43,6 +43,8 @@ pub enum Shortcut {
     Photo,
     /// Copies on the iPhone and brings it to this PC.
     Fetch,
+    /// Opens the conversation with the AI beside the phone, and closes it.
+    Chat,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -285,6 +287,7 @@ fn shortcut(usage: u8, mods: u8, layout: Layout) -> Option<Shortcut> {
     Some(match usage {
         PASTE if ctrl && mods & SHIFT == 0 && layout.ctrl_is_cmd => Shortcut::Paste,
         0x16 if ctrl && mods & SHIFT != 0 => Shortcut::Photo,
+        0x0E if ctrl && mods & SHIFT == 0 => Shortcut::Chat,
         0x06 if ctrl && mods & SHIFT != 0 && layout.ctrl_is_cmd => Shortcut::Fetch,
         0x27 | 0x62 if ctrl => Shortcut::Original,
         0x26 | 0x61 if ctrl => Shortcut::Largest,

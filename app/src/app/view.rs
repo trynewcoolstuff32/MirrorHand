@@ -11,6 +11,7 @@ use crate::arrival;
 use crate::bar::{self, BUTTONS, Bar, Button};
 use crate::canvas::{Canvas, Group};
 use crate::card;
+use crate::chat;
 use crate::drawer;
 use crate::geometry::{Path, Point, Rect, corners, point, rect, rounded};
 use crate::menu::{self, Menu};
@@ -30,6 +31,8 @@ pub enum Kind {
     Drawer,
     Bar,
     Phone,
+    /// The conversation beside the phone. In front of it, for a monitor that has no room for both.
+    Chat,
     Menu,
     /// Shadows of the cards above the clock.
     Floor,
@@ -43,7 +46,7 @@ pub enum Kind {
 impl Kind {
     /// The blurred desktop shines through this one.
     pub fn is_glass(self) -> bool {
-        matches!(self, Kind::Drawer | Kind::Bar | Kind::Menu | Kind::Arrival | Kind::Card | Kind::Popup)
+        matches!(self, Kind::Drawer | Kind::Bar | Kind::Chat | Kind::Menu | Kind::Arrival | Kind::Card | Kind::Popup)
     }
 }
 
@@ -54,6 +57,7 @@ pub enum Look {
     Shadow(ShadowLook),
     Drawer(Box<drawer::Look>),
     Bar(BarLook),
+    Chat(Box<chat::Look>),
     Menu(MenuLook),
     Floor(FloorLook),
     Arrival(Box<arrival::Look>),
@@ -80,6 +84,7 @@ pub enum Control {
     Waiting(waiting::Press),
     Menu(Choice),
     Card(card::Press),
+    Chat(chat::Press),
     Arrival(arrival::Press),
 }
 
@@ -156,11 +161,11 @@ pub struct ShadowLook {
 
 /// The bar or the drawer: where it is with its corners, how large one unit is, and what shadow it throws.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Tab {
-    at: Rect,
-    round: [f32; 4],
-    k: f32,
-    shadow: theme::Shadow,
+pub(super) struct Tab {
+    pub(super) at: Rect,
+    pub(super) round: [f32; 4],
+    pub(super) k: f32,
+    pub(super) shadow: theme::Shadow,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -218,6 +223,7 @@ impl App {
         let seen = (scene.bar_seen / theme::bar::THERE).min(1.0);
         all.push(sheet(Kind::Bar, bar, seen, Look::Bar(self.bar_look(at(bar), now))));
         all.push(sheet(Kind::Phone, scene.phone, still, Look::Phone(self.phone_look(at(scene.phone), false, now).into())));
+        all.extend(self.chat_sheet(now));
         let menu = scene
             .menu
             .zip(self.menu.clone())
@@ -239,6 +245,7 @@ impl App {
         let body = self.drawer_body(now);
         all.extend(self.drawer.buttons().into_iter().map(|(press, name, place)| (Control::Drawer(press), name, place.moved(point(body.x, body.y)))));
         all.extend(self.waiting_buttons(now).into_iter().map(|(press, name, place)| (Control::Waiting(press), name, place)));
+        all.extend(self.chat_buttons(now).into_iter().map(|(press, name, place)| (Control::Chat(press), name, place)));
         all.extend(self.corner_buttons(now).into_iter().map(|(press, name, place)| (Control::Card(press), name, place)));
         all.extend(self.arrival_buttons(now).into_iter().map(|(press, name, place)| (Control::Arrival(press), name.to_owned(), place)));
         all
@@ -250,6 +257,7 @@ impl App {
             Button::Main => words.open_main,
             Button::Home => words.home,
             Button::Apps => words.apps,
+            Button::Chat => words.chat,
             Button::Minimize => words.minimize,
             Button::Large if self.is_large() => words.restore,
             Button::Large => words.maximize,
@@ -301,7 +309,7 @@ impl App {
         ShadowLook {
             phone: self.phone_now(now).moved(back),
             surface: self.env.surface,
-            beside: bar.into_iter().chain(drawer).collect(),
+            beside: bar.into_iter().chain(drawer).chain(self.chat_tab(back, now)).collect(),
             working: self.working.value(now),
             breath: self.breath(now),
         }
@@ -318,7 +326,7 @@ impl App {
             bar: bar.moved(point(-origin.x, -origin.y)),
             surface: self.env.surface,
             glass: self.env.glass,
-            lit: bar::Lit { glow: self.glow.map(|g| g.value(now)), pressed: self.pressed_button(), large: self.is_large() },
+            lit: bar::Lit { glow: self.glow.map(|g| g.value(now)), pressed: self.pressed_button(), large: self.is_large(), chat: self.settings.chat },
         }
     }
 }
@@ -329,6 +337,7 @@ impl Look {
             Look::Phone(look) => draw_phone(canvas, look, picture),
             Look::Shadow(look) => look.draw(canvas, &look.beside),
             Look::Drawer(look) => drawer::draw(canvas, look),
+            Look::Chat(look) => chat::draw(canvas, look),
             Look::Bar(look) => bar::draw(canvas, &look.bar, &look.surface, look.glass, look.lit),
             Look::Menu(look) => menu::draw(canvas, &look.menu, look.origin, &look.surface, look.glass),
             Look::Floor(look) => look.cards.iter().try_for_each(|(body, seen)| card::shadow(canvas, *body, look.scale, &look.surface, *seen)),
@@ -353,6 +362,7 @@ impl Look {
                 Some((look.menu.sheet.moved(back), theme::menu::CORNER * look.menu.scale))
             }
             Look::Arrival(look) if look.glass => Some((look.body, theme::card::CORNER * look.scale())),
+            Look::Chat(look) if look.glass => Some((look.body, theme::card::CORNER * look.layout.scale)),
             Look::Card(look) if look.glass => Some((look.body, theme::card::CORNER * look.layout.scale())),
             _ => None,
         }

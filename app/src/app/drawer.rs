@@ -28,7 +28,7 @@ const SMALLEST: f32 = 12.0;
 #[derive(Debug, Default)]
 pub(super) struct Tools {
     /// It hangs on the left side, because there is no room on the right.
-    left: bool,
+    pub(super) left: bool,
     song: Option<Song>,
     /// The offer to use the mouse has had its answer.
     later: bool,
@@ -87,7 +87,7 @@ impl App {
     }
 
     /// How wide it is when it has most to say.
-    fn drawer_most(&self) -> f32 {
+    pub(super) fn drawer_most(&self) -> f32 {
         t::ASKS * self.drawer_fit().k
     }
 
@@ -102,7 +102,12 @@ impl App {
     fn hangs_left(&self) -> bool {
         let (s, work, most) = (self.resting_phone().screen, self.monitor.work, self.drawer_most());
         let (right, left) = (work.right() - s.right(), s.x - work.x);
-        right < most && left > right
+        // The chat takes one side, the drawer the other one if that has room for all of it.
+        match self.chat_side(&self.resting_phone()) {
+            Some(super::chat::Side::Right) if left >= most => true,
+            Some(super::chat::Side::Left) if right >= most => false,
+            _ => right < most && left > right,
+        }
     }
 
     pub(super) fn tick_drawer(&mut self, staged: bool, now: Time) {

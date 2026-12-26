@@ -6,7 +6,7 @@
 use super::App;
 use crate::anim::Time;
 use crate::drawer::{Notice, Press};
-use crate::geometry::{Point, Rect};
+use crate::geometry::{Point, Rect, point};
 use crate::phone::contained;
 use crate::theme::motion;
 use crate::touch::Spot;
@@ -136,12 +136,20 @@ impl App {
     pub(super) fn reform(&mut self, back: Option<Point>, now: Time) {
         // A finger that was pulling to the left would now pull up.
         self.hand.lift(now);
+        // A phone that stands aside for the chat takes its new shape where it belongs, and then makes room again.
+        let mut old = self.now_screen(now);
+        if !self.small {
+            let aside = self.center;
+            self.step_back();
+            old = old.moved(point(self.center.x - aside.x, self.center.y - aside.y));
+        }
         self.center = back.unwrap_or(self.center);
         if back.is_none() || self.small {
             let body = self.resting_phone().screen;
-            self.place(crate::place::resized(self.now_screen(now), body.w, body.h, &self.monitor));
+            self.place(crate::place::resized(old, body.w, body.h, &self.monitor));
         }
         self.settle(now, self.feel(motion::RESIZE));
+        self.step_aside_again(now);
     }
 
     pub(super) fn film_large(&mut self, large: bool, now: Time) {
@@ -149,7 +157,7 @@ impl App {
             return;
         }
         if large {
-            let (before, size) = (self.center, self.settings.size);
+            let (before, size) = (self.stepped_aside().unwrap_or(self.center), self.settings.size);
             self.film.large = Some(Large { before, at: before, size });
             self.reform(None, now);
             self.film.large = Some(Large { before, at: self.center, size });
@@ -159,6 +167,13 @@ impl App {
             self.reform(back, now);
         }
         self.film_hint(now);
+    }
+
+    /// The phone has moved for the chat: the video still knows that nobody else has touched it.
+    pub(super) fn film_moved(&mut self, from: Point, to: Point) {
+        if let Some(large) = self.film.large.as_mut().filter(|l| l.at == from) {
+            large.at = to;
+        }
     }
 
     /// Says again what this is, because a hand has come or has tried something that does not work now.

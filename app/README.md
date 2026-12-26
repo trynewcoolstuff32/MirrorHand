@@ -106,12 +106,15 @@ This runs the program for a minute on a desktop that no monitor shows, with draw
 | Ctrl Shift C | copies on the iPhone and brings it into the clipboard of Windows |
 | Ctrl Shift S | keeps a screenshot in the pictures of Windows |
 | F9 | the drawer for the keyboard: arrows, Enter, Esc |
+| Ctrl K | the chat with the AI beside the phone |
 | F12 | the other landscape side is up |
 | Alt I, everywhere | show or hide the window |
 
 The keys for the Home Screen, the App Switcher, search, lock, volume and the window can be changed in the settings.
 
 While an AI uses the iPhone, an orange frame lies around the phone. The settings of the main window turn it off, see [decision 49](../docs/adr/0049-orange-frame-while-an-ai-works.md).
+
+Ctrl K or the speech bubble in the bar opens a chat with Claude or Codex beside the phone. While the keyboard is in its field, no key goes to the iPhone; Esc or a click on the picture gives it back. The card above the clock shows the same conversation, see [decision 50](../docs/adr/0050-chat-beside-the-phone.md).
 
 The drawer at the side of the phone has the tools. Click its handle, or pull it: first come the symbols, then their names. What MirrorHand has to say or to ask comes out there too. The reasons are in [decision 47](../docs/adr/0047-drawer-beside-the-phone.md).
 
@@ -155,7 +158,7 @@ Windows ends some crashes without asking the program first, for example a damage
 | `app/` | everything the window does, without a window: events and the time go in, places, looks and commands come out |
 | `frames`, `control`, `api`, `service` | shared memory with the pictures, port of the Bluetooth part, local API, the process of the service |
 | `touch`, `keys` | from mouse, wheel and fingers to touches; from Windows keys to a physical keyboard |
-| `phone`, `bar`, `drawer`, `menu`, `waiting`, `card`, `arrival` | what is drawn |
+| `phone`, `bar`, `drawer`, `menu`, `waiting`, `card`, `chat`, `arrival` | what is drawn |
 | `content`, `shell` | the clipboard, dropped files, Downloads and pictures of Windows |
 | `canvas`, `gpu`, `text`, `icons`, `theme`, `anim`, `geometry` | drawing helpers, all numbers of the design (`theme`), springs |
 | `place`, `settings`, `shared`, `words`, `log`, `clock` | monitors, memory of the window, settings of all parts, German and English, diary, time |

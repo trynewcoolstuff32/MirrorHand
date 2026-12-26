@@ -151,6 +151,9 @@ struct Resize {
     size: f32,
     right: bool,
     down: bool,
+    /// The middle of the phone, and where it belongs if it stands aside for the chat.
+    center: Point,
+    belongs: Option<Point>,
 }
 
 impl Pointer {
@@ -202,6 +205,9 @@ impl App {
                     self.out.push(Effect::Activate);
                 }
                 let grab = self.grab(contact, at, now);
+                if matches!(grab, Grab::Finger | Grab::Edge { .. } | Grab::HomeLine { .. } | Grab::Film { .. }) {
+                    self.keys_to_the_iphone();
+                }
                 self.pointer.grabs.push((contact, grab));
             }
             (Phase::Move, Some(i)) => self.pointer.grabs[i].1 = self.pull(contact, self.pointer.grabs[i].1, at, now),
@@ -443,6 +449,7 @@ impl App {
             bar::Button::Main => self.choose(Choice::Main(Page::Phone), now),
             bar::Button::Home => self.press(Button::Home, now),
             bar::Button::Apps => self.press(Button::Apps, now),
+            bar::Button::Chat => self.toggle_chat(now),
             bar::Button::Minimize => self.hide(now),
             bar::Button::Large => self.toggle_large(now),
             bar::Button::Close => self.choose(Choice::Quit, now),
@@ -660,11 +667,12 @@ impl App {
         let fixed = point(if right { body.x } else { body.right() }, if down { body.y } else { body.bottom() });
         self.stage = self.monitor.bounds;
         self.before = None;
-        self.pointer.resize = Some(Resize { fixed, from, size: self.size(), right, down });
+        let (center, belongs) = (self.center, self.stepped_aside());
+        self.pointer.resize = Some(Resize { fixed, from, size: self.size(), right, down, center, belongs });
     }
 
     fn resize(&mut self, at: Point, now: Time) {
-        let Some(Resize { fixed, from, size, right, down }) = self.pointer.resize else { return };
+        let Some(Resize { fixed, from, size, right, down, .. }) = self.pointer.resize else { return };
         self.settings.size = place::dragged(size, fixed, from, at);
         let body = self.resting_phone().screen;
         self.place(place::from_corner(fixed, body.w, body.h, right, down));
@@ -672,10 +680,14 @@ impl App {
     }
 
     fn end_resize(&mut self, now: Time) {
-        self.pointer.resize = None;
+        let resized = self.pointer.resize.take();
         self.settings.size = self.size();
         self.keep_inside();
         self.settle(now, self.feel(motion::RESIZE));
+        if let Some(Resize { center, belongs, .. }) = resized {
+            let now_belongs = belongs.map(|b| point(b.x + self.center.x - center.x, b.y + self.center.y - center.y));
+            self.step_aside_after_resize(now_belongs, now);
+        }
         self.remember();
     }
 
@@ -683,6 +695,10 @@ impl App {
 
     /// True if Windows shall say which character the key types.
     pub fn key(&mut self, key: Key, accent_left_of_one: bool, now: Time) -> bool {
+        // While somebody writes to the AI, nothing is for the iPhone.
+        if self.keys_are_elsewhere() {
+            return false;
+        }
         if self.menu_is_open() {
             if key.down {
                 self.menu_key(key.scan, now);
@@ -698,6 +714,9 @@ impl App {
     }
 
     pub fn character(&mut self, unit: u16, accent: bool, now: Time) {
+        if self.keys_are_elsewhere() {
+            return;
+        }
         let acts = self.keyboard.character(unit, accent);
         self.act(acts, now);
     }

@@ -119,6 +119,9 @@ pub struct Words {
     pub open_main: &'static str,
     // Writing to the AI
     pub write: &'static str,
+    /// The column beside the phone, and its button that forgets the conversation.
+    pub chat: &'static str,
+    pub new_chat: &'static str,
     pub hint: &'static str,
     pub send: &'static str,
     pub stop: &'static str,
@@ -278,6 +281,8 @@ static DEUTSCH: Words = Words {
     doctor: "Diagnose",
     open_main: "MirrorHand öffnen",
     write: "Der KI schreiben",
+    chat: "Chat",
+    new_chat: "Neues Gespräch",
     hint: "Was soll ich auf dem iPhone tun?",
     send: "Senden",
     stop: "Anhalten",
@@ -422,6 +427,8 @@ static ENGLISH: Words = Words {
     doctor: "Diagnosis",
     open_main: "Open MirrorHand",
     write: "Write to the AI",
+    chat: "Chat",
+    new_chat: "New conversation",
     hint: "What should I do on the iPhone?",
     send: "Send",
     stop: "Stop",

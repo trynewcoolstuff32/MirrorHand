@@ -760,7 +760,7 @@ impl Room {
 
     fn write(&mut self, text: &str) {
         if self.field.is_none() {
-            let field = TextField::new(self.window, false);
+            let field = TextField::new(self.window, false, app::View::Card);
             self.field = field.inspect_err(|e| log::note(&format!("no text field: {e}"))).ok();
         }
         self.field.iter().for_each(|f| f.write(text));

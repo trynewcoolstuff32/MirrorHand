@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::view::{FloorLook, Kind, Look, Sheet};
-use super::{App, Choice, Contact, Effect};
+use super::{App, Choice, Contact, Effect, View};
 use crate::anim::{Fade, Feel, Spring, Time, step};
 use crate::api::{Chat, Errand, Stage};
 use crate::canvas::Color;
@@ -47,27 +47,33 @@ pub enum Cause {
     Waits,
 }
 
-/// What was said between the person and the AI.
+/// What was said between the person and the AI. The card and the column beside the phone show the same.
 #[derive(Debug, Default)]
-struct Conversation {
-    /// What stands in the field. It stays there until it is sent.
-    draft: String,
+pub(super) struct Conversation {
+    /// What stands in the fields. It stays there until it is sent.
+    pub(super) draft: String,
+    /// How many lines it takes in the field of the card.
     lines: u32,
-    prompt: String,
-    answer: String,
+    /// What was said before the last prompt, oldest first: whether the person said it, and the words.
+    pub(super) past: Vec<(bool, String)>,
+    pub(super) prompt: String,
+    pub(super) answer: String,
     /// What the AI does, as the program tells it.
     step: String,
     what: String,
-    code: String,
-    wrong: bool,
-    busy: bool,
+    pub(super) code: String,
+    pub(super) wrong: bool,
+    pub(super) busy: bool,
     /// The programs on this PC that can answer. `None` until the service has said it.
-    ais: Option<Vec<String>>,
-    chosen: String,
+    pub(super) ais: Option<Vec<String>>,
+    pub(super) chosen: String,
 }
 
+/// As many messages as the service keeps.
+const KEPT: usize = 20;
+
 pub(super) struct Corner {
-    open: bool,
+    pub(super) open: bool,
     /// Nobody has asked for it. It comes only once for each cause, unless the phone was there in between.
     uncalled: bool,
     announced: Option<Cause>,
@@ -83,7 +89,7 @@ pub(super) struct Corner {
     /// The highest the card has been since it began to move. So much of its window takes the mouse until it rests.
     reach: f32,
     /// The text field is wanted, and how much of it has come in.
-    talks: bool,
+    pub(super) talks: bool,
     lower: Spring,
     said: Fade,
     scroll: Spring,
@@ -94,7 +100,7 @@ pub(super) struct Corner {
     pub focused: bool,
     refusal: String,
     refused_at: Time,
-    chat: Conversation,
+    pub(super) chat: Conversation,
     /// The menu of the symbol next to the clock.
     popup: Option<Menu<Choice>>,
     popup_seen: Fade,
@@ -363,7 +369,7 @@ impl App {
     }
 
     /// What the AI does just now: as the iPhone sees it if possible, else as the program has announced it.
-    fn current_step(&self) -> String {
+    pub(super) fn current_step(&self) -> String {
         let (chat, language) = (&self.corner.chat, self.env.language);
         let state = self.state.as_ref().filter(|s| s.mode == Mode::Ai && !s.step.is_empty());
         let does = match state {
@@ -521,15 +527,7 @@ impl App {
             Press::Yes => self.pressed(drawer::Press::Yes, now),
             Press::No => self.pressed(drawer::Press::No, now),
             Press::Disconnect => self.send(Command::Disconnect),
-            // The name stands for the one that is at work.
-            Press::Program if self.corner.chat.busy => {}
-            Press::Program => {
-                let chat = &mut self.corner.chat;
-                let ais = chat.ais.iter().flatten();
-                let next = ais.clone().skip_while(|ai| **ai != chat.chosen).nth(1).or(ais.clone().next());
-                chat.chosen = next.cloned().unwrap_or_default();
-                self.ask(Errand::ChatPrepare(self.corner.chat.chosen.clone()));
-            }
+            Press::Program => self.next_program(),
             Press::Send => self.submit(now),
             Press::Stop => _ = self.ask(Errand::ChatStop),
             Press::Settings => self.out.push(Effect::Main(Page::Settings)),
@@ -540,6 +538,25 @@ impl App {
             self.out.push(Effect::ActivateCard);
         }
         self.refresh_card(now);
+    }
+
+    /// The next of the programs on this PC. While one is at work, its name stands for it.
+    pub(super) fn next_program(&mut self) {
+        let chat = &mut self.corner.chat;
+        if chat.busy {
+            return;
+        }
+        let ais = chat.ais.iter().flatten();
+        let next = ais.clone().skip_while(|ai| **ai != chat.chosen).nth(1).or(ais.clone().next());
+        chat.chosen = next.cloned().unwrap_or_default();
+        self.ask(Errand::ChatPrepare(self.corner.chat.chosen.clone()));
+    }
+
+    /// Forgets the conversation. What stands in the field stays.
+    pub(super) fn new_conversation(&mut self) {
+        let old = std::mem::take(&mut self.corner.chat);
+        self.corner.chat = Conversation { draft: old.draft, lines: old.lines, ais: old.ais, chosen: old.chosen, ..Default::default() };
+        self.ask(Errand::ChatNew);
     }
 
     /// Brings the window with the iPhone, however it is hidden.
@@ -599,8 +616,24 @@ impl App {
 
     /// The person has typed in the text field. What stands there never goes to the iPhone.
     pub fn typed(&mut self, text: String, lines: u32, now: Time) {
-        (self.corner.chat.draft, self.corner.chat.lines) = (text, lines);
+        self.corner.chat.lines = lines;
+        self.drafted(text, View::Chat);
         self.refresh_card(now);
+    }
+
+    /// What the person has written in one field is in the `other` one as well.
+    pub(super) fn drafted(&mut self, text: String, other: View) {
+        if self.corner.chat.draft == text {
+            return;
+        }
+        self.corner.chat.draft.clone_from(&text);
+        let there = match other {
+            View::Card => self.corner.open && self.corner.talks,
+            View::Chat => self.chat_shown(),
+        };
+        if there {
+            self.out.push(Effect::Copy(other, text));
+        }
     }
 
     /// Sends what stands in the text field.
@@ -611,8 +644,16 @@ impl App {
             return;
         }
         let ai = chat.chosen.clone();
-        let old = std::mem::take(chat);
-        *chat = Conversation { prompt: text.clone(), busy: true, ais: old.ais, chosen: old.chosen, ..Default::default() };
+        let mut old = std::mem::take(chat);
+        if !old.prompt.is_empty() {
+            old.past.push((true, old.prompt));
+        }
+        if !old.answer.is_empty() && !old.wrong {
+            old.past.push((false, old.answer));
+        }
+        old.past.drain(..old.past.len().saturating_sub(KEPT - 1));
+        *chat = Conversation { past: old.past, prompt: text.clone(), busy: true, ais: old.ais, chosen: old.chosen, ..Default::default() };
+        self.chat_to_end();
         self.out.push(Effect::Write(String::new()));
         self.ask(Errand::Chat { text, ai });
         self.refresh_card(now);
@@ -624,6 +665,7 @@ impl App {
         }
         if news.stage == Stage::New {
             self.corner.chat.prompt.clear();
+            self.corner.chat.past.clear();
         }
         let answer = match news.stage {
             Stage::Failed => self.reason(&Refusal::new(&news.code, news.detail)),
@@ -664,6 +706,8 @@ impl App {
                     self.out.push(Effect::Write(text));
                 }
             }
+            // Without the card nobody has asked for it just now, and the column asks again.
+            (Errand::ChatState, Err(_)) if !(self.corner.open && self.corner.talks) => {}
             (Errand::ChatState | Errand::Studio(_), Err(refusal)) => self.refused(&refusal, now),
             (Errand::Connect, answer) => self.connect_answered(&answer),
             _ => {}
@@ -695,10 +739,20 @@ impl App {
             chat.chosen = ais.first().cloned().unwrap_or_default();
         }
         chat.ais = Some(ais);
-        if chat.prompt.is_empty() && !chat.wrong {
-            let said = |who: &str| value["messages"].as_array()?.iter().rev().find(|m| m["who"] == who).map(|m| text(&m["text"]));
-            chat.prompt = said("you").unwrap_or_default();
-            chat.answer = said("ai").unwrap_or_default();
+        // What the service has is the whole conversation, with what other programs have said in it. An empty list, as
+        // after a new start of the service, takes nothing away.
+        let all = value["messages"].as_array().map_or(&[][..], Vec::as_slice);
+        if !chat.busy && !chat.wrong && !all.is_empty() {
+            let said: Vec<(bool, String)> = all.iter().map(|m| (m["who"] == "you", text(&m["text"]))).collect();
+            let last = said.iter().rposition(|m| m.0);
+            let prompt = last.map_or_else(String::new, |i| said[i].1.clone());
+            let answer = said[last.map_or(0, |i| i + 1)..].iter().rev().find(|m| !m.0).map(|m| m.1.clone());
+            // Without an answer there, a word such as "stopped" stays.
+            if answer.is_some() || prompt != chat.prompt {
+                chat.answer = answer.unwrap_or_default();
+            }
+            chat.prompt = prompt;
+            chat.past = said[..last.unwrap_or(0)].to_vec();
         }
         if let Ok(now) = Chat::deserialize(&value["now"]) {
             self.chat_news(now);

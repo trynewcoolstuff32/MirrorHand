@@ -8,6 +8,7 @@ pub mod arrival;
 pub mod bar;
 pub mod canvas;
 pub mod card;
+pub mod chat;
 pub mod clock;
 pub mod content;
 pub mod control;

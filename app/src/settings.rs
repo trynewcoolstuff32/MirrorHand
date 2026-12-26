@@ -27,6 +27,8 @@ pub struct Settings {
     /// How far the drawer beside the phone is out, and how far it goes at the next click.
     pub drawer: Width,
     pub drawer_opens: Width,
+    /// The column with the conversation stands beside the phone.
+    pub chat: bool,
 }
 
 impl Default for Settings {
@@ -41,6 +43,7 @@ impl Default for Settings {
             paired: false,
             drawer: Width::Closed,
             drawer_opens: Width::Wide,
+            chat: false,
         }
     }
 }

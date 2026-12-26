@@ -14,13 +14,13 @@ use windows::Win32::System::LibraryLoader::{GetModuleHandleW, LoadLibraryW};
 use windows::Win32::UI::Controls::RichEdit::*;
 use windows::Win32::UI::Controls::{EM_GETLINECOUNT, EM_POSFROMCHAR, EM_SETSEL};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, SetFocus, VK_ESCAPE, VK_RETURN, VK_SHIFT, VK_TAB};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, SetFocus, VK_CONTROL, VK_ESCAPE, VK_MENU, VK_RETURN, VK_SHIFT, VK_TAB};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, Owned, PCWSTR, Result, w};
 
 use super::input::{self, Event, note};
 use super::layers::register;
-use crate::app::Writing;
+use crate::app::{View, Writing};
 use crate::canvas::Color;
 use crate::theme::{card, font};
 
@@ -35,9 +35,10 @@ const TWIPS: f32 = 15.0;
 thread_local! {
     /// What the field of Windows does with a message that is not for us.
     static OWN: Cell<WNDPROC> = const { Cell::new(None) };
-    static HINT: RefCell<Option<Hint>> = const { RefCell::new(None) };
-    /// Whether nothing stands in the field, so that the hint is to be seen.
-    static EMPTY: Cell<bool> = const { Cell::new(true) };
+    /// One for each field: that of the card, and that of the column beside the phone.
+    static HINT: RefCell<[Option<Hint>; 2]> = const { RefCell::new([None, None]) };
+    /// Whether nothing stands in a field, so that the hint is to be seen.
+    static EMPTY: Cell<[bool; 2]> = const { Cell::new([true; 2]) };
 }
 
 /// What stands in the field as long as nobody has written anything there.
@@ -48,6 +49,7 @@ struct Hint {
 }
 
 pub struct TextField {
+    view: View,
     frame: HWND,
     edit: HWND,
     shown: Option<Writing>,
@@ -57,19 +59,20 @@ pub struct TextField {
 
 impl TextField {
     /// `owner`: the window it always stays in front of, and goes with. `above`: also in front of all other programs.
-    pub fn new(owner: HWND, above: bool) -> Result<TextField> {
+    pub fn new(owner: HWND, above: bool, view: View) -> Result<TextField> {
         unsafe {
             LoadLibraryW(w!("msftedit.dll"))?;
             let instance: HINSTANCE = GetModuleHandleW(None)?.into();
             register(instance, FRAME, frame);
             let style = if above { WS_EX_TOOLWINDOW | WS_EX_TOPMOST } else { WS_EX_TOOLWINDOW };
             let frame = CreateWindowExW(style, FRAME, w!("MirrorHand"), WS_POPUP, ASIDE, ASIDE, 1, 1, Some(owner), None, Some(instance), None)?;
+            SetWindowLongPtrW(frame, GWLP_USERDATA, view as isize);
             let lines = WINDOW_STYLE((ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32);
             let edit =
                 CreateWindowExW(Default::default(), MSFTEDIT_CLASS, None, WS_CHILD | WS_VISIBLE | lines, 0, 0, 1, 1, Some(frame), None, Some(instance), None)?;
             let own = SetWindowLongPtrW(edit, GWLP_WNDPROC, letters as *const () as isize);
             OWN.set(std::mem::transmute::<isize, WNDPROC>(own));
-            let field = TextField { frame, edit, shown: None, dpi: 0 };
+            let field = TextField { view, frame, edit, shown: None, dpi: 0 };
             field.tell(EM_SETTEXTMODE, (TM_PLAINTEXT.0 | TM_MULTILEVELUNDO.0) as usize, 0);
             field.tell(EM_EXLIMITTEXT, 0, LONGEST);
             field.tell(EM_SETEVENTMASK, 0, ENM_CHANGE as isize);
@@ -156,7 +159,7 @@ impl TextField {
         let font =
             unsafe { Owned::new(CreateFontW(high, 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, Default::default(), Default::default(), quality, 0, name)) };
         let grey = color(writing.ground.mix(writing.ink, card::HINT));
-        HINT.set(Some(Hint { text: writing.hint.encode_utf16().collect(), font, color: grey }));
+        HINT.with_borrow_mut(|h| h[self.view as usize] = Some(Hint { text: writing.hint.encode_utf16().collect(), font, color: grey }));
         let _ = unsafe { InvalidateRect(Some(self.edit), None, true) };
     }
 
@@ -174,11 +177,13 @@ impl TextField {
 }
 
 unsafe extern "system" fn frame(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    let view = view_of(window);
     match message {
-        WM_ACTIVATE => input::corner_activates(window, w, l),
+        WM_ACTIVATE if view == View::Card => input::corner_activates(window, w, l),
+        WM_ACTIVATE => input::field_beside_activates(window, w, l),
         // As in the card: Alt+F4 does what Esc does, and the field stays for the next time.
         WM_CLOSE => {
-            input::corner_key(VK_ESCAPE.0);
+            leave(view, VK_ESCAPE.0);
             return LRESULT(0);
         }
         // The field tells its frame that the text has changed.
@@ -187,11 +192,17 @@ unsafe extern "system" fn frame(window: HWND, message: u32, w: WPARAM, l: LPARAM
             let mut text = vec![0u16; unsafe { GetWindowTextLengthW(edit) } as usize + 1];
             let length = unsafe { GetWindowTextW(edit, &mut text) } as usize;
             let lines = unsafe { SendMessageW(edit, EM_GETLINECOUNT, None, None) }.0 as u32;
-            if EMPTY.replace(length == 0) != (length == 0) {
+            let mut empty = EMPTY.get();
+            if std::mem::replace(&mut empty[view as usize], length == 0) != (length == 0) {
+                EMPTY.set(empty);
                 // The field draws only what has changed, and it does not know about the hint.
                 let _ = unsafe { InvalidateRect(Some(edit), None, true) };
             }
-            note(Event::Typed(String::from_utf16_lossy(&text[..length]).replace("\r\n", "\n"), lines));
+            let text = String::from_utf16_lossy(&text[..length]).replace("\r\n", "\n");
+            note(match view {
+                View::Card => Event::Typed(text, lines),
+                View::Chat => Event::TypedBeside(text, lines),
+            });
             return LRESULT(0);
         }
         _ => {}
@@ -199,20 +210,40 @@ unsafe extern "system" fn frame(window: HWND, message: u32, w: WPARAM, l: LPARAM
     unsafe { DefWindowProcW(window, message, w, l) }
 }
 
-/// Sees the keys before the field does: Enter sends, Esc closes, Tab goes on to the buttons.
+/// Which field the window of its frame belongs to.
+fn view_of(frame: HWND) -> View {
+    if unsafe { GetWindowLongPtrW(frame, GWLP_USERDATA) } == View::Chat as isize { View::Chat } else { View::Card }
+}
+
+/// A key that the field does not keep for itself.
+fn leave(view: View, key: u16) {
+    match view {
+        View::Card => input::corner_key(key),
+        // Of the keys that leave the field, only K does so with Ctrl.
+        View::Chat => note(Event::ChatKey(key, key == u16::from(b'K'))),
+    }
+}
+
+/// Sees the keys before the field does. Enter sends. In the card Esc closes and Tab goes on to the buttons. Beside the
+/// phone Esc gives the keyboard back to the iPhone, Ctrl+K closes the column, and Tab does nothing.
 unsafe extern "system" fn letters(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let sends = |key: u16| key == VK_RETURN.0 && unsafe { GetKeyState(VK_SHIFT.0.into()) } >= 0;
-    let leaves = |key: u16| [VK_ESCAPE.0, VK_TAB.0].contains(&key);
+    let view = view_of(unsafe { GetParent(window) }.unwrap_or_default());
+    let held = |key: u16| unsafe { GetKeyState(key.into()) } < 0;
+    let sends = |key: u16| key == VK_RETURN.0 && !held(VK_SHIFT.0);
+    let leaves = |key: u16| {
+        let chat = view == View::Chat && key == u16::from(b'K') && held(VK_CONTROL.0) && !held(VK_MENU.0);
+        chat || [VK_ESCAPE.0, VK_TAB.0].contains(&key)
+    };
     let key = w.0 as u16;
     match message {
         WM_KEYDOWN if sends(key) => note(Event::Submit),
-        WM_KEYDOWN if leaves(key) => input::corner_key(key),
-        // The characters of the same keys.
-        WM_CHAR if sends(key) || leaves(key) => {}
+        WM_KEYDOWN if leaves(key) => leave(view, key),
+        // The characters of the same keys. Ctrl+K types the eleventh of the control characters.
+        WM_CHAR if sends(key) || [VK_ESCAPE.0, VK_TAB.0].contains(&key) || view == View::Chat && key == 0x0B => {}
         WM_PAINT => {
             let done = unsafe { CallWindowProcW(OWN.get(), window, message, w, l) };
-            if EMPTY.get() {
-                unsafe { hint(window) };
+            if EMPTY.get()[view as usize] {
+                unsafe { hint(window, view) };
             }
             return done;
         }
@@ -222,9 +253,9 @@ unsafe extern "system" fn letters(window: HWND, message: u32, w: WPARAM, l: LPAR
 }
 
 /// Where the first letter will stand.
-unsafe fn hint(window: HWND) {
-    HINT.with_borrow_mut(|hint| {
-        let Some(hint) = hint else { return };
+unsafe fn hint(window: HWND, view: View) {
+    HINT.with_borrow_mut(|hints| {
+        let Some(hint) = &mut hints[view as usize] else { return };
         let mut at = POINTL::default();
         let mut place = RECT::default();
         unsafe {
@@ -265,7 +296,7 @@ mod tests {
         fn new(scale: f32) -> Desk {
             let class = w!("Static");
             let card = unsafe { CreateWindowExW(WS_EX_TOOLWINDOW, class, None, WS_POPUP, ASIDE, ASIDE, 9, 9, None, None, None, None) }.unwrap();
-            let mut field = TextField::new(card, true).unwrap();
+            let mut field = TextField::new(card, true, View::Card).unwrap();
             assert!(field.place(Some(writing(scale))).unwrap(), "it has just come");
             assert!(!field.place(Some(writing(scale))).unwrap());
             take();

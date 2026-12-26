@@ -38,7 +38,7 @@ use windows::core::{Error, HSTRING, Owned, Result, w};
 
 use crate::anim::Time;
 use crate::api::{Api, Word};
-use crate::app::{App, Cause, Effect, Kind, Message, Wheel};
+use crate::app::{App, Cause, Effect, Kind, Message, View, Wheel};
 use crate::arrival::Image;
 use crate::control::{Command, Control, News};
 use crate::frames::Frames;
@@ -202,6 +202,8 @@ struct Program {
     symbol: Option<Symbol>,
     /// Comes with the first word to the AI.
     field: Option<TextField>,
+    /// The one of the column beside the phone.
+    beside: Option<TextField>,
     /// Whether the phone takes files now. Windows asks while they are still on their way.
     takes_files: Rc<Cell<bool>>,
     /// For what has no file yet but needs one to be sent.
@@ -318,6 +320,7 @@ impl Program {
             toasts: None,
             symbol,
             field: None,
+            beside: None,
             takes_files,
             outbox,
             shoot_until: 0.0,
@@ -433,7 +436,7 @@ impl Program {
             if !got {
                 break;
             }
-            if types || got && self.field.as_ref().is_some_and(|f| f.owns(message.hwnd)) {
+            if types || got && [&self.field, &self.beside].into_iter().flatten().any(|f| f.owns(message.hwnd)) {
                 let _ = unsafe { TranslateMessage(&message) };
             }
         }
@@ -470,6 +473,10 @@ impl Program {
                 Event::SymbolMenu(at) => app.open_popup(at, now),
                 Event::Taskbar => self.symbol.iter_mut().for_each(Symbol::again),
                 Event::Typed(text, lines) => app.typed(text, lines, now),
+                Event::Chat(hand) => self.in_chat(hand, now),
+                Event::TypedBeside(text, lines) => app.typed_beside(text, lines, now),
+                Event::ChatKey(key, ctrl) => app.chat_key(key, ctrl, now),
+                Event::ChatFocus(focused) => app.chat_focus(focused, now),
                 Event::Submit => app.submit(now),
                 Event::Key(key) => types = app.key(key, input::accent_left_of_one(), now),
                 Event::Character(unit, accent) => app.character(unit, accent, now),
@@ -556,6 +563,17 @@ impl Program {
         }
     }
 
+    fn in_chat(&mut self, hand: Hand, now: Time) {
+        input::set_cursor(self.cursors[0]);
+        match hand {
+            Hand::Contact(contact, phase, at) => self.app.chat_contact(contact, phase, at, now),
+            Hand::Cancel(contact) => self.app.chat_cancel(contact),
+            Hand::Hover(at) => self.app.chat_hover(at),
+            Hand::Wheel { wheel: Wheel::Sideways, .. } => {}
+            Hand::Wheel { notches, .. } => self.app.chat_wheel(notches, now),
+        }
+    }
+
     fn on_arrival(&mut self, hand: Hand, now: Time) {
         input::set_cursor(self.cursors[0]);
         match hand {
@@ -624,7 +642,11 @@ impl Program {
                 }
                 Effect::Main(page) => self.open_main(page),
                 Effect::Shoot => self.shoot_until = now + 0.5,
-                Effect::Write(text) => self.field.iter().for_each(|f| f.write(&text)),
+                Effect::Write(text) => [&self.field, &self.beside].into_iter().flatten().for_each(|f| f.write(&text)),
+                Effect::Copy(view, text) => {
+                    let field = if view == View::Card { &self.field } else { &self.beside };
+                    field.iter().for_each(|f| f.write(&text));
+                }
                 Effect::Tell(message) => self.tell(&message),
                 Effect::Untell(tag) => self.toasts.iter_mut().for_each(|t| t.remove(&tag)),
                 Effect::Save(settings) => {
@@ -635,6 +657,7 @@ impl Program {
                 Effect::Activate => wants.active = Some(Kind::Phone),
                 Effect::ActivateCard => wants.active = Some(Kind::Card),
                 Effect::ActivatePopup => wants.active = Some(Kind::Popup),
+                Effect::ActivateChat => wants.active = Some(Kind::Chat),
                 Effect::Quit => wants.quit = true,
             }
         }
@@ -663,13 +686,20 @@ impl Program {
 
     fn activate(&mut self, kind: Kind, now: Time) {
         if self.desk.is_none() {
-            match self.field.as_ref().filter(|f| kind == Kind::Card && f.is_there()) {
+            let field = match kind {
+                Kind::Card => self.field.as_ref(),
+                Kind::Chat => self.beside.as_ref(),
+                _ => None,
+            };
+            match field.filter(|f| f.is_there()) {
                 Some(field) => field.activate(),
                 None => self.layers.activate(kind),
             }
         } else if kind == Kind::Phone {
             // On a desktop that nobody sees the keyboard stays with the person.
             self.app.focus(true, now);
+        } else if kind == Kind::Chat {
+            self.app.chat_focus(true, now);
         } else {
             self.app.corner_focus(true, now);
         }
@@ -687,14 +717,31 @@ impl Program {
         }
         let writing = self.app.writing(now);
         if self.field.is_none() && writing.is_some() {
-            let field = TextField::new(self.layers.get(Kind::Card), true);
+            let field = TextField::new(self.layers.get(Kind::Card), true, View::Card);
             self.field = field.inspect_err(|e| log::note(&format!("no text field: {e}"))).ok();
         }
         if let Some(field) = &mut self.field
             && let Ok(true) = field.place(writing)
-            && self.desk.is_none()
         {
-            field.activate();
+            field.write(self.app.draft()); // what was written beside the phone
+            if self.desk.is_none() {
+                field.activate();
+            }
+        }
+        let writing = self.app.writing_beside(now);
+        if self.beside.is_none() && writing.is_some() {
+            let field = TextField::new(self.layers.get(Kind::Chat), false, View::Chat);
+            self.beside = field.inspect_err(|e| log::note(&format!("no text field: {e}"))).ok();
+        }
+        // It takes the keyboard only when somebody asks for it: at the start the keys are for the iPhone.
+        if let Some(field) = &mut self.beside
+            && let Ok(true) = field.place(writing)
+        {
+            field.write(self.app.draft());
+            // The column had the keyboard before its field was there.
+            if self.desk.is_none() && self.app.chat_has_keyboard() {
+                field.activate();
+            }
         }
     }
 

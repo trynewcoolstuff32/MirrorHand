@@ -324,6 +324,35 @@ const SCENES: &[Scene] = &[
         p.state(Mode::Ready, "", None);
         p.open_chat(&[]);
     }),
+    ("phone-chat", |p| {
+        p.state(Mode::Ready, "", None);
+        p.open_beside(&["Claude", "Codex"]);
+    }),
+    ("phone-chat-works", |p| {
+        p.open_beside(&["Claude", "Codex"]);
+        p.prompt();
+        p.state(Mode::Ai, "Safari", None);
+    }),
+    ("phone-chat-answer", |p| {
+        p.state(Mode::Ready, "", None);
+        p.open_beside(&["Claude"]);
+        p.prompt();
+        let text = p.either(
+            "Dein nächster Termin ist heute um 14 Uhr: Zahnarzt, Bahnhofstrasse 12. Du musst um 13:35 Uhr los.",
+            "Your next appointment is today at 2 pm: dentist, 12 Station Road. You have to leave at 1:35 pm.",
+        );
+        p.says(text);
+        p.wait(0.6);
+        let text = p.either("Stell mir dafür einen Wecker.", "Set an alarm for that.");
+        p.app.typed_beside(text.into(), 1, p.now);
+        p.app.submit(p.now);
+        let text = p.either("Der Wecker steht auf 13:30 Uhr.", "The alarm is set to 1:30 pm.");
+        p.says(text);
+    }),
+    ("phone-chat-none", |p| {
+        p.state(Mode::Ready, "", None);
+        p.open_beside(&[]);
+    }),
     ("blocks", |_| ()),
     ("chat-grows", |p| {
         p.state(Mode::Ready, "", None);
@@ -475,6 +504,14 @@ impl Play {
         let state = json!({"ok": true, "ai": programs, "chosen": programs.first(), "messages": [], "now": null});
         self.app.word(Word::Done(1, Errand::ChatState, Ok(state)), 0, self.now);
         self.wait(0.6);
+    }
+
+    /// The column beside the phone.
+    fn open_beside(&mut self, programs: &[&str]) {
+        self.app.toggle_chat(self.now);
+        let state = json!({"ok": true, "ai": programs, "chosen": programs.first(), "messages": [], "now": null});
+        self.app.word(Word::Done(1, Errand::ChatState, Ok(state)), 0, self.now);
+        self.wait(1.0);
     }
 
     fn prompt(&mut self) {

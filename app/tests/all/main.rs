@@ -18,6 +18,7 @@ mod api;
 mod app;
 mod arrival;
 mod card;
+mod chat;
 mod connect;
 mod content;
 mod control;
