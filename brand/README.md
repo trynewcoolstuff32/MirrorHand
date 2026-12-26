@@ -14,7 +14,7 @@ The name MirrorHand and the logo are not covered by the license of the code. You
 | `icon.svg` | a full square for places that do not want transparent parts, such as a profile picture |
 | `mirrorhand.ico` | the Windows icon, with 11 sizes from 16 to 256 pixels |
 | `social.png` | the picture in a chat or a post that links to GitHub or the website, 1280 x 640 |
-| `readme.webp`, `readme-dark.webp` | the large picture at the top of the README |
+| `readme.webp` | the large picture at the top of the README, dark on light pages too |
 
 Do not edit the drawn files themselves. Two scripts make them:
 

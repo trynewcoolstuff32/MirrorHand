@@ -8,7 +8,7 @@ Your iPhone on your Windows PC. Use it with mouse and keyboard,<br>or let Claude
 
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/trynewcoolstuff32/mirrorhand)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="brand/readme-dark.webp"><img src="brand/readme.webp" width="860" alt="Drawing of a Windows desktop with an iPhone in the middle. Claude has written a message, and MirrorHand asks: Send this? The mouse pointer is on the button Send. A card at the lower right shows that the iPhone is connected."></picture>
+<img src="brand/readme.webp" width="860" alt="Drawing of a Windows desktop with an iPhone in the middle. Claude has written a message, and MirrorHand asks: Send this? The mouse pointer is on the button Send. A warm frame around the window shows that Claude is at work. A card at the lower right shows that the iPhone is connected.">
 
 </div>
 

@@ -58,7 +58,7 @@
 <symbol id="start-menu" viewBox="0 0 24 24"><path class="solid" d="M2.5 2.5h5v5h-5zM9.5 2.5h5v5h-5zM16.5 2.5h5v5h-5zM2.5 9.5h5v5h-5zM9.5 9.5h5v5h-5zM16.5 9.5h5v5h-5zM2.5 16.5h5v5h-5zM9.5 16.5h5v5h-5zM16.5 16.5h5v5h-5z"/></symbol>
 <symbol id="mouse" viewBox="0 0 24 24"><rect x="4.5" y="1.5" width="15" height="21" rx="7.5"/></symbol>
 <symbol id="pointer" viewBox="0 0 24 24"><path d="M4.5 2.2v17.1l4.3-3.9 2.7 6.3 3.2-1.4-2.7-6.1h5.8Z"/></symbol>
-<symbol id="lake" viewBox="0 0 250 150"><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#6FAEF8"/><stop offset=".6" stop-color="#FFE4C6"/></linearGradient><path fill="url(#dawn)" d="M0 0h250v150H0z"/><circle fill="#FFFAEE" cx="178" cy="60" r="12"/><path fill="#9DB9EA" d="M0 82 34 54l24 20 48-42 46 44 34-22 64 34v20H0z"/><path fill="#5E88D8" d="M0 94c38-20 70-4 104-10s86-10 146 10v14H0z"/><path fill="#2F69D9" d="M0 102h250v48H0z"/><path fill="#FFE4C6" d="M168 108h20v2h-20zm-7 8h34v2h-34zm9 8h20v2h-20z" opacity=".6"/><path fill="#17387F" d="M0 128c44-10 82-8 118 2 20 6 34 12 44 20H0z"/><path fill="#FF9F0A" d="m44 128 21-30 21 30z"/><path fill="#17387F" d="m58 128 7-17 7 17z"/></symbol>
+<symbol id="lake" viewBox="0 0 250 150"><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#BFC5BA"/><stop offset=".6" stop-color="#F9D6B4"/></linearGradient><path fill="url(#dawn)" d="M0 0h250v150H0z"/><circle fill="#FFF2DC" cx="178" cy="60" r="12"/><path fill="#B6AA9E" d="M0 82 34 54l24 20 48-42 46 44 34-22 64 34v20H0z"/><path fill="#8E9482" d="M0 94c38-20 70-4 104-10s86-10 146 10v14H0z"/><path fill="#718882" d="M0 102h250v48H0z"/><path fill="#F9D6B4" d="M168 108h20v2h-20zm-7 8h34v2h-34zm9 8h20v2h-20z" opacity=".6"/><path fill="#485950" d="M0 128c44-10 82-8 118 2 20 6 34 12 44 20H0z"/><path fill="#D97757" d="m44 128 21-30 21 30z"/><path fill="#485950" d="m58 128 7-17 7 17z"/></symbol>
 <symbol id="check" viewBox="0 0 24 24"><path d="m3.5 12.8 5.6 5.7L20.5 6"/></symbol>
 </svg>
 
@@ -92,7 +92,7 @@
 
 <figure class="scene">
 <input class="hold" id="hold" type="checkbox" aria-label="Pause or resume the moving picture">
-<div class="desk" role="img" aria-label="Drawing of a Windows desktop with an iPhone in the middle. The request to Claude says: tell the camping group that I'm bringing the tent. A line at the top of the iPhone shows what Claude does: it opens the app Chat, taps the group and types the message. Then MirrorHand asks: send this? The mouse pointer presses Send, and the message is sent. A card at the lower right says that the iPhone is connected and Claude is active.">
+<div class="desk" role="img" aria-label="Drawing of a Windows desktop with an iPhone in the middle. The request to Claude says: tell the camping group that I’m bringing the tent. A thin terracotta frame glows around the MirrorHand window while Claude works or waits for approval. A line at the top of the iPhone shows what Claude does: it opens the app Chat, taps the group and types the message. Then MirrorHand asks: send this? The mouse pointer presses Send, and the message is sent. A card at the lower right says that the iPhone is connected and Claude is active.">
 <div class="say" aria-hidden="true"><span>To Claude</span>Tell the camping group that I’m bringing the tent.</div>
 <div class="say said" aria-hidden="true"><span>Claude</span>Sent. The group says thank you.</div>
 
@@ -157,11 +157,13 @@
 
 <div class="dim"></div>
 <div class="aim"><svg><use href="#send"/></svg></div>
-<div class="pill"><i class="bars"><i></i><i></i><i></i><i></i><i></i></i><span class="does"><span class="s0">is thinking</span><span class="s1">opens Chat</span><span class="s2">taps “Camping”</span><span class="s3">types 20 characters</span><span class="s4">reads</span></span><i class="stop"></i></div>
-<div class="ask"><i class="mark-ask">?</i><b>Send this?</b><q>I’ll bring the tent.</q><span class="no">Don’t send</span><span class="yes">Send</span></div>
+</div>
+</div>
+<div class="pill"><i class="bars"><i></i><i></i><i></i><i></i><i></i></i><span class="does"><span class="s0">is thinking</span><span class="s1">opens Chat</span><span class="s2">taps “Camping”</span><span class="s3">types 20 characters</span><span class="s4">reads</span></span><label class="stop" for="hold" title="Pause"></label></div>
+<div class="ask"><b>Send this?</b><q>I’ll bring the tent.</q>
+<div class="ask-actions"><span class="no">Don’t send</span><span class="yes">Send</span><svg class="pointer" aria-hidden="true"><use href="#pointer"/></svg></div>
+</div>
 <div class="you"><i></i><b>You are in control</b></div>
-</div>
-</div>
 </div>
 
 <div class="card" aria-hidden="true"><svg class="mark"><use href="#mark"/></svg><b class="name">MirrorHand</b><svg class="out"><use href="#out"/></svg><svg class="write"><use href="#write"/></svg><hr>
@@ -170,7 +172,6 @@
 <span class="off">Disconnect</span></div>
 
 <div class="tasks" aria-hidden="true"><svg class="grid"><use href="#start-menu"/></svg><svg><use href="#find"/></svg><svg class="folder"><use href="#folder"/></svg><svg class="globe"><use href="#web"/></svg><span class="now"><svg class="mark"><use href="#mark"/></svg></span><time>10:24</time></div>
-<svg class="pointer" aria-hidden="true"><use href="#pointer"/></svg>
 </div>
 <label class="hold-button" for="hold"><span class="pause">Pause</span><span class="resume">Resume</span></label>
 <figcaption class="wide">A drawing with invented apps, not a recording. The question before sending is not yet tested on an iPhone.

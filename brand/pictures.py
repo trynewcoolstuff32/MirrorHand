@@ -20,10 +20,9 @@ body { background: none; }
 """
 SOCIAL = """
 .scene { inline-size: 1280px; margin: 0; }
-.desk { --u: 9.5px; --least: 26px; --night: #3E74E0; block-size: 640px; border-radius: 0; background-size: auto, 1880px; background-position: 0 0; }
-.desk > :not(.phone, .pointer, .words), .hold-button { display: none; }
+.desk { --u: 9.5px; --least: 26px; --night: #2E2925; block-size: 640px; border-radius: 0; }
+.desk > :not(.phone, .words), .hold-button { display: none; }
 .desk .phone { inset: 44px 88px auto auto; }
-.desk .pointer { inset: calc(44px + 16.9em) calc(88px + 4.6em) auto auto; }
 .words { position: absolute; inset: 0 auto 0 88px; display: flex; flex-direction: column; justify-content: center; color: #FFFFFF; font-size: 1px; }
 .words .logo { inline-size: 292em; block-size: 50em; margin: 0 0 44em; padding: 0; stroke: none; fill: currentColor; }
 .words b { font: 650 76em/1.04 var(--display); letter-spacing: -.035em; }
@@ -31,9 +30,8 @@ SOCIAL = """
 """
 WORDS = "<div class=\"words\">{logo}<b>Your iPhone<br>on your<br>Windows PC</b><span>For you, and for Claude and Codex</span></div>"
 PICTURES = {
-    "social.png": (SOCIAL, 1280, 640, False, WORDS),
-    "readme.webp": (README, 1720, 1080, False, ""),  # as PNG, each of them would be ten times as large
-    "readme-dark.webp": (README, 1720, 1080, True, ""),
+    "social.png": (SOCIAL, 1280, 640, True, WORDS),
+    "readme.webp": (README, 1720, 1080, True, ""),  # dark only, on light GitHub pages too; as PNG it would be ten times as large
 }
 
 
