@@ -110,7 +110,7 @@ class Installer(unittest.TestCase):
 
     def remove(self):
         """Whatever a failed test leaves behind."""
-        if (self.app / "unins000.exe").exists():
+        if self.uninstall_entry("UninstallString"):
             self.uninstall("/settings=delete")
         for key in self.autostart, self.autostart.removesuffix(r"\Run"):
             with contextlib.suppress(FileNotFoundError):
@@ -120,7 +120,7 @@ class Installer(unittest.TestCase):
         return subprocess.run([self.setups[version], *SILENT, f"/DIR={self.app}", *options], env=self.env, timeout=900).returncode
 
     def uninstall(self, *options):
-        subprocess.run([self.app / "unins000.exe", *SILENT, *options], env=self.env, timeout=900, check=True)
+        subprocess.run([self.uninstaller(), *SILENT, *options], env=self.env, timeout=900, check=True)
         self.assertTrue(wait(lambda: not self.app.exists()), sorted(map(str, self.app.rglob("*"))))  # a copy in the temporary folder finishes the work
 
     def start_server(self):
@@ -154,6 +154,10 @@ class Installer(unittest.TestCase):
 
     def uninstall_entry(self, name):
         return registry(rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{self.mark}_is1", name)
+
+    def uninstaller(self):
+        """As Windows starts it"""
+        return self.uninstall_entry("UninstallString").strip('"')
 
     def test_from_the_first_installation_to_the_last_trace(self):
         waiting = self.home / ".mirrorhand/update/MirrorHand-Setup-1.0.0.exe"
@@ -206,19 +210,42 @@ class Installer(unittest.TestCase):
         theirs = self.app / "licenses/letter.txt"
         theirs.parent.mkdir(parents=True)
         theirs.touch()
+        (self.app / "unins000.dat").touch()  # of another program that has died in the middle of its installation
+        (self.app / "unins000.exe").write_bytes(b"of somebody else")
         self.assertEqual(self.install("1.0.0", "/TASKS="), 0)
         self.assertTrue(theirs.exists())
+        self.assertEqual((self.app / "unins000.exe").read_bytes(), b"of somebody else")
+        self.assertEqual(self.uninstaller(), str(self.app / "unins001.exe"))
         self.assertIsNone(registry(self.autostart, self.name))
         log = self.home / "removal.txt"
         (self.app / "mirrorhand/setup.py").write_text("raise SystemExit(3)")  # says that rules are left: real ones need an administrator
-        subprocess.run([self.app / "unins000.exe", *SILENT, "/settings=delete", f"/LOG={log}"], env=self.env, timeout=900, check=True)
+        subprocess.run([self.uninstaller(), *SILENT, "/settings=delete", f"/LOG={log}"], env=self.env, timeout=900, check=True)
         self.assertTrue(wait(lambda: self.uninstall_entry("DisplayVersion") is None and not (self.home / ".mirrorhand").exists()))
-        self.assertTrue(wait(lambda: [p.name for p in self.app.rglob("*")] == ["licenses", "letter.txt"]), list(self.app.rglob("*")))
+        theirs_all = ["letter.txt", "licenses", "unins000.dat", "unins000.exe"]
+        self.assertTrue(wait(lambda: sorted(p.name for p in self.app.rglob("*")) == theirs_all), list(self.app.rglob("*")))
         self.assertRegex(log.read_text(encoding="utf-8-sig", errors="replace"), "(?i)firewall.+MirrorHand")
         self.assertNotIn("Claude", log.read_text(encoding="utf-8-sig", errors="replace"))
-        theirs.unlink()
+        for name in theirs, self.app / "unins000.dat", self.app / "unins000.exe":
+            name.unlink()
         theirs.parent.rmdir()
         self.app.rmdir()
+
+    def test_after_an_installation_that_was_killed(self):
+        """For example by an empty battery. Until its last second, the list for the uninstaller is empty."""
+        half = self.app / "licenses/a part that is gone/LICENSE"
+        half.parent.mkdir(parents=True)
+        half.touch()
+        (self.app / "MirrorHand.exe").write_bytes(b"half")
+        (self.app / "unins000.dat").touch()
+        (self.app / "unins000.exe").write_bytes(b"of the killed one")
+        with self.subTest("and the next one fails as well"), open(half, "rb"):
+            self.assertEqual(self.install("1.0.0"), 7)
+            self.assertEqual((self.app / "unins000.dat").stat().st_size, 0)  # the mark is back for the one after it
+        self.assertEqual(self.install("1.0.0"), 0)
+        self.assertEqual(self.uninstaller(), str(self.app / "unins000.exe"))
+        self.assertEqual(sorted(p.name for p in self.app.glob("unins*")), ["unins000.dat", "unins000.exe"])
+        self.assertFalse(half.parent.exists())
+        self.uninstall()  # nothing is left
 
     def test_what_was_ended_lets_go_late(self):
         self.assertEqual(self.install("1.0.0"), 0)

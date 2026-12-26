@@ -66,6 +66,10 @@ Name: de; MessagesFile: compiler:Languages\German.isl
 Name: autostart; Description: {cm:Autostart}
 Name: firewall; Description: {cm:Firewall}
 
+[Dirs]
+; Goes even if it was there before, as after an installation that was killed. Only if nothing else is in it.
+Name: {app}; Flags: uninsalwaysuninstall
+
 [Files]
 ; First, because unpacking one file unpacks everything before it.
 Source: {#Out}\questions-*.png; Flags: dontcopy
@@ -129,6 +133,7 @@ var
   Last: String; { name of one of them, or of another part that is in use }
   App, Before: String; { during an update: the folder, and where the version before lies in it }
   Again: Boolean; { MirrorHand was running, so it has to run again if this setup fails }
+  Broken: String; { the empty list of an uninstaller that an installation which was killed has left, until this one has done better }
 
 function EnumProcesses(var First: DWORD; Size: DWORD; var Used: DWORD): BOOL; external 'K32EnumProcesses@kernel32.dll stdcall';
 function OpenProcess(Access: DWORD; Inherit: BOOL; Id: DWORD): THandle; external 'OpenProcess@kernel32.dll stdcall';
@@ -285,16 +290,44 @@ begin
   Before := '';
 end;
 
+{ An installation that was killed, for example by an empty battery, leaves an uninstaller with an empty list. Inno Setup would put a second one
+  beside it, and nobody would ever delete the first. Returns the name of that list: then the parts in this folder are ours too, although not all
+  are there. Only beside MirrorHand.exe or its icon, which come first: another program may have died this way in a folder that /DIR names. }
+function DeleteBroken: String;
+var
+  Found: TFindRec;
+  Uninstaller: String;
+begin
+  Result := '';
+  if not (FileExists(App + 'MirrorHand.exe') or FileExists(App + 'MirrorHand.ico')) then
+    Exit;
+  if FindFirst(App + 'unins*.dat', Found) then
+    try
+      repeat
+        if (Found.SizeLow = 0) and (Found.SizeHigh = 0) then begin
+          Uninstaller := App + ChangeFileExt(Found.Name, '.exe');
+          if DeleteFile(Uninstaller) or not FileExists(Uninstaller) then { else a virus scanner holds it, and the list marks it for the next time }
+            DeleteFile(App + Found.Name);
+          if Result = '' then
+            Result := Found.Name;
+        end;
+      until not FindNext(Found);
+    finally
+      FindClose(Found);
+    end;
+end;
+
 { The version before steps aside instead of being deleted: no file of it stays among the new ones, and it can come back. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Round: Integer;
 begin
   App := ExpandConstant('{app}\');
+  Broken := DeleteBroken;
   Again := Running('MirrorHand.exe');
   for Round := 1 to 10 do begin
     Result := EndAll;
-    if (Result <> '') or not Ours then
+    if (Result <> '') or not (Ours or (Broken <> '')) then
       Exit;
     Before := App + 'MirrorHand.old\';
     ForceDirectories(Before);
@@ -313,6 +346,7 @@ begin
     DelTree(App + 'MirrorHand.old', True, True, True);
     Before := '';
     Again := False;
+    Broken := '';
   end;
 end;
 
@@ -323,6 +357,8 @@ var
 begin
   if Before <> '' then
     MoveBack;
+  if (Broken <> '') and not FileExists(App + Broken) then
+    SaveStringToFile(App + Broken, '', False); { else the next one would not know any more that the parts in here are ours }
   if Again then
     Exec(App + 'MirrorHand.exe', '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
