@@ -54,7 +54,7 @@ with Image.open(picture) as image:
               "folder": os.getcwd(), "env": sorted(os.environ), "ids": [os.getpid()]}
 if mode == "hangs":  # like the real ones, with a second program below it
     record["ids"].append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]).pid)
-with open(os.environ["ASK_RECORD"] + ".new", "w", encoding="utf-8") as file:
+with open(f"{os.environ['ASK_RECORD']}.{os.getpid()}", "w", encoding="utf-8") as file:  # two of them may run at once
     json.dump(record, file)
 while os.path.exists(file.name):
     with contextlib.suppress(PermissionError):  # a virus scanner still reads what has just been written

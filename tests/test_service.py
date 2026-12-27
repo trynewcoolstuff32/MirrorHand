@@ -80,7 +80,7 @@ class Process(Case):
 
         def write():
             try:
-                agent("type", text="a long text " * 500)
+                agent("type", text="a long text " * 5000)  # longer than a busy PC needs for the change
             except PhoneError as e:
                 ended.append(e.code)
 
