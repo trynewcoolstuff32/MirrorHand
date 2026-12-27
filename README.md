@@ -12,7 +12,7 @@ Your iPhone on your Windows PC. Use it with mouse and keyboard,<br>or let Claude
 
 </div>
 
-MirrorHand shows your real iPhone on a Windows PC, where you and AI programs can use it. Nothing is installed on the iPhone: no app, no cable, no jailbreak, no Mac.
+MirrorHand shows your real iPhone on a Windows PC, where you and AI programs can use it. Nothing is installed on the iPhone: no app, no cable, no jailbreak, no Mac. MirrorHand installs no drivers on the PC either.
 
 Bluetooth carries touches and keys, the Wi-Fi carries the picture (AirPlay). An AI reads the screen as text, touches, types and checks the result. You can ask it, for example:
 
